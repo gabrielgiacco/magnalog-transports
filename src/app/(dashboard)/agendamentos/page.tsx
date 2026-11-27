@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
@@ -24,6 +24,11 @@ type ViewMode = "lista" | "calendario";
 // Agendamentos mostra só o que ainda está em aberto: entregue, finalizado e
 // ocorrência saem da lista e do calendário.
 const STATUS_PENDENTES = ["PROGRAMADO", "EM_SEPARACAO", "CARREGADO", "EM_ROTA"];
+
+// Filtros e rolagem ficam guardados na aba: abrir uma entrega e voltar
+// devolve a tela como estava (antes voltava sempre para a data de hoje).
+const CHAVE_FILTROS = "agendamentos:filtros";
+const CHAVE_ROLAGEM = "agendamentos:rolagem";
 
 export default function AgendamentosPage() {
   const router = useRouter();
@@ -64,6 +69,44 @@ export default function AgendamentosPage() {
   const [validatingBulk, setValidatingBulk] = useState(false);
   const [savingBulk, setSavingBulk] = useState(false);
   const [hasProcessed, setHasProcessed] = useState(false);
+
+  // Restaura os filtros salvos; as buscas so disparam depois disso, para nao
+  // carregar a lista de hoje e logo em seguida a da data salva
+  const [restaurado, setRestaurado] = useState(false);
+  const rolagemRef = useRef<HTMLDivElement>(null);
+  const rolagemPendente = useRef(true);
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(CHAVE_FILTROS) || "null");
+      if (s) {
+        if (s.filtroData) setFiltroData(s.filtroData);
+        if (s.dataEscolhida) setDataEscolhida(s.dataEscolhida);
+        if (s.viewMode) setViewMode(s.viewMode);
+        if (s.search) { setSearch(s.search); setDebouncedSearch(s.search); }
+        if (s.page) setPage(s.page);
+        if (s.calMes) setCalMes(s.calMes);
+      }
+    } catch {}
+    setRestaurado(true);
+  }, []);
+  useEffect(() => {
+    if (!restaurado) return;
+    try {
+      sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify({ filtroData, dataEscolhida, viewMode, search: debouncedSearch, page, calMes }));
+    } catch {}
+  }, [restaurado, filtroData, dataEscolhida, viewMode, debouncedSearch, page, calMes]);
+  // Volta a rolagem para onde estava assim que a primeira lista carregar
+  useEffect(() => {
+    if (!restaurado || loading || !rolagemPendente.current) return;
+    rolagemPendente.current = false;
+    try {
+      const y = Number(sessionStorage.getItem(CHAVE_ROLAGEM) || 0);
+      if (y && rolagemRef.current) rolagemRef.current.scrollTop = y;
+    } catch {}
+  }, [restaurado, loading]);
+  const salvarRolagem = () => {
+    try { sessionStorage.setItem(CHAVE_ROLAGEM, String(rolagemRef.current?.scrollTop || 0)); } catch {}
+  };
 
   // Debounce search
   useEffect(() => {
@@ -148,8 +191,8 @@ export default function AgendamentosPage() {
     }
   }, [calMes, debouncedSearch]);
 
-  useEffect(() => { if (viewMode === "lista") fetchEntregas(); }, [fetchEntregas, viewMode]);
-  useEffect(() => { if (viewMode === "calendario") fetchCalendar(); }, [fetchCalendar, viewMode]);
+  useEffect(() => { if (restaurado && viewMode === "lista") fetchEntregas(); }, [fetchEntregas, viewMode, restaurado]);
+  useEffect(() => { if (restaurado && viewMode === "calendario") fetchCalendar(); }, [fetchCalendar, viewMode, restaurado]);
 
   const handleProcessBulkText = async () => {
     if (!bulkText.trim()) {
@@ -330,7 +373,7 @@ export default function AgendamentosPage() {
         }
       />
 
-      <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4">
+      <div ref={rolagemRef} onScroll={salvarRolagem} className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4">
 
         {/* Aviso de Atrasadas */}
         {viewMode === "lista" && atrasadas > 0 && (
@@ -457,7 +500,7 @@ export default function AgendamentosPage() {
                         ? Array.from(new Set(e.notas.filter((n: any) => n.emitenteRazao).map((n: any) => n.emitenteRazao))).join(", ") || "—"
                         : "—";
                       return (
-                        <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)}
+                        <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)} hrefNovaAba={`/entregas/${e.id}`}
                           className={atrasada ? "border-l-4" : ""}
                           style={atrasada ? { borderLeftColor: "#ef4444", background: "rgba(239,68,68,0.03)" } as any : {}}>
                           <Td>
@@ -581,6 +624,8 @@ export default function AgendamentosPage() {
                             return (
                               <div key={e.id}
                                 onClick={(ev) => { ev.stopPropagation(); router.push(`/entregas/${e.id}`); }}
+                                onMouseDown={(ev) => { if (ev.button === 1) ev.preventDefault(); }}
+                                onAuxClick={(ev) => { if (ev.button === 1) window.open(`/entregas/${e.id}`, "_blank"); }}
                                 className="px-1.5 py-1 rounded text-[10px] font-medium leading-tight truncate cursor-pointer hover:opacity-80 transition-opacity"
                                 style={{
                                   background: ["ENTREGUE", "FINALIZADO"].includes(e.status) ? "rgba(16,185,129,.1)" : e.status === "OCORRENCIA" ? "rgba(245,158,11,.1)" : dateStr < hojeStr ? "rgba(239,68,68,.08)" : "rgba(59,130,246,.08)",

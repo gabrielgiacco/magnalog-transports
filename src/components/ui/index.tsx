@@ -181,10 +181,13 @@ export function Th({ children, className }: { children?: React.ReactNode; classN
 export function Td({ children, className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return <td {...props} className={cn("px-4 py-3 text-sm", className)}>{children}</td>;
 }
-export function Tr({ children, onClick, className, style }: { children: React.ReactNode; onClick?: () => void; className?: string; style?: React.CSSProperties }) {
+// hrefNovaAba: clique com o botao do meio (rodinha) abre esse endereco em nova aba
+export function Tr({ children, onClick, className, style, hrefNovaAba }: { children: React.ReactNode; onClick?: () => void; className?: string; style?: React.CSSProperties; hrefNovaAba?: string }) {
   return (
     <tr
       onClick={onClick}
+      onMouseDown={hrefNovaAba ? (e) => { if (e.button === 1) e.preventDefault(); } : undefined}
+      onAuxClick={hrefNovaAba ? (e) => { if (e.button === 1) window.open(hrefNovaAba, "_blank"); } : undefined}
       className={cn("transition-colors", onClick && "cursor-pointer", className)}
       style={{ borderBottom: "1px solid var(--border)", ...style }}
       onMouseEnter={onClick ? (e) => { e.currentTarget.style.background = "var(--surface2)"; } : undefined}
