@@ -166,6 +166,7 @@ export default function AvariasPage() {
   const [declLinhas, setDeclLinhas] = useState<Array<{ key: string; notaFiscalId: string; nfNumero: string; codigoProduto: string; descricao: string; ncm: string; unidade: string; quantidadeNF: number; valorUnitario: number; quantidadeAvaria: number; tipoDivergencia: string; invertidoCodigo?: string; invertidoDescricao?: string; invertidoQuantidade?: number }>>([]);
   const [declDados, setDeclDados] = useState({ transportadora: "", motoristaNome: "", motoristaCpf: "", placa: "", observacoes: "" });
   const [declCaminhoes, setDeclCaminhoes] = useState<any[]>([]); // quem deixou a carga, das NFs com divergencia
+  const [declTransportadoras, setDeclTransportadoras] = useState<string[]>([]); // sugestao, uma por empresa
   const [declProdutoSearch, setDeclProdutoSearch] = useState("");
 
   // Debounce
@@ -523,6 +524,15 @@ export default function AvariasPage() {
     }
     setDeclStep(3);
   }
+
+  // Sugestao de transportadora da etapa 3: carrega uma vez ao abrir o modal
+  useEffect(() => {
+    if (!showDeclModal || declTransportadoras.length > 0) return;
+    fetch("/api/deposito/transportadoras")
+      .then((r) => r.json())
+      .then((data) => setDeclTransportadoras(data.transportadoras || []))
+      .catch(() => {});
+  }, [showDeclModal, declTransportadoras.length]);
 
   function aplicarCaminhaoDecl(c: any) {
     setDeclDados((d) => ({
@@ -2138,9 +2148,12 @@ export default function AvariasPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input label="Transportadora" value={declDados.transportadora}
+              <Input label="Transportadora" value={declDados.transportadora} list="dl-transp-declaracao"
                 onChange={(e) => setDeclDados((d) => ({ ...d, transportadora: e.target.value }))}
                 placeholder="Ex: PORTO LOG E TRANSP LTDA" />
+              <datalist id="dl-transp-declaracao">
+                {declTransportadoras.map((t) => <option key={t} value={t} />)}
+              </datalist>
               <Input label="Motorista" value={declDados.motoristaNome}
                 onChange={(e) => setDeclDados((d) => ({ ...d, motoristaNome: e.target.value }))}
                 placeholder="Nome completo" />

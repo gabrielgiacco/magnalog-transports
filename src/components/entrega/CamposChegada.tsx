@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui";
 
 // Quem deixou a carga na Magnalog. Gravado por NF; usado na importacao do XML
@@ -47,6 +47,17 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
     return () => clearTimeout(t);
   }, [termo]);
 
+  // Transportadoras ja usadas (acordos, deposito, avarias, NFs), uma por
+  // empresa, para nao criar mais uma grafia de "PORTO"
+  const [transportadoras, setTransportadoras] = useState<string[]>([]);
+  const idListaTransp = useId();
+  useEffect(() => {
+    fetch("/api/deposito/transportadoras")
+      .then((r) => r.json())
+      .then((data) => setTransportadoras(data.transportadoras || []))
+      .catch(() => {});
+  }, []);
+
   function escolher(s: DadosChegada) {
     digitando.current = false;
     onChange({ ...s, motoristaCpfChegada: maskCPF(s.motoristaCpfChegada) });
@@ -55,9 +66,12 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <Input label="Transportadora" value={value.transportadoraChegada}
+      <Input label="Transportadora" value={value.transportadoraChegada} list={idListaTransp}
         onChange={(e) => set("transportadoraChegada", e.target.value)}
         placeholder="Ex: PORTO LOG E TRANSP LTDA" />
+      <datalist id={idListaTransp}>
+        {transportadoras.map((t) => <option key={t} value={t} />)}
+      </datalist>
       <div className="relative">
         <Input label="Motorista" value={value.motoristaChegada} autoComplete="off"
           onChange={(e) => { digitando.current = true; setListaAberta(true); set("motoristaChegada", e.target.value); }}

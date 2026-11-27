@@ -4,9 +4,10 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-// Lista de sugestao de transportadora para a tela de Deposito. Uniao de tres
-// fontes: acordo de frete cadastrado, o que ja foi digitado em itens do
-// deposito, e o texto livre de Avaria.transportadoraChegada.
+// Lista de sugestao de transportadora (Deposito, importacao de XML, entrega e
+// Declaracao de Recebimento). Uniao de quatro fontes: acordo de frete
+// cadastrado, o que ja foi digitado em itens do deposito, e o texto livre de
+// Avaria.transportadoraChegada e NotaFiscal.transportadoraChegada.
 //
 // O historico NAO e reescrito (decisao do dono), mas a SUGESTAO agrupa: ha
 // 12 grafias para ~6 transportadoras reais, e oferecer cinco variantes de
@@ -31,7 +32,7 @@ export async function GET() {
   const auth = await requireApi();
   if (!auth.ok) return auth.response;
 
-  const [acordos, itensDeposito, avarias] = await Promise.all([
+  const [acordos, itensDeposito, avarias, notas] = await Promise.all([
     prisma.acordoTransportadora.findMany({ select: { transportadoraNome: true } }),
     prisma.depositoItem.findMany({
       where: { transportadora: { not: null } },
@@ -43,6 +44,11 @@ export async function GET() {
       select: { transportadoraChegada: true },
       distinct: ["transportadoraChegada"],
     }),
+    prisma.notaFiscal.findMany({
+      where: { transportadoraChegada: { not: null } },
+      select: { transportadoraChegada: true },
+      distinct: ["transportadoraChegada"],
+    }),
   ]);
 
   const nomesAcordo = new Set(acordos.map((a) => a.transportadoraNome.trim().toLowerCase()));
@@ -50,6 +56,7 @@ export async function GET() {
     ...acordos.map((a) => a.transportadoraNome),
     ...itensDeposito.map((i) => i.transportadora),
     ...avarias.map((a) => a.transportadoraChegada),
+    ...notas.map((n) => n.transportadoraChegada),
   ];
 
   // Uma representante por grupo: a cadastrada no acordo ganha; sem acordo,
