@@ -37,23 +37,26 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
 
   if (notas.length === 0) return null;
 
-  const grupos = new Map<string, { nota: NotaChegada; numeros: string[] }>();
+  // Um grupo por caminhao. NFs mescladas de motoristas diferentes ficam em
+  // grupos separados, e cada um edita so as proprias NFs.
+  const grupos = new Map<string, { nota: NotaChegada; ids: string[]; numeros: string[] }>();
   for (const n of notas.filter(temChegada)) {
     const chave = [n.transportadoraChegada, n.motoristaChegada, n.motoristaCpfChegada, n.placaChegada].join("|");
     const g = grupos.get(chave);
-    if (g) g.numeros.push(n.numero);
-    else grupos.set(chave, { nota: n, numeros: [n.numero] });
+    if (g) { g.ids.push(n.id); g.numeros.push(n.numero); }
+    else grupos.set(chave, { nota: n, ids: [n.id], numeros: [n.numero] });
   }
+  const semDados = notas.filter((n) => !temChegada(n));
 
-  function abrir() {
-    const base = notas.find(temChegada);
+  // base: dados que abrem no formulario; ids: NFs que ja vem marcadas
+  function abrir(base: NotaChegada | null, ids: string[]) {
     setDados(base ? {
       transportadoraChegada: base.transportadoraChegada || "",
       motoristaChegada: base.motoristaChegada || "",
       motoristaCpfChegada: base.motoristaCpfChegada || "",
       placaChegada: base.placaChegada || "",
     } : CHEGADA_VAZIA);
-    setSelecionadas(notas.map((n) => n.id));
+    setSelecionadas(ids);
     setAberto(true);
   }
 
@@ -87,9 +90,9 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
         <div className="flex items-center gap-2 font-head text-sm font-bold">
           <Truck size={15} style={{ color: "var(--accent)" }} /> Recebimento — quem deixou a carga
         </div>
-        {!readOnly && (
-          <Button variant="ghost" size="sm" onClick={abrir}>
-            <Pencil size={13} /> {grupos.size > 0 ? "Editar" : "Informar"}
+        {!readOnly && semDados.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => abrir(null, semDados.map((n) => n.id))}>
+            <Pencil size={13} /> Informar{grupos.size > 0 ? ` (${semDados.length} NF sem dados)` : ""}
           </Button>
         )}
       </div>
@@ -98,11 +101,18 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
         <p className="text-xs" style={{ color: "var(--text3)" }}>Não informado na importação.</p>
       ) : (
         <div className="space-y-4">
-          {Array.from(grupos.values()).map(({ nota, numeros }) => (
-            <div key={numeros.join(",")}>
-              {numeros.length < notas.length && (
-                <div className="text-[10px] font-mono mb-2" style={{ color: "var(--text3)" }}>NF {numeros.join(", ")}</div>
-              )}
+          {Array.from(grupos.values()).map(({ nota, ids, numeros }) => (
+            <div key={ids.join(",")}>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>
+                  {numeros.length < notas.length ? `NF ${numeros.join(", ")}` : ""}
+                </div>
+                {!readOnly && (
+                  <Button variant="ghost" size="sm" onClick={() => abrir(nota, ids)}>
+                    <Pencil size={13} /> Editar
+                  </Button>
+                )}
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <Dado label="Transportadora" valor={nota.transportadoraChegada} />
                 <Dado label="Motorista" valor={nota.motoristaChegada} />
@@ -128,6 +138,7 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
                     <input type="checkbox" checked={selecionadas.includes(n.id)}
                       onChange={(e) => setSelecionadas((s) => e.target.checked ? [...s, n.id] : s.filter((x) => x !== n.id))} />
                     {n.numero}
+                    {n.motoristaChegada && <span className="font-sans" style={{ color: "var(--text3)" }}>· {n.motoristaChegada}</span>}
                   </label>
                 ))}
               </div>

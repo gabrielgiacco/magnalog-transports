@@ -165,6 +165,7 @@ export default function AvariasPage() {
   const [declUploadingXml, setDeclUploadingXml] = useState(false);
   const [declLinhas, setDeclLinhas] = useState<Array<{ key: string; notaFiscalId: string; nfNumero: string; codigoProduto: string; descricao: string; ncm: string; unidade: string; quantidadeNF: number; valorUnitario: number; quantidadeAvaria: number; tipoDivergencia: string; invertidoCodigo?: string; invertidoDescricao?: string; invertidoQuantidade?: number }>>([]);
   const [declDados, setDeclDados] = useState({ transportadora: "", motoristaNome: "", motoristaCpf: "", placa: "", observacoes: "" });
+  const [declCaminhoes, setDeclCaminhoes] = useState<any[]>([]); // quem deixou a carga, das NFs com divergencia
   const [declProdutoSearch, setDeclProdutoSearch] = useState("");
 
   // Debounce
@@ -491,17 +492,45 @@ export default function AvariasPage() {
     return () => clearTimeout(t);
   }, [declEntregaSearch]);
 
-  // Preenche o cabecalho com quem DEIXOU a carga (gravado na importacao do
-  // XML), nao com o motorista da Magnalog. So completa campo vazio.
-  function preencherChegadaDecl(notas: any[]) {
-    const nf = notas.find((n) => n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada);
-    if (!nf) return;
+  // Cabecalho = quem DEIXOU a carga (gravado por NF), nao o motorista da
+  // Magnalog. Olha so as NFs com divergencia marcada: um caminhao preenche
+  // direto (sem apagar o que ja foi digitado); mais de um vira aviso com um
+  // botao por caminhao, porque NFs de motoristas diferentes podem estar
+  // mescladas na mesma entrega.
+  function irParaEtapa3Decl() {
+    const todasNfs = [...declEntregas.flatMap((e: any) => e.notas || []), ...declXmlNfs];
+    const comDivergencia = new Set(declLinhas.map((l) => l.notaFiscalId));
+    const porCaminhao = new Map<string, any>();
+    for (const nf of todasNfs) {
+      if (!comDivergencia.has(nf.id)) continue;
+      if (!(nf.transportadoraChegada || nf.motoristaChegada || nf.motoristaCpfChegada || nf.placaChegada)) continue;
+      const chave = [nf.transportadoraChegada, nf.motoristaChegada, nf.motoristaCpfChegada, nf.placaChegada].join("|");
+      const c = porCaminhao.get(chave);
+      if (!c) porCaminhao.set(chave, { ...nf, numeros: [nf.numero] });
+      else if (!c.numeros.includes(nf.numero)) c.numeros.push(nf.numero);
+    }
+    const caminhoes = Array.from(porCaminhao.values());
+    setDeclCaminhoes(caminhoes);
+    if (caminhoes.length === 1) {
+      const c = caminhoes[0];
+      setDeclDados((d) => ({
+        ...d,
+        transportadora: d.transportadora || c.transportadoraChegada || "",
+        motoristaNome: d.motoristaNome || c.motoristaChegada || "",
+        motoristaCpf: d.motoristaCpf || maskCPF(c.motoristaCpfChegada || ""),
+        placa: d.placa || c.placaChegada || "",
+      }));
+    }
+    setDeclStep(3);
+  }
+
+  function aplicarCaminhaoDecl(c: any) {
     setDeclDados((d) => ({
       ...d,
-      transportadora: d.transportadora || nf.transportadoraChegada || "",
-      motoristaNome: d.motoristaNome || nf.motoristaChegada || "",
-      motoristaCpf: d.motoristaCpf || maskCPF(nf.motoristaCpfChegada || ""),
-      placa: d.placa || nf.placaChegada || "",
+      transportadora: c.transportadoraChegada || "",
+      motoristaNome: c.motoristaChegada || "",
+      motoristaCpf: maskCPF(c.motoristaCpfChegada || ""),
+      placa: c.placaChegada || "",
     }));
   }
 
@@ -510,8 +539,6 @@ export default function AvariasPage() {
     setDeclEntregas((prev) => [...prev, e]);
     setDeclEntregaSearch("");
     setDeclEntregaResults([]);
-
-    preencherChegadaDecl(e.notas || []);
 
     // busca produtos de TODAS as NFs da entrega
     if (e.notas?.length > 0) {
@@ -613,6 +640,7 @@ export default function AvariasPage() {
     setDeclLinhas([]);
     setDeclXmlNfs([]);
     setDeclDados({ transportadora: "", motoristaNome: "", motoristaCpf: "", placa: "", observacoes: "" });
+    setDeclCaminhoes([]);
     setDeclProdutoSearch("");
   }
 
@@ -633,7 +661,6 @@ export default function AvariasPage() {
         for (const nf of novasNfs) next[nf.id] = nf.produtos || [];
         return next;
       });
-      preencherChegadaDecl(novasNfs);
       if (data.erros?.length) toast.error(`${data.erros.length} arquivo(s) com erro`);
       if (novasNfs.length > 0) toast.success(`${novasNfs.length} NF(s) importada(s) do XML`);
     } catch (e: any) {
@@ -2080,7 +2107,7 @@ export default function AvariasPage() {
 
             <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
               <Button variant="ghost" onClick={() => setDeclStep(1)}>Voltar</Button>
-              <Button onClick={() => setDeclStep(3)} disabled={declLinhas.length === 0 || declLinhas.some((l) => l.tipoDivergencia === "INVERSAO" && !l.invertidoDescricao?.trim())}>Próximo</Button>
+              <Button onClick={irParaEtapa3Decl} disabled={declLinhas.length === 0 || declLinhas.some((l) => l.tipoDivergencia === "INVERSAO" && !l.invertidoDescricao?.trim())}>Próximo</Button>
             </div>
           </div>
         )}
@@ -2091,6 +2118,24 @@ export default function AvariasPage() {
             <p className="text-xs" style={{ color: "var(--text2)" }}>
               Confira os dados que vão no cabeçalho do documento. Placas podem ser combinadas (ex: <span className="font-mono">JBR0D80 / TKY6A14</span>).
             </p>
+
+            {declCaminhoes.length > 1 && (
+              <div className="p-3 rounded-lg text-xs space-y-2" style={{ background: "rgba(245,158,11,.08)", border: "1px solid rgba(245,158,11,.3)", color: "var(--text2)" }}>
+                <div><b style={{ color: "#d97706" }}>As divergências estão em NFs de {declCaminhoes.length} caminhões.</b> Escolha quem vai no cabeçalho (ou faça uma declaração por caminhão):</div>
+                <div className="flex flex-wrap gap-2">
+                  {declCaminhoes.map((c) => {
+                    const ativo = declDados.motoristaNome === (c.motoristaChegada || "") && declDados.placa === (c.placaChegada || "");
+                    return (
+                      <button key={c.numeros.join(",")} type="button" onClick={() => aplicarCaminhaoDecl(c)}
+                        className={`px-2.5 py-1.5 rounded-lg text-left border transition-colors ${ativo ? "border-orange-500/60 bg-orange-500/10 text-orange-500" : "border-[var(--border)] bg-[var(--surface2)] hover:border-orange-500/40"}`}>
+                        <div className="font-semibold">{c.motoristaChegada || c.transportadoraChegada || "Sem motorista"}{c.placaChegada ? ` · ${c.placaChegada}` : ""}</div>
+                        <div className="font-mono text-[10px]" style={{ color: "var(--text3)" }}>NF {c.numeros.join(", ")}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="Transportadora" value={declDados.transportadora}

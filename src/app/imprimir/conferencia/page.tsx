@@ -75,18 +75,23 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
 
   if (notas.length === 0) return notFound();
 
-  // Quem deixou a carga (informado na importacao). Pode haver mais de um
-  // caminhao quando a ficha junta NFs de importacoes diferentes.
-  const recebidoDe: string[] = Array.from(new Set(
-    notas
-      .filter((n) => n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada)
-      .map((n) => [
-        n.transportadoraChegada,
-        n.motoristaChegada && `Motorista: ${n.motoristaChegada}`,
-        n.motoristaCpfChegada && `CPF: ${n.motoristaCpfChegada}`,
-        n.placaChegada && `Placa: ${n.placaChegada}`,
-      ].filter(Boolean).join(" · ")),
-  ));
+  // Quem deixou a carga (informado por NF). Pode haver mais de um caminhao
+  // quando a ficha junta NFs de motoristas diferentes: uma linha por
+  // caminhao, com as NFs que vieram nele.
+  const porCaminhao = new Map<string, string[]>();
+  for (const n of notas) {
+    if (!(n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada)) continue;
+    const texto = [
+      n.transportadoraChegada,
+      n.motoristaChegada && `Motorista: ${n.motoristaChegada}`,
+      n.motoristaCpfChegada && `CPF: ${n.motoristaCpfChegada}`,
+      n.placaChegada && `Placa: ${n.placaChegada}`,
+    ].filter(Boolean).join(" · ");
+    porCaminhao.set(texto, [...(porCaminhao.get(texto) || []), n.numero]);
+  }
+  const recebidoDe: string[] = Array.from(porCaminhao.entries()).map(([texto, nfs]) =>
+    porCaminhao.size > 1 || nfs.length < notas.length ? `NF ${nfs.join(", ")} — ${texto}` : texto,
+  );
   const motoristasChegada = Array.from(new Set(notas.map((n) => n.motoristaChegada).filter(Boolean)));
 
   // Agrupa NFs por destinatário
