@@ -18,6 +18,15 @@ export async function POST(req: NextRequest) {
 
     if (!files.length) return NextResponse.json({ error: "Nenhum arquivo enviado" }, { status: 400 });
 
+    // Quem deixou a carga (opcional): vale para todas as NFs deste envio
+    const campoChegada = (nome: string) => String(formData.get(nome) || "").trim().slice(0, 200) || null;
+    const chegada = {
+      transportadoraChegada: campoChegada("transportadoraChegada"),
+      motoristaChegada: campoChegada("motoristaChegada"),
+      motoristaCpfChegada: campoChegada("motoristaCpfChegada"),
+      placaChegada: campoChegada("placaChegada"),
+    };
+
     const results = {
       importadas: 0,
       duplicadas: 0,
@@ -260,6 +269,7 @@ export async function POST(req: NextRequest) {
             dataEmissao: nota.dataEmissao,
             entregaId,
             xmlOriginal: nota.xmlOriginal,
+            ...chegada,
           },
           include: { entrega: { select: { codigo: true } } },
         });

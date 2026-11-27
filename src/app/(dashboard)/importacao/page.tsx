@@ -18,6 +18,7 @@ import { NfseTab } from "./NfseTab";
 import { CteTab } from "./CteTab";
 import { SincronizacaoTab } from "./SincronizacaoTab";
 import { MdfeTab } from "./MdfeTab";
+import { DadosChegadaForm, CHEGADA_VAZIA, type DadosChegada } from "./DadosChegadaForm";
 
 // ── Types ──
 interface ResultItem {
@@ -57,6 +58,7 @@ export default function ImportacaoPage() {
   const [dragging, setDragging] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [chegada, setChegada] = useState<DadosChegada>(CHEGADA_VAZIA);
 
   // ── Notas Fiscais state ──
   const [notas, setNotas] = useState<any[]>([]);
@@ -119,10 +121,11 @@ export default function ImportacaoPage() {
     try {
       const fd = new FormData();
       files.forEach((f) => fd.append("files", f));
+      (Object.keys(chegada) as (keyof DadosChegada)[]).forEach((k) => fd.append(k, chegada[k]));
       const res = await fetch("/api/importacao", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setResult(data); setFiles([]);
+      setResult(data); setFiles([]); setChegada(CHEGADA_VAZIA);
       if (data.importadas > 0 || data.agrupadas > 0) toast.success(`${data.importadas} criadas, ${data.agrupadas} agrupadas!`);
       else if (data.duplicadas > 0 && !data.importadas) toast("Todas as notas já estavam importadas", { icon: "ℹ️" });
     } catch (e: any) { toast.error(e.message); }
@@ -390,6 +393,8 @@ export default function ImportacaoPage() {
                   </div>
                 </div>
               )}
+
+              {files.length > 0 && !importLoading && <DadosChegadaForm value={chegada} onChange={setChegada} />}
 
               {files.length > 0 && (
                 <Card>

@@ -36,6 +36,10 @@ type NotaLite = {
   cidade: string | null;
   uf: string | null;
   xmlOriginal: string | null;
+  transportadoraChegada: string | null;
+  motoristaChegada: string | null;
+  motoristaCpfChegada: string | null;
+  placaChegada: string | null;
 };
 
 type Grupo = {
@@ -65,10 +69,25 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
       destinatarioCnpj: true, destinatarioRazao: true,
       cidade: true, uf: true,
       xmlOriginal: true,
+      transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true,
     },
   })) as NotaLite[];
 
   if (notas.length === 0) return notFound();
+
+  // Quem deixou a carga (informado na importacao). Pode haver mais de um
+  // caminhao quando a ficha junta NFs de importacoes diferentes.
+  const recebidoDe: string[] = Array.from(new Set(
+    notas
+      .filter((n) => n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada)
+      .map((n) => [
+        n.transportadoraChegada,
+        n.motoristaChegada && `Motorista: ${n.motoristaChegada}`,
+        n.motoristaCpfChegada && `CPF: ${n.motoristaCpfChegada}`,
+        n.placaChegada && `Placa: ${n.placaChegada}`,
+      ].filter(Boolean).join(" · ")),
+  ));
+  const motoristasChegada = Array.from(new Set(notas.map((n) => n.motoristaChegada).filter(Boolean)));
 
   // Agrupa NFs por destinatário
   const gruposMap = new Map<string, Grupo>();
@@ -124,6 +143,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
         .header-container { display: flex; justify-content: space-between; align-items: start; border-bottom: 2px solid #0f172a; padding-bottom: 15px; margin-bottom: 20px; }
         .title-area h1 { font-size: 18px; margin: 0 0 5px 0; text-transform: uppercase; font-weight: 700; color: #0f172a; }
         .title-area p { font-size: 11px; color: #64748b; margin: 0; }
+        .title-area p.recebido-de { margin-top: 6px; font-size: 12px; color: #0f172a; }
         .meta-carga { text-align: right; }
         .meta-carga h2 { font-size: 14px; margin: 0; font-weight: 700; color: #f97316; font-family: monospace; }
         .meta-carga p { font-size: 10px; color: #64748b; margin: 2px 0 0 0; text-transform: uppercase; }
@@ -175,6 +195,9 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
         <div className="title-area">
           <h1>Ficha de Conferência & Paletização</h1>
           <p>Consolidação de múltiplas NFs — instruções físicas de empilhamento por norma do cliente</p>
+          {recebidoDe.map((r) => (
+            <p key={r} className="recebido-de"><b>Recebido de:</b> {r}</p>
+          ))}
         </div>
         <div className="meta-carga">
           <h2>Gerada em {dataGeracao}</h2>
@@ -275,7 +298,9 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
 
       <div className="signature-area">
         <div className="signature-line">Assinatura do Conferente (Pátio)</div>
-        <div className="signature-line">Assinatura do Motorista</div>
+        <div className="signature-line">
+          Assinatura do Motorista{motoristasChegada.length > 0 ? ` — ${motoristasChegada.join(" / ")}` : ""}
+        </div>
       </div>
 
       <script dangerouslySetInnerHTML={{ __html: `

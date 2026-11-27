@@ -491,19 +491,27 @@ export default function AvariasPage() {
     return () => clearTimeout(t);
   }, [declEntregaSearch]);
 
+  // Preenche o cabecalho com quem DEIXOU a carga (gravado na importacao do
+  // XML), nao com o motorista da Magnalog. So completa campo vazio.
+  function preencherChegadaDecl(notas: any[]) {
+    const nf = notas.find((n) => n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada);
+    if (!nf) return;
+    setDeclDados((d) => ({
+      ...d,
+      transportadora: d.transportadora || nf.transportadoraChegada || "",
+      motoristaNome: d.motoristaNome || nf.motoristaChegada || "",
+      motoristaCpf: d.motoristaCpf || maskCPF(nf.motoristaCpfChegada || ""),
+      placa: d.placa || nf.placaChegada || "",
+    }));
+  }
+
   async function selectDeclEntrega(e: any) {
     if (declEntregas.some((x) => x.id === e.id)) return;
     setDeclEntregas((prev) => [...prev, e]);
     setDeclEntregaSearch("");
     setDeclEntregaResults([]);
 
-    // auto-preenche dados da entrega
-    setDeclDados((d) => ({
-      ...d,
-      motoristaNome: d.motoristaNome || e.motorista?.nome || "",
-      motoristaCpf: d.motoristaCpf || maskCPF(e.motorista?.cpf || ""),
-      placa: d.placa || e.veiculo?.placa || "",
-    }));
+    preencherChegadaDecl(e.notas || []);
 
     // busca produtos de TODAS as NFs da entrega
     if (e.notas?.length > 0) {
@@ -625,10 +633,7 @@ export default function AvariasPage() {
         for (const nf of novasNfs) next[nf.id] = nf.produtos || [];
         return next;
       });
-      // Auto-preenche transportadora com emitente da primeira NF, se vazia
-      if (novasNfs[0]?.emitenteRazao) {
-        setDeclDados((d) => ({ ...d, transportadora: d.transportadora || novasNfs[0].emitenteRazao }));
-      }
+      preencherChegadaDecl(novasNfs);
       if (data.erros?.length) toast.error(`${data.erros.length} arquivo(s) com erro`);
       if (novasNfs.length > 0) toast.success(`${novasNfs.length} NF(s) importada(s) do XML`);
     } catch (e: any) {

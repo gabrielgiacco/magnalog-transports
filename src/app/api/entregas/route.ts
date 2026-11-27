@@ -237,7 +237,7 @@ export async function GET(req: NextRequest) {
           motorista: { select: { id: true, nome: true } },
           veiculo: { select: { id: true, placa: true, tipo: true, dono: { select: { id: true, nome: true, telefone: true } } } },
           rota: { select: { id: true, codigo: true } },
-          notas: { select: { id: true, numero: true, chaveAcesso: true, valorNota: true, volumes: true, pesoBruto: true, emitenteRazao: true } },
+          notas: { select: { id: true, numero: true, chaveAcesso: true, valorNota: true, volumes: true, pesoBruto: true, emitenteRazao: true, transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true } },
           _count: { select: { notas: true, ocorrencias: true } },
           qualidade: { select: { id: true } },
           diarias: { where: { status: { in: ["PENDENTE", "PAGA"] } }, select: { id: true, status: true, valor: true } },

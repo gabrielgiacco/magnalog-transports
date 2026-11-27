@@ -24,6 +24,7 @@ import { DividirVeiculosModal } from "@/components/entrega/DividirVeiculosModal"
 import { AcoesMenu } from "@/components/entrega/AcoesMenu";
 import { TicketModal } from "@/components/entrega/TicketModal";
 import { EventosMotorista } from "@/components/entrega/EventosMotorista";
+import { RecebimentoCard } from "@/components/entrega/RecebimentoCard";
 import { Smartphone, Receipt, MessageCircle } from "lucide-react";
 import { extrairM3 } from "@/lib/agenda-nf";
 
@@ -906,6 +907,8 @@ export default function EntregaDetailPage() {
                 </div>
               </Card>
             </div>
+
+            <RecebimentoCard notas={entrega.notas || []} />
 
             {/* Notas Fiscais Detail Cards */}
             {entrega.notas && entrega.notas.length > 0 && entrega.notas.map((nf: any) => (

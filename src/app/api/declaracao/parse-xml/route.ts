@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
             emitenteCnpj: true, emitenteRazao: true,
             destinatarioCnpj: true, destinatarioRazao: true,
             cidade: true, uf: true, valorNota: true, entregaId: true,
+            transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true,
           },
         });
 
