@@ -908,7 +908,7 @@ export default function EntregaDetailPage() {
               </Card>
             </div>
 
-            <RecebimentoCard notas={entrega.notas || []} />
+            <RecebimentoCard notas={entrega.notas || []} readOnly={isReadOnly} onSalvo={reloadEntrega} />
 
             {/* Notas Fiscais Detail Cards */}
             {entrega.notas && entrega.notas.length > 0 && entrega.notas.map((nf: any) => (
