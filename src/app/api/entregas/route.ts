@@ -85,6 +85,11 @@ export async function GET(req: NextRequest) {
         // que só rodam quando o filtro é aplicado.
         { motorista: { nome: { contains: cliente, mode: "insensitive" } } },
         { rota: { codigo: { contains: cliente, mode: "insensitive" } } },
+        // Quem deixou a carga na Magnalog (gravado por NF)
+        { notas: { some: { motoristaChegada: { contains: cliente, mode: "insensitive" } } } },
+        { notas: { some: { placaChegada: { contains: cliente, mode: "insensitive" } } } },
+        { notas: { some: { transportadoraChegada: { contains: cliente, mode: "insensitive" } } } },
+        { notas: { some: { motoristaCpfChegada: { contains: cliente } } } },
       ];
       const digits = cliente.replace(/\D/g, "");
       if (digits.length > 0) orConditions.push({ cnpj: { contains: digits } });

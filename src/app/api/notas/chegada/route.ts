@@ -4,6 +4,41 @@ import { prisma } from "@/lib/prisma";
 import { logFromRequest } from "@/lib/audit";
 
 /**
+ * Sugestoes para autocompletar "quem trouxe a carga": combinacoes distintas
+ * (transportadora, motorista, CPF, placa) ja gravadas, as mais recentes antes.
+ */
+export async function GET(req: NextRequest) {
+  const auth = await requireApi();
+  if (!auth.ok) return auth.response;
+
+  const q = (new URL(req.url).searchParams.get("q") || "").trim();
+  if (q.length < 2) return NextResponse.json({ sugestoes: [] });
+
+  const grupos = await prisma.notaFiscal.groupBy({
+    by: ["transportadoraChegada", "motoristaChegada", "motoristaCpfChegada", "placaChegada"],
+    where: {
+      OR: [
+        { motoristaChegada: { contains: q, mode: "insensitive" } },
+        { placaChegada: { contains: q, mode: "insensitive" } },
+        { transportadoraChegada: { contains: q, mode: "insensitive" } },
+      ],
+    },
+    _max: { createdAt: true },
+    orderBy: { _max: { createdAt: "desc" } },
+    take: 8,
+  });
+
+  return NextResponse.json({
+    sugestoes: grupos.map((g) => ({
+      transportadoraChegada: g.transportadoraChegada || "",
+      motoristaChegada: g.motoristaChegada || "",
+      motoristaCpfChegada: g.motoristaCpfChegada || "",
+      placaChegada: g.placaChegada || "",
+    })),
+  });
+}
+
+/**
  * Grava quem deixou a carga (transportadora, motorista, CPF, placa) em varias
  * NFs de uma vez. Usado para completar NFs ja importadas pela tela da entrega.
  * Campo vazio limpa o valor.

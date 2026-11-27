@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui";
 
 // Quem deixou a carga na Magnalog. Gravado por NF; usado na importacao do XML
@@ -27,14 +28,59 @@ function maskCPF(v: string) {
 
 export function CamposChegada({ value, onChange }: { value: DadosChegada; onChange: (v: DadosChegada) => void }) {
   const set = (campo: keyof DadosChegada, v: string) => onChange({ ...value, [campo]: v });
+
+  // Autocompletar: ao digitar o motorista, sugere quem ja trouxe carga antes;
+  // escolher um preenche os quatro campos
+  const [sugestoes, setSugestoes] = useState<DadosChegada[]>([]);
+  const [listaAberta, setListaAberta] = useState(false);
+  const digitando = useRef(false);
+  const termo = value.motoristaChegada.trim();
+  useEffect(() => {
+    if (!digitando.current || termo.length < 2) { setSugestoes([]); return; }
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/notas/chegada?q=${encodeURIComponent(termo)}`);
+        const data = await res.json();
+        setSugestoes(data.sugestoes || []);
+      } catch { setSugestoes([]); }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [termo]);
+
+  function escolher(s: DadosChegada) {
+    digitando.current = false;
+    onChange({ ...s, motoristaCpfChegada: maskCPF(s.motoristaCpfChegada) });
+    setListaAberta(false);
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Input label="Transportadora" value={value.transportadoraChegada}
         onChange={(e) => set("transportadoraChegada", e.target.value)}
         placeholder="Ex: PORTO LOG E TRANSP LTDA" />
-      <Input label="Motorista" value={value.motoristaChegada}
-        onChange={(e) => set("motoristaChegada", e.target.value)}
-        placeholder="Nome completo" />
+      <div className="relative">
+        <Input label="Motorista" value={value.motoristaChegada} autoComplete="off"
+          onChange={(e) => { digitando.current = true; setListaAberta(true); set("motoristaChegada", e.target.value); }}
+          onBlur={() => setListaAberta(false)}
+          onKeyDown={(e) => { if (e.key === "Escape") setListaAberta(false); }}
+          placeholder="Digite para buscar quem já veio" />
+        {listaAberta && sugestoes.length > 0 && (
+          <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-lg overflow-hidden shadow-lg max-h-64 overflow-y-auto"
+            style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+            {sugestoes.map((s, i) => (
+              <button key={i} type="button"
+                onMouseDown={(e) => { e.preventDefault(); escolher(s); }}
+                className="w-full text-left px-3 py-2 hover:bg-[var(--surface2)] transition-colors"
+                style={{ borderBottom: i < sugestoes.length - 1 ? "1px solid var(--border)" : undefined }}>
+                <div className="text-sm font-semibold" style={{ color: "var(--text)" }}>{s.motoristaChegada || "(sem nome)"}</div>
+                <div className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>
+                  {[s.placaChegada, s.transportadoraChegada, s.motoristaCpfChegada].filter(Boolean).join(" · ") || "—"}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <Input label="CPF" value={value.motoristaCpfChegada} maxLength={14} inputMode="numeric"
         onChange={(e) => set("motoristaCpfChegada", maskCPF(e.target.value))}
         placeholder="000.000.000-00" />

@@ -25,6 +25,11 @@ export async function GET(req: NextRequest) {
       { bairro: { contains: q, mode: "insensitive" } },
       { cep: { contains: q, mode: "insensitive" } },
       { chaveAcesso: { contains: q } },
+      // Quem deixou a carga na Magnalog
+      { motoristaChegada: { contains: q, mode: "insensitive" } },
+      { placaChegada: { contains: q, mode: "insensitive" } },
+      { transportadoraChegada: { contains: q, mode: "insensitive" } },
+      { motoristaCpfChegada: { contains: q } },
     ];
   }
   if (entregaId) where.entregaId = entregaId;
