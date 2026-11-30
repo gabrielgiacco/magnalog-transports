@@ -493,6 +493,19 @@ export default function EntregaDetailPage() {
     setSelectedNotas((prev) => prev.includes(notaId) ? prev.filter((id) => id !== notaId) : [...prev, notaId]);
   }
 
+  // DANFE aberto vira um passo no historico: o "voltar" do celular fecha o
+  // DANFE em vez de sair da entrega. Fechando pelo X, desfaz esse passo.
+  useEffect(() => {
+    if (!danfeModal.open) return;
+    window.history.pushState({ ...window.history.state, danfeAberto: true }, "");
+    const aoVoltar = () => setDanfeModal({ open: false, xml: null, loading: false, fullscreen: false });
+    window.addEventListener("popstate", aoVoltar);
+    return () => {
+      window.removeEventListener("popstate", aoVoltar);
+      if (window.history.state?.danfeAberto) window.history.back();
+    };
+  }, [danfeModal.open]);
+
   async function handleViewDanfe(notaId: string) {
     setDanfeModal({ open: true, xml: null, loading: true, fullscreen: false });
     try {
@@ -1395,15 +1408,24 @@ export default function EntregaDetailPage() {
 
       {/* DANFE Modal */}
       {danfeModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,.5)" }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,.5)" }}
+          onClick={(e) => { if (e.target === e.currentTarget) setDanfeModal({ open: false, xml: null, loading: false, fullscreen: false }); }}>
           <div
-            className={`relative rounded-2xl shadow-2xl flex flex-col animate-fadeIn transition-all duration-300 ${danfeModal.fullscreen ? "w-full h-full rounded-none" : "w-full max-w-4xl max-h-[90vh]"}`}
+            className={`relative rounded-2xl shadow-2xl flex flex-col animate-fadeIn transition-all duration-300 overflow-hidden ${danfeModal.fullscreen ? "w-full h-full rounded-none" : "w-full max-w-4xl max-h-[90vh]"}`}
             style={{ background: "var(--surface)" }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: "var(--border)" }}>
-              <span className="font-bold text-sm" style={{ color: "var(--text)" }}>DANFE</span>
-              <div className="flex items-center gap-1">
+            {/* Header: no celular quebra em duas linhas e o X fica sempre visivel no topo */}
+            <div className="flex flex-wrap items-center gap-2 px-4 sm:px-5 py-3 border-b" style={{ borderColor: "var(--border)" }}>
+              <span className="font-bold text-sm order-1" style={{ color: "var(--text)" }}>DANFE</span>
+              <button
+                onClick={() => setDanfeModal({ open: false, xml: null, loading: false, fullscreen: false })}
+                className="order-2 sm:order-3 ml-auto sm:ml-0 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
+                title="Fechar"
+                aria-label="Fechar DANFE"
+              >
+                <span className="text-slate-500 dark:text-neutral-400 text-2xl leading-none">&times;</span>
+              </button>
+              <div className="order-3 sm:order-2 w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-1">
                 <button
                   onClick={() => {
                     if (!danfeModal.xml) return;
@@ -1482,13 +1504,6 @@ export default function EntregaDetailPage() {
                   title={danfeModal.fullscreen ? "Reduzir" : "Ampliar"}
                 >
                   {danfeModal.fullscreen ? <Minimize2 size={16} className="text-slate-500 dark:text-neutral-400" /> : <Maximize2 size={16} className="text-slate-500 dark:text-neutral-400" />}
-                </button>
-                <button
-                  onClick={() => setDanfeModal({ open: false, xml: null, loading: false, fullscreen: false })}
-                  className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
-                  title="Fechar"
-                >
-                  <span className="text-slate-500 dark:text-neutral-400 text-lg leading-none">&times;</span>
                 </button>
               </div>
             </div>
