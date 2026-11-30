@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSessaoImpressao } from "@/lib/imprimir-auth";
 import { agregarProdutosParaConferencia, carregarNormasPorDestinatario, LinhaConferencia } from "@/lib/nf-produtos";
 import { notFound } from "next/navigation";
+import { CartoesConferencia, ESTILO_CELULAR, paletesInfo } from "./CartoesConferencia";
 
 const formatCNPJ = (cnpj: string | null | undefined) => {
   if (!cnpj) return "";
@@ -11,20 +12,6 @@ const formatCNPJ = (cnpj: string | null | undefined) => {
   return cnpj;
 };
 
-const paletesInfo = (quantidade: number, qtdCaixasPalete: number | undefined) => {
-  if (!qtdCaixasPalete || qtdCaixasPalete <= 0) {
-    return { fisicos: 0, inteiros: 0, sobras: 0, ponta: 0, detalhe: "—" };
-  }
-  const inteiros = Math.floor(quantidade / qtdCaixasPalete);
-  const sobras = quantidade % qtdCaixasPalete;
-  const ponta = sobras > 0 ? 1 : 0;
-  const fisicos = inteiros + ponta;
-  let detalhe = "";
-  if (inteiros > 0 && ponta > 0) detalhe = `${inteiros} int. + 1 ponta (${sobras} cx)`;
-  else if (inteiros > 0) detalhe = `${inteiros} int.`;
-  else if (ponta > 0) detalhe = `1 ponta (${sobras} cx)`;
-  return { fisicos, inteiros, sobras, ponta, detalhe };
-};
 
 type NotaLite = {
   id: string;
@@ -190,6 +177,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
           .kpis-print { display: flex !important; }
           .signature-area { display: flex !important; }
         }
+        ${ESTILO_CELULAR}
       ` }} />
 
       <div className="no-print btn-print-wrap">
@@ -291,6 +279,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
                   })}
                 </tbody>
               </table>
+              <CartoesConferencia linhas={g.linhas} />
               {g.notasSemXml.length > 0 && (
                 <div className="aviso-sem-xml">
                   Atenção: NF {g.notasSemXml.join(", ")} sem XML armazenado — produtos não incluídos.
