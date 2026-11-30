@@ -86,43 +86,47 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
 
   return (
     <Card>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2 font-head text-sm font-bold">
-          <Truck size={15} style={{ color: "var(--accent)" }} /> Recebimento — quem deixou a carga
-        </div>
-        {!readOnly && semDados.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => abrir(null, semDados.map((n) => n.id))}>
-            <Pencil size={13} /> Informar{grupos.size > 0 ? ` (${semDados.length} NF sem dados)` : ""}
-          </Button>
-        )}
+      <div className="flex items-center gap-2 font-head text-sm font-bold mb-3">
+        <Truck size={15} style={{ color: "var(--accent)" }} /> Recebimento — quem deixou a carga
       </div>
 
-      {grupos.size === 0 ? (
-        <p className="text-xs" style={{ color: "var(--text3)" }}>Não informado na importação.</p>
-      ) : (
-        <div className="space-y-4">
-          {Array.from(grupos.values()).map(({ nota, ids, numeros }) => (
-            <div key={ids.join(",")}>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>
-                  {numeros.length < notas.length ? `NF ${numeros.join(", ")}` : ""}
-                </div>
-                {!readOnly && (
-                  <Button variant="ghost" size="sm" onClick={() => abrir(nota, ids)}>
-                    <Pencil size={13} /> Editar
-                  </Button>
-                )}
+      <div className="space-y-3">
+        {/* Um bloco por caminhao, dizendo por extenso quais NFs ele trouxe */}
+        {Array.from(grupos.values()).map(({ nota, ids, numeros }) => (
+          <div key={ids.join(",")} className="rounded-lg p-3" style={{ border: "1px solid var(--border)" }}>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="text-xs" style={{ color: "var(--text2)" }}>
+                Trouxe {numeros.length > 1 ? "as NFs" : "a NF"} <b className="font-mono" style={{ color: "var(--text)" }}>{numeros.join(", ")}</b>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <Dado label="Transportadora" valor={nota.transportadoraChegada} />
-                <Dado label="Motorista" valor={nota.motoristaChegada} />
-                <Dado label="CPF" valor={nota.motoristaCpfChegada} mono />
-                <Dado label="Placa(s)" valor={nota.placaChegada} mono />
-              </div>
+              {!readOnly && (
+                <Button variant="ghost" size="sm" onClick={() => abrir(nota, ids)}>
+                  <Pencil size={13} /> Editar
+                </Button>
+              )}
             </div>
-          ))}
-        </div>
-      )}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <Dado label="Transportadora" valor={nota.transportadoraChegada} />
+              <Dado label="Motorista" valor={nota.motoristaChegada} />
+              <Dado label="CPF" valor={nota.motoristaCpfChegada} mono />
+              <Dado label="Placa(s)" valor={nota.placaChegada} mono />
+            </div>
+          </div>
+        ))}
+
+        {/* NFs que ninguem informou quem trouxe */}
+        {semDados.length > 0 && (
+          <div className="rounded-lg p-3 flex flex-wrap items-center justify-between gap-2" style={{ border: "1px dashed var(--border2, var(--border))" }}>
+            <div className="text-xs" style={{ color: "var(--text2)" }}>
+              Sem informação de quem trouxe: <b className="font-mono" style={{ color: "var(--text)" }}>NF {semDados.map((n) => n.numero).join(", ")}</b>
+            </div>
+            {!readOnly && (
+              <Button variant="ghost" size="sm" onClick={() => abrir(null, semDados.map((n) => n.id))}>
+                <Pencil size={13} /> Informar
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
       <Modal open={aberto} onClose={() => setAberto(false)} title="Quem deixou a carga" size="md">
         <div className="space-y-4">
@@ -130,17 +134,25 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
 
           {notas.length > 1 && (
             <div>
-              <div className="text-[10px] font-bold uppercase mb-1.5" style={{ color: "var(--text3)" }}>Aplicar nas NFs</div>
+              <div className="text-[10px] font-bold uppercase" style={{ color: "var(--text3)" }}>NFs que vieram neste caminhão</div>
+              <p className="text-xs mb-2" style={{ color: "var(--text3)" }}>
+                Os dados acima são gravados só nas NFs marcadas. As desmarcadas ficam como estão.
+              </p>
               <div className="flex flex-wrap gap-2">
-                {notas.map((n) => (
-                  <label key={n.id} className="flex items-center gap-1.5 text-xs font-mono px-2 py-1 rounded-lg cursor-pointer"
-                    style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
-                    <input type="checkbox" checked={selecionadas.includes(n.id)}
-                      onChange={(e) => setSelecionadas((s) => e.target.checked ? [...s, n.id] : s.filter((x) => x !== n.id))} />
-                    {n.numero}
-                    {n.motoristaChegada && <span className="font-sans" style={{ color: "var(--text3)" }}>· {n.motoristaChegada}</span>}
-                  </label>
-                ))}
+                {notas.map((n) => {
+                  const marcada = selecionadas.includes(n.id);
+                  return (
+                    <label key={n.id} className="flex items-center gap-1.5 text-xs font-mono px-2 py-1 rounded-lg cursor-pointer"
+                      style={{ background: "var(--surface2)", border: `1px solid ${marcada ? "var(--accent)" : "var(--border)"}` }}>
+                      <input type="checkbox" checked={marcada}
+                        onChange={(e) => setSelecionadas((s) => e.target.checked ? [...s, n.id] : s.filter((x) => x !== n.id))} />
+                      {n.numero}
+                      <span className="font-sans" style={{ color: "var(--text3)" }}>
+                        · {n.motoristaChegada || (temChegada(n) ? n.transportadoraChegada : "sem dados")}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
