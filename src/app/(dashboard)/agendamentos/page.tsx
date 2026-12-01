@@ -8,6 +8,7 @@ import {
   Table, Th, Td, Tr,
 } from "@/components/ui";
 import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/utils";
+import { ThOrdenavel } from "@/components/ui/ThOrdenavel";
 import { AgendaListaMobile } from "./AgendaListaMobile";
 import { ChecklistCarregamentoModal } from "./ChecklistCarregamentoModal";
 import { Calendar, Search, Eye, RefreshCw, ChevronLeft, ChevronRight, Clock, List, LayoutGrid, CalendarDays, ClipboardCheck } from "lucide-react";
@@ -44,6 +45,12 @@ export default function AgendamentosPage() {
   const [filtroData, setFiltroData] = useState<FiltroData>("TODAS");
   const [dataEscolhida, setDataEscolhida] = useState(hojeISO);
   const [viewMode, setViewMode] = useState<ViewMode>("lista");
+  // Ordenacao pelo cabecalho; null = padrao (data agendada crescente)
+  const [ordem, setOrdem] = useState<{ col: string; dir: "asc" | "desc" } | null>(null);
+  function alternarOrdem(col: string) {
+    setOrdem((o) => (o?.col !== col ? { col, dir: "asc" } : o.dir === "asc" ? { col, dir: "desc" } : null));
+    setPage(1);
+  }
 
   // Calendar state
   const [calMes, setCalMes] = useState(() => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() }; });
@@ -85,6 +92,7 @@ export default function AgendamentosPage() {
         if (s.search) { setSearch(s.search); setDebouncedSearch(s.search); }
         if (s.page) setPage(s.page);
         if (s.calMes) setCalMes(s.calMes);
+        if (s.ordem) setOrdem(s.ordem);
       }
     } catch {}
     setRestaurado(true);
@@ -92,9 +100,9 @@ export default function AgendamentosPage() {
   useEffect(() => {
     if (!restaurado) return;
     try {
-      sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify({ filtroData, dataEscolhida, viewMode, search: debouncedSearch, page, calMes }));
+      sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify({ filtroData, dataEscolhida, viewMode, search: debouncedSearch, page, calMes, ordem }));
     } catch {}
-  }, [restaurado, filtroData, dataEscolhida, viewMode, debouncedSearch, page, calMes]);
+  }, [restaurado, filtroData, dataEscolhida, viewMode, debouncedSearch, page, calMes, ordem]);
   // Volta a rolagem para onde estava assim que a primeira lista carregar
   useEffect(() => {
     if (!restaurado || loading || !rolagemPendente.current) return;
@@ -121,8 +129,8 @@ export default function AgendamentosPage() {
       page: String(page),
       limit: "50",
       apenasAgendadas: "true",
-      sortBy: "dataAgendada",
-      sortOrder: "asc",
+      sortBy: ordem?.col || "dataAgendada",
+      sortOrder: ordem?.dir || "asc",
     });
     STATUS_PENDENTES.forEach((st) => params.append("status", st));
 
@@ -162,7 +170,7 @@ export default function AgendamentosPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, filtroData, dataEscolhida]);
+  }, [page, debouncedSearch, filtroData, dataEscolhida, ordem]);
 
   // Fetch calendar view (full month, no pagination)
   const fetchCalendar = useCallback(async () => {
@@ -481,14 +489,14 @@ export default function AgendamentosPage() {
                 <Table>
                   <thead>
                     <tr>
-                      <Th>Data Agendada</Th>
-                      <Th>Status</Th>
-                      <Th>Fornecedor</Th>
-                      <Th>NF / Cliente</Th>
-                      <Th>Cidade / UF</Th>
-                      <Th>Peso</Th>
-                      <Th>Paletes</Th>
-                      <Th>Motorista</Th>
+                      <ThOrdenavel col="dataAgendada" label="Data Agendada" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="status" label="Status" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="fornecedor" label="Fornecedor" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="razaoSocial" label="NF / Cliente" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="cidade" label="Cidade / UF" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="pesoTotal" label="Peso" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="quantidadePaletes" label="Paletes" ordem={ordem} onOrdenar={alternarOrdem} />
+                      <ThOrdenavel col="motorista" label="Motorista" ordem={ordem} onOrdenar={alternarOrdem} />
                       <Th></Th>
                     </tr>
                   </thead>

@@ -229,25 +229,50 @@ export async function GET(req: NextRequest) {
       dataEntrega: { dataEntrega: sortOrder },
       status: { status: sortOrder },
       valorFrete: { valorFrete: sortOrder },
+      quantidadePaletes: { quantidadePaletes: sortOrder },
     };
-    const orderBy = (sortBy && sortOrder && SORT_MAP[sortBy]) ? SORT_MAP[sortBy] : { createdAt: "desc" as const };
+    // Desempate: sem ele, ordenar por uma coluna com muitos valores iguais
+    // (status) deixa a paginacao repetir/pular linhas entre paginas
+    const desempate = [...(apenasAgendadas ? [{ dataAgendada: "asc" as const }] : []), { id: "asc" as const }];
+    const orderBy = (sortBy && sortOrder && SORT_MAP[sortBy]) ? [SORT_MAP[sortBy], ...desempate] : { createdAt: "desc" as const };
+
+    const include = {
+      motorista: { select: { id: true, nome: true } },
+      veiculo: { select: { id: true, placa: true, tipo: true, dono: { select: { id: true, nome: true, telefone: true } } } },
+      rota: { select: { id: true, codigo: true } },
+      notas: { select: { id: true, numero: true, chaveAcesso: true, valorNota: true, volumes: true, pesoBruto: true, emitenteRazao: true, transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true } },
+      _count: { select: { notas: true, ocorrencias: true } },
+      qualidade: { select: { id: true } },
+      diarias: { where: { status: { in: ["PENDENTE" as const, "PAGA" as const] } }, select: { id: true, status: true, valor: true } },
+    };
+
+    // Fornecedor vem das NFs (uma entrega tem varias), entao o banco nao
+    // ordena direto: pega o fornecedor de cada entrega do filtro, ordena
+    // aqui e so depois pagina. Entrega sem fornecedor vai para o fim.
+    if (sortBy === "fornecedor" && sortOrder) {
+      const todas = await prisma.entrega.findMany({
+        where,
+        orderBy: desempate,
+        select: { id: true, notas: { select: { emitenteRazao: true } } },
+      });
+      const chave = (e: (typeof todas)[number]) =>
+        e.notas.map((n) => (n.emitenteRazao || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"))[0] || "";
+      const ordenadas = todas
+        .map((e) => ({ id: e.id, k: chave(e) }))
+        .sort((a, b) => {
+          if (!a.k || !b.k) return (a.k ? 0 : 1) - (b.k ? 0 : 1);
+          const c = a.k.localeCompare(b.k, "pt-BR");
+          return sortOrder === "desc" ? -c : c;
+        });
+      const ids = ordenadas.slice(skip, skip + limit).map((x) => x.id);
+      const posicao = new Map(ids.map((id, i) => [id, i]));
+      const pagina = await prisma.entrega.findMany({ where: { id: { in: ids } }, include });
+      pagina.sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0));
+      return NextResponse.json({ entregas: pagina, total: todas.length, pages: Math.ceil(todas.length / limit) });
+    }
 
     const [entregas, total] = await Promise.all([
-      prisma.entrega.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy,
-        include: {
-          motorista: { select: { id: true, nome: true } },
-          veiculo: { select: { id: true, placa: true, tipo: true, dono: { select: { id: true, nome: true, telefone: true } } } },
-          rota: { select: { id: true, codigo: true } },
-          notas: { select: { id: true, numero: true, chaveAcesso: true, valorNota: true, volumes: true, pesoBruto: true, emitenteRazao: true, transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true } },
-          _count: { select: { notas: true, ocorrencias: true } },
-          qualidade: { select: { id: true } },
-          diarias: { where: { status: { in: ["PENDENTE", "PAGA"] } }, select: { id: true, status: true, valor: true } },
-        },
-      }),
+      prisma.entrega.findMany({ where, skip, take: limit, orderBy, include }),
       prisma.entrega.count({ where }),
     ]);
 
