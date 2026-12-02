@@ -6,7 +6,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { Card, Button, Input, Select, Modal, Table, Th, Td, Tr, Empty, Loading, Textarea } from "@/components/ui";
 import toast from "react-hot-toast";
 import { ComboboxPesquisa } from "@/components/ui/ComboboxPesquisa";
-import { Search, Plus, Trash2, Edit2, FileSpreadsheet, Save, RefreshCw, Info, Wand2, Ruler, Copy } from "lucide-react";
+import { Search, Plus, Trash2, Edit2, FileSpreadsheet, Save, RefreshCw, Info, Wand2, Ruler, Copy, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { RegrasPaletizacao } from "./RegrasPaletizacao";
 import { CopiarNormas } from "./CopiarNormas";
@@ -467,6 +467,9 @@ export default function NormasPaletizacaoPage() {
               <Button variant="ghost" onClick={() => setModalCopiarOpen(true)}>
                 <Copy size={15} /> Copiar para filial
               </Button>
+              <Link href="/configuracoes/normas/confirmadas">
+                <Button variant="ghost"><CheckCircle2 size={15} /> Confirmadas pelo conferente</Button>
+              </Link>
               <Button
                 variant="ghost"
                 onClick={() => {

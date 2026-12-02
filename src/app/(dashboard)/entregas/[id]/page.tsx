@@ -25,6 +25,7 @@ import { AcoesMenu } from "@/components/entrega/AcoesMenu";
 import { TicketModal } from "@/components/entrega/TicketModal";
 import { EventosMotorista } from "@/components/entrega/EventosMotorista";
 import { RecebimentoCard } from "@/components/entrega/RecebimentoCard";
+import { ConfirmarAlturaModal, ProdutoAltura } from "@/components/entrega/ConfirmarAlturaModal";
 import { Smartphone, Receipt, MessageCircle } from "lucide-react";
 import { extrairM3 } from "@/lib/agenda-nf";
 
@@ -2147,6 +2148,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
   const [showPaletesNF, setShowPaletesNF] = useState(false);
   const [showDividir, setShowDividir] = useState(false);
   const [buscaProduto, setBuscaProduto] = useState("");
+  const [confirmandoAltura, setConfirmandoAltura] = useState<ProdutoAltura | null>(null);
 
   // Extrair e agrupar todos os produtos de todas as notas fiscais pelo código do produto e CNPJ do fornecedor
   const produtosMap = new Map<string, any>();
@@ -2172,6 +2174,8 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
           fornecedorRazao: nf.emitenteRazao,
           quantidade: p.quantidade || 0,
           norma: p.norma,
+          limiteAlturaCm: p.limiteAlturaCm,
+          confirmarAltura: p.confirmarAltura,
           nfNumeros: [nf.numero]
         });
       }
@@ -2532,6 +2536,20 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
                       <Td className="text-center font-mono font-semibold">{p.quantidade}</Td>
                       <Td className="text-center font-mono text-emerald-400 font-semibold">
                         {hasNorma ? `${p.norma.lastro} x ${p.norma.altura}` : "—"}
+                        {p.norma?.origem === "CONFIRMADA" && (
+                          <div className="text-[9px] font-sans font-normal text-emerald-300" title={p.norma.confirmadaEm ? `em ${formatDate(p.norma.confirmadaEm)}` : undefined}>
+                            ✓ conferido{p.norma.confirmadaPor ? ` · ${p.norma.confirmadaPor}` : ""}
+                          </div>
+                        )}
+                        {p.confirmarAltura && (
+                          <button
+                            className="mt-1 block mx-auto px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                            title={`Cliente com limite de ${p.limiteAlturaCm} cm: monte o palete e confirme`}
+                            onClick={() => setConfirmandoAltura({ codigo: p.codigo, descricao: p.descricao || "", fornecedorCnpj: String(p.fornecedorCnpj || "").replace(/\D/g, ""), limiteAlturaCm: p.limiteAlturaCm, norma: p.norma })}
+                          >
+                            Confirmar altura
+                          </button>
+                        )}
                       </Td>
                       <Td className="text-center font-mono text-orange-400 font-bold">
                         {hasNorma ? p.norma.quantidadeCaixasPalete : "—"}
@@ -2583,6 +2601,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
           </Table>
         </div>
       </Card>
+      <ConfirmarAlturaModal entregaId={entrega.id} produto={confirmandoAltura} onClose={() => setConfirmandoAltura(null)} onSalvo={onAtualizar} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ const GRAVACAO_CONFERENTE: RegExp[] = [
   /^\/api\/declaracoes-saida(\/|$)/,         // declaracao de saida e anexos
   /^\/api\/declaracao\/parse-xml$/,          // XML enviado dentro da declaracao
   /^\/api\/notas\/chegada$/,                 // quem trouxe a carga / quem conferiu
+  /^\/api\/normas-paletizacao\/confirmar-altura$/, // palete montado ate o limite de altura do cliente
   /^\/api\/entregas\/[^/]+\/anexos(\/|$)/,   // fotos e canhotos da entrega
   /^\/api\/presenca$/,                       // sinal de presenca, enviado por toda tela
   /^\/api\/danfe$/,                          // gerar o PDF do DANFE (leitura)

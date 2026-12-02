@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Upload, FileText, Image as ImageIcon, Trash2, Download, Loader2, Paperclip, X, Eye, EyeOff } from "lucide-react";
+import { enviarAnexo } from "@/lib/anexo-upload";
 
 interface Anexo {
   id: string;
@@ -32,6 +33,7 @@ const TIPO_LABEL: Record<string, string> = {
   CANHOTO_DESCARGA: "Canhoto + Descarga",
   DECLARACAO: "Declaração / Ressalva",
   ASSINATURA: "Assinatura do recebedor",
+  PALETE_ALTURA: "Palete (altura)",
   OUTRO: "Outro",
 };
 
@@ -108,41 +110,7 @@ export function AnexosCard({
     }
     const t = toast.loading(`Enviando ${file.name}...`);
     try {
-      // 1) Pede URL presignada
-      const presignRes = await fetch(apiBase, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, mimeType: file.type || "application/octet-stream", size: file.size }),
-      });
-      if (!presignRes.ok) {
-        const err = await presignRes.json().catch(() => ({}));
-        throw new Error(err.error || "Falha ao gerar URL");
-      }
-      const { uploadUrl, objectKey } = await presignRes.json();
-
-      // 2) Upload direto no R2 (bypass Vercel)
-      const putRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        body: file,
-      });
-      if (!putRes.ok) throw new Error("Falha no upload ao R2");
-
-      // 3) Confirma no DB
-      const confirmRes = await fetch(apiBase, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          objectKey,
-          filename: file.name,
-          mimeType: file.type || "application/octet-stream",
-          size: file.size,
-          tipo: tipoUpload,
-        }),
-      });
-      if (!confirmRes.ok) throw new Error("Falha ao registrar anexo");
-
-      const novo = await confirmRes.json();
+      const novo = await enviarAnexo(apiBase, file, tipoUpload);
       setAnexos((prev) => [novo, ...prev]);
       toast.success("Anexo enviado", { id: t });
     } catch (e: any) {

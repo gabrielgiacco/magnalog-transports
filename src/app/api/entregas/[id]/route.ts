@@ -3,6 +3,7 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { logFromRequest } from "@/lib/audit";
 import { parseNFProducts } from "@/lib/nf-produtos";
+import { escolherRegra } from "@/lib/paletizacao/regras";
 import { calcularDescarga } from "@/lib/descarga-calc";
 import { realinharAvariasDaEntrega } from "@/lib/avaria-entrega";
 import { baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
@@ -50,6 +51,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     normasMap.set(`${n.fornecedorCnpj}_${n.codigoProduto}`, n);
   }
 
+  // Cliente com limite de altura de palete: o SKU ainda sem norma confirmada
+  // ganha o selo "Confirmar altura" para o conferente montar e fotografar.
+  const regrasPalete = await prisma.regraPaletizacaoCliente.findMany({ where: { clienteCnpjRaiz: cleanClienteCnpj.slice(0, 8) } });
+  const limiteAltura = (fornecedor: string) => {
+    const r = escolherRegra(regrasPalete, cleanClienteCnpj, fornecedor);
+    return r?.tipo === "ALTURA_MAX_CM" ? r.alturaMaxCm ?? null : null;
+  };
+
   let totalPaletesEstimadosEntrega = 0;
 
   // Parse XML of each NF to include products, additional data and palletizing rules
@@ -57,9 +66,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     const { produtos, infAdicionais, infFisco, emitente } = parseNFProducts(nf.xmlOriginal);
     const cleanFornecedorCnpj = String(nf.emitenteCnpj).replace(/\D/g, "");
 
+    const limiteAlturaCm = limiteAltura(cleanFornecedorCnpj);
     const produtosComNormas = produtos.map((p: any) => {
       const key = `${cleanFornecedorCnpj}_${p.codigo}`;
       const norma = normasMap.get(key);
+      const confirmarAltura = !!limiteAlturaCm && norma?.origem !== "CONFIRMADA";
 
       if (norma) {
         const paletesEstimados = p.quantidade / (norma.quantidadeCaixasPalete || 1);
@@ -71,11 +82,16 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
             altura: norma.altura,
             quantidadeCaixasPalete: norma.quantidadeCaixasPalete,
             embalagem: norma.embalagem,
+            origem: norma.origem,
+            confirmadaPor: norma.confirmadaPor,
+            confirmadaEm: norma.confirmadaEm,
           },
           paletesEstimados,
+          limiteAlturaCm,
+          confirmarAltura,
         };
       }
-      return { ...p, norma: null, paletesEstimados: 0 };
+      return { ...p, norma: null, paletesEstimados: 0, limiteAlturaCm, confirmarAltura };
     });
 
     const { xmlOriginal, ...nfSemXml } = nf;
