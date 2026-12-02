@@ -27,6 +27,7 @@ type NotaLite = {
   motoristaChegada: string | null;
   motoristaCpfChegada: string | null;
   placaChegada: string | null;
+  conferenteChegada: string | null;
 };
 
 type Grupo = {
@@ -56,7 +57,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
       destinatarioCnpj: true, destinatarioRazao: true,
       cidade: true, uf: true,
       xmlOriginal: true,
-      transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true,
+      transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true, conferenteChegada: true,
     },
   })) as NotaLite[];
 
@@ -80,6 +81,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
     porCaminhao.size > 1 || nfs.length < notas.length ? `NF ${nfs.join(", ")} — ${texto}` : texto,
   );
   const motoristasChegada = Array.from(new Set(notas.map((n) => n.motoristaChegada).filter(Boolean)));
+  const conferentes = Array.from(new Set(notas.map((n) => (n.conferenteChegada || "").trim()).filter(Boolean)));
 
   // Agrupa NFs por destinatário
   const gruposMap = new Map<string, Grupo>();
@@ -191,6 +193,9 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
           {recebidoDe.map((r) => (
             <p key={r} className="recebido-de"><b>Recebido de:</b> {r}</p>
           ))}
+          {conferentes.length > 0 && (
+            <p className="recebido-de"><b>Conferido por:</b> {conferentes.join(" / ")}</p>
+          )}
         </div>
         <div className="meta-carga">
           <h2>Gerada em {dataGeracao}</h2>
@@ -291,7 +296,9 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
       ))}
 
       <div className="signature-area">
-        <div className="signature-line">Assinatura do Conferente (Pátio)</div>
+        <div className="signature-line">
+          Assinatura do Conferente (Pátio){conferentes.length > 0 ? ` — ${conferentes.join(" / ")}` : ""}
+        </div>
         <div className="signature-line">
           Assinatura do Motorista{motoristasChegada.length > 0 ? ` — ${motoristasChegada.join(" / ")}` : ""}
         </div>

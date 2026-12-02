@@ -9,6 +9,7 @@ export type DadosChegada = {
   motoristaChegada: string;
   motoristaCpfChegada: string;
   placaChegada: string;
+  conferenteChegada: string; // quem conferiu a carga (texto livre)
 };
 
 export const CHEGADA_VAZIA: DadosChegada = {
@@ -16,7 +17,11 @@ export const CHEGADA_VAZIA: DadosChegada = {
   motoristaChegada: "",
   motoristaCpfChegada: "",
   placaChegada: "",
+  conferenteChegada: "",
 };
+
+// Sugestao de motorista: so os dados do caminhao, sem o conferente
+type SugestaoCaminhao = Omit<DadosChegada, "conferenteChegada">;
 
 function maskCPF(v: string) {
   const d = (v || "").replace(/\D/g, "").slice(0, 11);
@@ -31,7 +36,7 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
 
   // Autocompletar: ao digitar o motorista, sugere quem ja trouxe carga antes;
   // escolher um preenche os quatro campos
-  const [sugestoes, setSugestoes] = useState<DadosChegada[]>([]);
+  const [sugestoes, setSugestoes] = useState<SugestaoCaminhao[]>([]);
   const [listaAberta, setListaAberta] = useState(false);
   const digitando = useRef(false);
   const termo = value.motoristaChegada.trim();
@@ -58,9 +63,20 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
       .catch(() => {});
   }, []);
 
-  function escolher(s: DadosChegada) {
+  // Conferentes: usuarios com perfil CONFERENTE + nomes ja digitados
+  const [conferentes, setConferentes] = useState<string[]>([]);
+  const idListaConf = useId();
+  useEffect(() => {
+    fetch("/api/notas/chegada/conferentes")
+      .then((r) => r.json())
+      .then((data) => setConferentes(data.conferentes || []))
+      .catch(() => {});
+  }, []);
+
+  // Escolher um motorista preenche os dados do caminhao e mantem o conferente
+  function escolher(s: SugestaoCaminhao) {
     digitando.current = false;
-    onChange({ ...s, motoristaCpfChegada: maskCPF(s.motoristaCpfChegada) });
+    onChange({ ...value, ...s, motoristaCpfChegada: maskCPF(s.motoristaCpfChegada) });
     setListaAberta(false);
   }
 
@@ -101,6 +117,14 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
       <Input label="Placa(s)" value={value.placaChegada}
         onChange={(e) => set("placaChegada", e.target.value.toUpperCase())}
         placeholder="ABC1D23 / XYZ2E34" />
+      <div className="sm:col-span-2">
+        <Input label="Conferente (quem conferiu a carga)" value={value.conferenteChegada} list={idListaConf}
+          onChange={(e) => set("conferenteChegada", e.target.value)}
+          placeholder="Nome de quem conferiu" />
+        <datalist id={idListaConf}>
+          {conferentes.map((c) => <option key={c} value={c} />)}
+        </datalist>
+      </div>
     </div>
   );
 }

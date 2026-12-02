@@ -60,6 +60,7 @@ export async function PUT(req: NextRequest) {
     motoristaChegada: campo(body.motoristaChegada),
     motoristaCpfChegada: campo(body.motoristaCpfChegada),
     placaChegada: campo(body.placaChegada),
+    conferenteChegada: campo(body.conferenteChegada),
   };
 
   const notas = await prisma.notaFiscal.findMany({

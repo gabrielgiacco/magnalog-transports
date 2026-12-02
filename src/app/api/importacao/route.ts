@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       motoristaChegada: campoChegada("motoristaChegada"),
       motoristaCpfChegada: campoChegada("motoristaCpfChegada"),
       placaChegada: campoChegada("placaChegada"),
+      conferenteChegada: campoChegada("conferenteChegada"),
     };
 
     const results = {

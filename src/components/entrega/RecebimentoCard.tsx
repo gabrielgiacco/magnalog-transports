@@ -14,9 +14,10 @@ type NotaChegada = {
   motoristaChegada?: string | null;
   motoristaCpfChegada?: string | null;
   placaChegada?: string | null;
+  conferenteChegada?: string | null;
 };
 
-const temChegada = (n: NotaChegada) => !!(n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada);
+const temChegada = (n: NotaChegada) => !!(n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada || n.conferenteChegada);
 
 function Dado({ label, valor, mono }: { label: string; valor?: string | null; mono?: boolean }) {
   return (
@@ -41,7 +42,7 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
   // grupos separados, e cada um edita so as proprias NFs.
   const grupos = new Map<string, { nota: NotaChegada; ids: string[]; numeros: string[] }>();
   for (const n of notas.filter(temChegada)) {
-    const chave = [n.transportadoraChegada, n.motoristaChegada, n.motoristaCpfChegada, n.placaChegada].join("|");
+    const chave = [n.transportadoraChegada, n.motoristaChegada, n.motoristaCpfChegada, n.placaChegada, n.conferenteChegada].join("|");
     const g = grupos.get(chave);
     if (g) { g.ids.push(n.id); g.numeros.push(n.numero); }
     else grupos.set(chave, { nota: n, ids: [n.id], numeros: [n.numero] });
@@ -55,6 +56,7 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
       motoristaChegada: base.motoristaChegada || "",
       motoristaCpfChegada: base.motoristaCpfChegada || "",
       placaChegada: base.placaChegada || "",
+      conferenteChegada: base.conferenteChegada || "",
     } : CHEGADA_VAZIA);
     setSelecionadas(ids);
     setAberto(true);
@@ -104,11 +106,12 @@ export function RecebimentoCard({ notas, readOnly, onSalvo }: { notas: NotaChega
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <Dado label="Transportadora" valor={nota.transportadoraChegada} />
               <Dado label="Motorista" valor={nota.motoristaChegada} />
               <Dado label="CPF" valor={nota.motoristaCpfChegada} mono />
               <Dado label="Placa(s)" valor={nota.placaChegada} mono />
+              <Dado label="Conferente" valor={nota.conferenteChegada} />
             </div>
           </div>
         ))}

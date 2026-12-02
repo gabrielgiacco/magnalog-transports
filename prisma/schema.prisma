@@ -576,6 +576,8 @@ model NotaFiscal {
   motoristaChegada      String?
   motoristaCpfChegada   String?
   placaChegada          String?
+  // Quem conferiu a carga no recebimento (texto: pode nao ter login)
+  conferenteChegada     String?
 
   // Cancelamento informado manualmente. A API do Meu Danfe nao responde
   // situacao de documento (provado na Fase 0), entao nao ha como descobrir
