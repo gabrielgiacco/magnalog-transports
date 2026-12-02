@@ -117,6 +117,9 @@ enum TipoEventoAuditoria {
   USUARIO_APAGADO
   WHATSAPP_ENVIADO
   ENTREGA_STATUS_MOTORISTA // status avancado pelo motorista via link publico
+  NORMA_IMPORTADA
+  NORMA_CONFIRMADA
+  NORMA_COPIADA
   OUTRO
 }
 
@@ -488,6 +491,7 @@ enum TipoAnexo {
   CANHOTO_DESCARGA
   DECLARACAO
   ASSINATURA // assinatura de quem recebeu, capturada na tela do motorista
+  PALETE_ALTURA // palete montado ate o limite de altura do cliente (confirmacao de norma)
   OUTRO
 }
 
@@ -746,6 +750,25 @@ model ProdutoCatalogo {
   // porque o backfill percorre as notas por id, não por data de emissão.
   valorUnitario     Float?
   valorUnitarioEm   DateTime?
+
+  // Norma base da planilha do fornecedor (sem ajuste de cliente)
+  normaLastro            Int?
+  normaCamadas           Int?
+  normaTotal             Int?
+  normaFonte             String? // CODIGO | DESCRICAO
+  normaDescricaoPlanilha String?
+  normaAtualizadaEm      DateTime?
+
+  // Dimensoes da caixa vindas da planilha. Nenhuma e assumida como a de cima.
+  caixaAlturaCm      Float?
+  caixaLarguraCm     Float?
+  caixaComprimentoCm Float?
+
+  // Altura que a caixa ocupa no palete. So humano preenche: a orientacao varia.
+  alturaEmpilhadaCm   Float?
+  alturaOrigem        OrigemAlturaCaixa?
+  alturaConfirmadaPor String?
+  alturaConfirmadaEm  DateTime?
 
   @@unique([fornecedorCnpj, codigo])
   @@index([descricaoNorm])
@@ -1662,12 +1685,71 @@ model NormaPaletizacao {
   lastro                 Int // Quantidade de caixas na camada (lastro)
   altura                 Int // Quantidade de camadas de altura
   quantidadeCaixasPalete Int // Quantidade de caixas total por palete (lastro * altura)
+  origem                 OrigemNorma @default(MANUAL)
+  confirmadaPor          String? // conferente que montou o palete
+  confirmadaEm           DateTime?
+  fotoAnexoId            String? // AnexoEntrega com a foto do palete
+  entregaConfirmacaoId   String?
+  alturaCaixaMedidaCm    Float?
+  revisadaPor            String? // admin que aprovou/corrigiu
+  revisadaEm             DateTime?
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
   @@unique([clienteCnpj, fornecedorCnpj, codigoProduto])
   @@index([clienteCnpj])
   @@index([fornecedorCnpj])
+}
+
+enum OrigemNorma {
+  MANUAL
+  PLANILHA_CODIGO
+  PLANILHA_DESCRICAO
+  CALCULADA_ALTURA
+  CONFIRMADA
+}
+
+enum OrigemAlturaCaixa {
+  MEDIDO_CONFERENTE
+  ADMIN
+}
+
+enum TipoRegraPalete {
+  NENHUMA
+  ALTURA_MENOS_N
+  ALTURA_MAX_CM
+}
+
+// Ajuste da norma por cliente (destinatario). Vale pela raiz do CNPJ, ou seja,
+// para todas as filiais. fornecedorCnpj "" = todos os fornecedores; a regra de
+// um fornecedor especifico vence a geral.
+model RegraPaletizacaoCliente {
+  id              String          @id @default(cuid())
+  clienteCnpjRaiz String
+  clienteNome     String?
+  fornecedorCnpj  String          @default("")
+  tipo            TipoRegraPalete
+  n               Int?
+  alturaMaxCm     Int?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@unique([clienteCnpjRaiz, fornecedorCnpj])
+}
+
+// Layout de planilha de norma de um fornecedor. A assinatura (cabecalhos
+// normalizados) reconhece o layout no proximo upload.
+model MapeamentoPlanilhaFornecedor {
+  id             String   @id @default(cuid())
+  fornecedorCnpj String
+  assinatura     String
+  nome           String?
+  linhaCabecalho Int
+  colunas        Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([fornecedorCnpj, assinatura])
 }
 
 // ---------------------------------------------------------------------------
@@ -1995,5 +2077,6 @@ model ConfiguracaoEmpresa {
   // CNPJs adicionais da propria empresa (filial, outro estabelecimento).
   // Nota destinada a qualquer um deles tambem conta como compra.
   cnpjsAdicionais String[] @default([])
+  alturaPaleteVazioCm Int @default(15) // PBR; base do calculo de camadas por altura
   atualizadoEm   DateTime @updatedAt
 }
