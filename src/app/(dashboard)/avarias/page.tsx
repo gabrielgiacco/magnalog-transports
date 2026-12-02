@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
 import { InversaoCampos } from "./InversaoCampos";
+import { CampoSugestao } from "@/components/ui/CampoSugestao";
 import {
   Button, Card, Loading, Empty, StatusBadge, Modal, Input, Select, Textarea,
   Table, Th, Td, Tr,
@@ -2148,12 +2149,9 @@ export default function AvariasPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input label="Transportadora" value={declDados.transportadora} list="dl-transp-declaracao"
-                onChange={(e) => setDeclDados((d) => ({ ...d, transportadora: e.target.value }))}
-                placeholder="Ex: PORTO LOG E TRANSP LTDA" />
-              <datalist id="dl-transp-declaracao">
-                {declTransportadoras.map((t) => <option key={t} value={t} />)}
-              </datalist>
+              <CampoSugestao label="Transportadora" value={declDados.transportadora} opcoes={declTransportadoras}
+                onChange={(v) => setDeclDados((d) => ({ ...d, transportadora: v }))}
+                placeholder="Digite para buscar (ex: porto)" />
               <Input label="Motorista" value={declDados.motoristaNome}
                 onChange={(e) => setDeclDados((d) => ({ ...d, motoristaNome: e.target.value }))}
                 placeholder="Nome completo" />

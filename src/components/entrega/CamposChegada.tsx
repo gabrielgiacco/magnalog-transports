@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui";
+import { CampoSugestao } from "@/components/ui/CampoSugestao";
 
 // Quem deixou a carga na Magnalog. Gravado por NF; usado na importacao do XML
 // e no card Recebimento da entrega. A Declaracao de Recebimento puxa daqui.
@@ -55,7 +56,6 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
   // Transportadoras ja usadas (acordos, deposito, avarias, NFs), uma por
   // empresa, para nao criar mais uma grafia de "PORTO"
   const [transportadoras, setTransportadoras] = useState<string[]>([]);
-  const idListaTransp = useId();
   useEffect(() => {
     fetch("/api/deposito/transportadoras")
       .then((r) => r.json())
@@ -65,7 +65,6 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
 
   // Conferentes: usuarios com perfil CONFERENTE + nomes ja digitados
   const [conferentes, setConferentes] = useState<string[]>([]);
-  const idListaConf = useId();
   useEffect(() => {
     fetch("/api/notas/chegada/conferentes")
       .then((r) => r.json())
@@ -82,12 +81,9 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <Input label="Transportadora" value={value.transportadoraChegada} list={idListaTransp}
-        onChange={(e) => set("transportadoraChegada", e.target.value)}
-        placeholder="Ex: PORTO LOG E TRANSP LTDA" />
-      <datalist id={idListaTransp}>
-        {transportadoras.map((t) => <option key={t} value={t} />)}
-      </datalist>
+      <CampoSugestao label="Transportadora" value={value.transportadoraChegada} opcoes={transportadoras}
+        onChange={(v) => set("transportadoraChegada", v)}
+        placeholder="Digite para buscar (ex: porto)" />
       <div className="relative">
         <Input label="Motorista" value={value.motoristaChegada} autoComplete="off"
           onChange={(e) => { digitando.current = true; setListaAberta(true); set("motoristaChegada", e.target.value); }}
@@ -118,12 +114,9 @@ export function CamposChegada({ value, onChange }: { value: DadosChegada; onChan
         onChange={(e) => set("placaChegada", e.target.value.toUpperCase())}
         placeholder="ABC1D23 / XYZ2E34" />
       <div className="sm:col-span-2">
-        <Input label="Conferente (quem conferiu a carga)" value={value.conferenteChegada} list={idListaConf}
-          onChange={(e) => set("conferenteChegada", e.target.value)}
-          placeholder="Nome de quem conferiu" />
-        <datalist id={idListaConf}>
-          {conferentes.map((c) => <option key={c} value={c} />)}
-        </datalist>
+        <CampoSugestao label="Conferente (quem conferiu a carga)" value={value.conferenteChegada} opcoes={conferentes}
+          onChange={(v) => set("conferenteChegada", v)}
+          placeholder="Digite para buscar quem conferiu" />
       </div>
     </div>
   );
