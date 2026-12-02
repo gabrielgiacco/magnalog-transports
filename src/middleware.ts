@@ -2,6 +2,25 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 /**
+ * CONFERENTE e somente leitura, menos o que e trabalho dele. As telas ja
+ * escondiam os botoes, mas a API aceitava gravacao de qualquer interno —
+ * entregas (inclusive frete e valor do motorista), rotas, deposito,
+ * cadastros. Aqui fica a lista do que ele PODE gravar; o resto volta 403.
+ * Leitura (GET/HEAD) continua livre e o handler segue decidindo o detalhe.
+ */
+const GRAVACAO_CONFERENTE: RegExp[] = [
+  /^\/api\/conferencias(\/|$)/,              // conferencia por codigo de barras
+  /^\/api\/avarias(\/|$)/,                   // avarias, devolucoes, declaracao de recebimento, anexos
+  /^\/api\/declaracoes-saida(\/|$)/,         // declaracao de saida e anexos
+  /^\/api\/declaracao\/parse-xml$/,          // XML enviado dentro da declaracao
+  /^\/api\/notas\/chegada$/,                 // quem trouxe a carga / quem conferiu
+  /^\/api\/entregas\/[^/]+\/anexos(\/|$)/,   // fotos e canhotos da entrega
+  /^\/api\/presenca$/,                       // sinal de presenca, enviado por toda tela
+  /^\/api\/danfe$/,                          // gerar o PDF do DANFE (leitura)
+  /^\/api\/usuarios$/,                       // trocar a propria senha (o handler barra o resto)
+];
+
+/**
  * Recusa de API é JSON, nunca redirect.
  *
  * O gate de /api/* aqui é a rede: cobre de uma vez os handlers que só olham a
@@ -9,7 +28,7 @@ import { NextResponse } from "next/server";
  * lido do cookie e pode estar um pouco atrás do banco, então aqui só barramos
  * o que é inequívoco (papel e flags explicitamente negativos).
  */
-function gateApi(token: any, pathname: string) {
+function gateApi(token: any, pathname: string, method: string) {
   if (!token) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   if (token.ativo === false) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   if (token.aprovado === false) return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
@@ -30,6 +49,11 @@ function gateApi(token: any, pathname: string) {
     return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
   }
 
+  if (token.role === "CONFERENTE" && method !== "GET" && method !== "HEAD" && method !== "OPTIONS"
+      && !GRAVACAO_CONFERENTE.some((r) => r.test(pathname))) {
+    return NextResponse.json({ error: "Conferente tem acesso somente leitura aqui" }, { status: 403 });
+  }
+
   return NextResponse.next();
 }
 
@@ -38,7 +62,7 @@ export default withAuth(
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
-    if (pathname.startsWith("/api/")) return gateApi(token, pathname);
+    if (pathname.startsWith("/api/")) return gateApi(token, pathname, req.method);
 
     // Conta desativada — vale para página também, senão desativar um usuário
     // fecha a API e deixa a tela de impressão (carta-frete, acerto de
