@@ -4,14 +4,21 @@ import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
 import { Button, Card, Loading, Empty, StatusBadge, Modal, Input, Select, Table, Th, Td, Tr } from "@/components/ui";
 import { Plus, Edit2, Shield, UserCheck, UserX, Trash2 } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatCNPJ } from "@/lib/utils";
+import { SeletorFornecedores, type FornecedorCatalogo } from "./SeletorFornecedores";
+
+type FormUsuario = { name: string; email: string; role: string; password: string; fornecedores: string[] };
+const FORM_VAZIO: FormUsuario = { name: "", email: "", role: "OPERACIONAL", password: "", fornecedores: [] };
 
 export default function UsuariosPage() {
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", email: "", role: "OPERACIONAL", password: "", fornecedores: "" });
+  const [form, setForm] = useState<FormUsuario>(FORM_VAZIO);
+  // Fornecedores com NF no sistema: alimenta o seletor e os nomes da tabela
+  const [catalogo, setCatalogo] = useState<FornecedorCatalogo[]>([]);
+  const nomeFornecedor = (cnpj: string) => catalogo.find((f) => f.cnpj === cnpj)?.razao || formatCNPJ(cnpj);
   const [saving, setSaving] = useState(false);
   const [excluindo, setExcluindo] = useState<any>(null);   // usuario aguardando confirmacao
   const [bloqueio, setBloqueio] = useState<string | null>(null); // 409: historico segura a exclusao
@@ -24,16 +31,22 @@ export default function UsuariosPage() {
   }, []);
 
   useEffect(() => { fetch_(); }, [fetch_]);
-  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  useEffect(() => {
+    fetch("/api/usuarios/fornecedores")
+      .then((r) => (r.ok ? r.json() : { fornecedores: [] }))
+      .then((d) => setCatalogo(d.fornecedores || []))
+      .catch(() => {});
+  }, []);
+  const set = (k: "name" | "email" | "role" | "password", v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   function openNew() {
     setEditing(null);
-    setForm({ name: "", email: "", role: "OPERACIONAL", password: "", fornecedores: "" });
+    setForm(FORM_VAZIO);
     setShowModal(true);
   }
   function openEdit(u: any) {
     setEditing(u);
-    setForm({ name: u.name || "", email: u.email || "", role: u.role, password: "", fornecedores: u.fornecedoresAutorizados?.map((f: any) => f.cnpjEmitente).join(", ") || "" });
+    setForm({ name: u.name || "", email: u.email || "", role: u.role, password: "", fornecedores: u.fornecedoresAutorizados?.map((f: any) => f.cnpjEmitente) || [] });
     setShowModal(true);
   }
 
@@ -41,15 +54,18 @@ export default function UsuariosPage() {
     if (!form.name || !form.email) { toast.error("Nome e email são obrigatórios"); return; }
     setSaving(true);
     try {
-      const cnpjs = form.fornecedores ? form.fornecedores.split(",").map((c) => c.trim().replace(/\D/g, "")).filter(Boolean) : [];
+      // A lista vai sempre como esta: editar um usuario de outro perfil nao
+      // apaga fornecedores (ADMIN usa os dele para ver o portal como cliente)
+      const cnpjs = form.fornecedores;
+      const { fornecedores: _f, ...dados } = form;
       if (editing) {
         const body: any = { id: editing.id, name: form.name, role: form.role, fornecedoresAutorizados: cnpjs };
         if (form.password) body.password = form.password;
         const res = await fetch("/api/usuarios", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
       } else {
         const res = await fetch("/api/usuarios", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...form, fornecedoresAutorizados: cnpjs }) });
+          body: JSON.stringify({ ...dados, fornecedoresAutorizados: cnpjs }) });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
       }
       toast.success(editing ? "Usuário atualizado" : "Usuário criado!");
@@ -155,14 +171,18 @@ export default function UsuariosPage() {
                     <Td><span className="text-xs font-mono" style={{ color: "var(--text3)" }}>{formatDate(u.createdAt)}</span></Td>
                     <Td>
                       <div className="flex flex-wrap gap-1">
-                        {u.fornecedoresAutorizados?.slice(0, 2).map((f: any) => (
-                          <span key={f.cnpjEmitente} className="text-[9px] font-mono px-1.5 py-0.5 rounded"
-                            style={{ background: "var(--surface2)", color: "var(--text3)", border: "1px solid var(--border)" }}>
-                            {f.cnpjEmitente.slice(0, 8)}...
+                        {/* Um selo por fornecedor (nome), nao por CNPJ: filiais do mesmo viram um so */}
+                        {Array.from(new Set<string>(u.fornecedoresAutorizados?.map((f: any) => nomeFornecedor(f.cnpjEmitente)) || [])).slice(0, 2).map((nome) => (
+                          <span key={nome} className="text-[10px] px-1.5 py-0.5 rounded max-w-[160px] truncate"
+                            title={u.fornecedoresAutorizados.map((f: any) => `${nomeFornecedor(f.cnpjEmitente)} — ${formatCNPJ(f.cnpjEmitente)}`).join("\n")}
+                            style={{ background: "var(--surface2)", color: "var(--text2)", border: "1px solid var(--border)" }}>
+                            {nome}
                           </span>
                         ))}
-                        {u.fornecedoresAutorizados?.length > 2 && (
-                          <span className="text-[9px] font-mono" style={{ color: "var(--text3)" }}>+{u.fornecedoresAutorizados.length - 2}</span>
+                        {new Set(u.fornecedoresAutorizados?.map((f: any) => nomeFornecedor(f.cnpjEmitente)) || []).size > 2 && (
+                          <span className="text-[9px] font-mono" style={{ color: "var(--text3)" }}>
+                            +{new Set(u.fornecedoresAutorizados.map((f: any) => nomeFornecedor(f.cnpjEmitente))).size - 2}
+                          </span>
                         )}
                         {u.fornecedoresAutorizados?.length === 0 && <span className="text-[10px]" style={{ color: "var(--text3)" }}>—</span>}
                       </div>
@@ -187,28 +207,22 @@ export default function UsuariosPage() {
         )}
       </div>
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? "Editar Usuário" : "👤 Novo Usuário"} size="sm">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editing ? "Editar Usuário" : "👤 Novo Usuário"} size={form.role === "CLIENTE" || form.role === "ADMIN" ? "md" : "sm"}>
         <div className="space-y-4">
           <Input label="Nome *" value={form.name} onChange={(e) => set("name", e.target.value)} />
           <Input label="Email *" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} disabled={!!editing} />
           <Select label="Role / Perfil" value={form.role} onChange={(e) => set("role", e.target.value)}>
             <option value="ADMIN">Admin — acesso total</option>
-            <option value="FINANCEIRO">Financeiro — sem acesso a XMLs</option>
+            <option value="FINANCEIRO">Financeiro — operação + financeiro</option>
             <option value="OPERACIONAL">Operacional — sem financeiro</option>
-            <option value="CONFERENTE">Conferente — apenas kanban</option>
+            <option value="CONFERENTE">Conferente — kanban, conferência e consulta</option>
             <option value="CLIENTE">Cliente — portal externo</option>
           </Select>
           <Input label={editing ? "Nova Senha (deixe vazio para manter)" : "Senha"} type="password"
             value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Mínimo 8 caracteres" />
-          {form.role === "CLIENTE" && (
-            <div>
-              <Input label="CNPJs dos Emitentes Autorizados" value={form.fornecedores}
-                onChange={(e) => set("fornecedores", e.target.value)}
-                placeholder="00000000000100, 00000000000200" />
-              <p className="text-[10px] mt-1" style={{ color: "var(--text3)" }}>
-                Separe por vírgula. O cliente só verá NFs desses emitentes no portal.
-              </p>
-            </div>
+          {(form.role === "CLIENTE" || form.role === "ADMIN") && (
+            <SeletorFornecedores catalogo={catalogo} value={form.fornecedores}
+              onChange={(cnpjs) => setForm((f) => ({ ...f, fornecedores: cnpjs }))} />
           )}
         </div>
         <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: "1px solid var(--border)" }}>

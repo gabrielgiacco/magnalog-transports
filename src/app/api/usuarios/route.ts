@@ -8,6 +8,28 @@ import bcrypt from "bcryptjs";
 // continuam validando normalmente e sobem para 12 quando a senha for trocada.
 const BCRYPT_ROUNDS = 12;
 
+// CNPJs autorizados do portal: so digitos, sem repetidos, exatamente 14.
+// Antes a tela mandava qualquer coisa (13 digitos, ";" juntando tudo num
+// numero so) e o cliente ficava sem ver as NFs sem aviso nenhum.
+function normalizarCnpjs(lista: unknown): { validos: string[]; invalidos: string[] } {
+  const itens = Array.isArray(lista) ? lista : [];
+  const validos = new Set<string>();
+  const invalidos: string[] = [];
+  for (const item of itens) {
+    const d = String(item ?? "").replace(/\D/g, "");
+    if (!d) continue;
+    if (d.length === 14) validos.add(d);
+    else invalidos.push(String(item));
+  }
+  return { validos: Array.from(validos), invalidos };
+}
+
+const erroCnpj = (invalidos: string[]) =>
+  NextResponse.json(
+    { error: `CNPJ inválido (precisa ter 14 dígitos): ${invalidos.join(", ")}` },
+    { status: 400 },
+  );
+
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
   if (!auth.ok) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -53,6 +75,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Antes o POST ignorava os fornecedores: o cliente nascia sem nenhum e era
+  // preciso editar e salvar de novo. Agora vao juntos, na mesma gravacao.
+  const { validos: cnpjs, invalidos } = normalizarCnpjs(body.fornecedoresAutorizados);
+  if (invalidos.length) return erroCnpj(invalidos);
+
   const hash = await bcrypt.hash(body.password || "Magnalog@2025", BCRYPT_ROUNDS);
 
   const novo = await prisma.user.create({
@@ -63,6 +90,7 @@ export async function POST(req: NextRequest) {
       role: body.role || "OPERACIONAL",
       aprovado: true,
       ativo: true,
+      ...(cnpjs.length ? { fornecedoresAutorizados: { create: cnpjs.map((cnpjEmitente) => ({ cnpjEmitente })) } } : {}),
     },
   });
 
@@ -78,12 +106,17 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const { id, fornecedoresAutorizados, senhaAtual, ...data } = body;
 
-  // Usuário não-admin só pode alterar a própria senha
+  // Usuário não-admin só pode alterar a própria senha. Os fornecedores saem do
+  // `data` na desestruturacao acima, entao precisam de checagem propria —
+  // sem ela, qualquer interno trocava os proprios fornecedores autorizados.
   if (user.role !== "ADMIN") {
-    if (id !== user.id || Object.keys(data).some((k) => k !== "password")) {
+    if (id !== user.id || fornecedoresAutorizados !== undefined || Object.keys(data).some((k) => k !== "password")) {
       return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
     }
   }
+
+  const cnpjs = fornecedoresAutorizados === undefined ? null : normalizarCnpjs(fornecedoresAutorizados);
+  if (cnpjs?.invalidos.length) return erroCnpj(cnpjs.invalidos);
 
   // Se está alterando senha, fazer hash
   if (data.password) {
@@ -99,17 +132,20 @@ export async function PATCH(req: NextRequest) {
     data.password = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
   }
 
-  const updated = await prisma.user.update({ where: { id }, data });
-
-  // Atualizar fornecedores autorizados (portal do cliente)
-  if (fornecedoresAutorizados !== undefined) {
-    await prisma.fornecedorAutorizado.deleteMany({ where: { userId: id } });
-    if (fornecedoresAutorizados.length) {
-      await prisma.fornecedorAutorizado.createMany({
-        data: fornecedoresAutorizados.map((cnpj: string) => ({ userId: id, cnpjEmitente: cnpj })),
-      });
+  // Usuario e fornecedores numa transacao so: antes o deleteMany rodava e, se
+  // o createMany falhasse (CNPJ repetido), o cliente ficava sem nenhum.
+  const updated = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.update({ where: { id }, data });
+    if (cnpjs) {
+      await tx.fornecedorAutorizado.deleteMany({ where: { userId: id } });
+      if (cnpjs.validos.length) {
+        await tx.fornecedorAutorizado.createMany({
+          data: cnpjs.validos.map((cnpjEmitente) => ({ userId: id, cnpjEmitente })),
+        });
+      }
     }
-  }
+    return u;
+  });
 
   return NextResponse.json(updated);
 }
