@@ -791,8 +791,20 @@ export default function EntregaDetailPage() {
                     entrega.notas.map((n: any) => (
                       <div key={n.id} className="cursor-pointer group" onClick={() => handleViewDanfe(n.id)}>
                         <div className="text-[9px] font-mono uppercase tracking-widest text-slate-400 dark:text-neutral-500 mb-0.5">{`Chave de Acesso (NF ${n.numero})`}</div>
-                        <div className="text-xs font-mono font-medium text-blue-500 group-hover:text-blue-400 group-hover:underline transition-colors flex items-center gap-1.5">
-                          {n.chaveAcesso} <FileText size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <div className="text-xs font-mono font-medium text-blue-500 group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
+                          <span className="group-hover:underline break-all">{n.chaveAcesso}</span>
+                          {/* Copia a chave sem abrir o DANFE */}
+                          <button type="button" title="Copiar chave de acesso" aria-label={`Copiar chave da NF ${n.numero}`}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              navigator.clipboard.writeText(n.chaveAcesso)
+                                .then(() => toast.success(`Chave da NF ${n.numero} copiada`))
+                                .catch(() => toast.error("Não foi possível copiar"));
+                            }}
+                            className="shrink-0 p-1 rounded-md text-slate-400 hover:text-blue-500 hover:bg-[var(--surface2)] transition-colors">
+                            <Copy size={13} />
+                          </button>
+                          <FileText size={12} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </div>
                     ))
