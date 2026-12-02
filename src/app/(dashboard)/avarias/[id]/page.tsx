@@ -385,9 +385,16 @@ export default function AvariaDetailPage() {
                   })}
                 </tbody>
                 <tfoot>
+                  {/* Totais embaixo de cada coluna; o prejuizo segue a regra de sempre (calcularPrejuizo) */}
                   <tr style={{ borderTop: "2px solid var(--border)", background: "var(--surface2)" }}>
-                    <td colSpan={6} className="px-3 py-2 text-right text-[10px] font-bold uppercase text-slate-500">
-                      {avaria.tipo === "DEVOLUCAO" ? "Valor devolvido" : "Prejuízo (falta + avaria)"}
+                    <td colSpan={4} className="px-3 py-2 text-right text-[10px] font-bold uppercase text-slate-500">
+                      Total · {avaria.tipo === "DEVOLUCAO" ? "valor devolvido" : "prejuízo (falta + avaria)"}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-bold text-red-500">
+                      {avaria.produtos.reduce((s: number, p: any) => s + (Number(p.quantidadeAvaria) || 0), 0).toLocaleString("pt-BR")}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-bold text-slate-500">
+                      {formatCurrency(avaria.produtos.reduce((s: number, p: any) => s + (Number(p.valorUnitario) || 0), 0))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono font-bold text-red-700">{formatCurrency(calcularPrejuizo(avaria.tipo, avaria.produtos))}</td>
                   </tr>
