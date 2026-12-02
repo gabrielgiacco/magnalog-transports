@@ -48,6 +48,15 @@ test("norma confirmada pelo conferente e mantida e nao vem marcada", () => {
   assert.equal(a.final.status === "OK" && a.final.total, 32);
 });
 
+test("norma atual diferente da planilha aparece como mudanca; igual nao", () => {
+  const casamento = casar("X", linha("100", "X", 10, 6, 60));
+  const diferente = linhaDeCasamento(casamento, { ...ctx, existente: { lastro: 8, camadas: 5, total: 40, origem: "MANUAL" } });
+  const igual = linhaDeCasamento(casamento, { ...ctx, existente: { lastro: 10, camadas: 6, total: 60, origem: "MANUAL" } });
+  assert.equal(avaliarLinha(diferente, 15).muda, true);
+  assert.equal(avaliarLinha(igual, 15).muda, false);
+  assert.equal(avaliarLinha(linhaDeCasamento(casamento, ctx), 15).muda, false);
+});
+
 test("editar lastro/camadas recalcula a norma final", () => {
   const l = linhaDeCasamento(casar("X", linha("100", "X", 10, 6, 60)), { ...ctx, regra: { tipo: "ALTURA_MENOS_N", n: 1 } });
   const a = avaliarLinha({ ...l, lastro: 12 }, 15);

@@ -5,6 +5,9 @@ import { avaliarLinha, LinhaRevisao } from "@/lib/paletizacao/revisao";
 export type LinhaTela = LinhaRevisao & { editada?: boolean };
 
 const CONFIANCA: Record<string, string> = { ALTA: "text-emerald-400", MEDIA: "text-sky-400", BAIXA: "text-red-400" };
+const ORIGEM: Record<string, string> = {
+  MANUAL: "manual", PLANILHA_CODIGO: "planilha", PLANILHA_DESCRICAO: "planilha", CALCULADA_ALTURA: "calculada", CONFIRMADA: "conferente",
+};
 
 function fonteTexto(l: LinhaTela, fonteFinal: string | null) {
   if (fonteFinal === "CONFIRMADA") return "Confirmada";
@@ -25,12 +28,13 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
 }) {
   const [soCarga, setSoCarga] = useState(temCarga);
   const [soRevisar, setSoRevisar] = useState(false);
+  const [soMudam, setSoMudam] = useState(false);
   const [busca, setBusca] = useState("");
 
   const avaliadas = useMemo(() => linhas.map((l) => ({ l, a: avaliarLinha(l, alturaPaleteVazioCm) })), [linhas, alturaPaleteVazioCm]);
   const termo = busca.trim().toUpperCase();
   const visiveis = avaliadas.filter(({ l, a }) =>
-    (!soCarga || l.naCarga) && (!soRevisar || a.revisar) &&
+    (!soCarga || l.naCarga) && (!soRevisar || a.revisar) && (!soMudam || a.muda) &&
     (!termo || l.codigo.toUpperCase().includes(termo) || l.descricao.toUpperCase().includes(termo)));
 
   const mudar = (codigo: string, f: (l: LinhaTela) => LinhaTela) => setLinhas(linhas.map((l) => (l.codigo === codigo ? f(l) : l)));
@@ -41,6 +45,8 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
 
   const totalRevisar = avaliadas.filter(({ a }) => a.revisar).length;
   const totalMarcadas = linhas.filter((l) => l.marcada).length;
+  const totalMudam = avaliadas.filter(({ a }) => a.muda).length;
+  const substituidas = avaliadas.filter(({ l, a }) => a.muda && l.marcada).length;
 
   return (
     <div className="space-y-3">
@@ -51,7 +57,9 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
           <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={soCarga} onChange={(e) => setSoCarga(e.target.checked)} /> Só itens da carga</label>
         )}
         <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={soRevisar} onChange={(e) => setSoRevisar(e.target.checked)} /> Só “Revisar” ({totalRevisar})</label>
+        <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={soMudam} onChange={(e) => setSoMudam(e.target.checked)} /> Só as que mudam a norma atual ({totalMudam})</label>
         <span style={{ color: "var(--text3)" }}>{totalMarcadas} de {linhas.length} marcados · mostrando {visiveis.length}</span>
+        {substituidas > 0 && <span className="font-semibold text-amber-400">{substituidas} marcados vão substituir a norma atual</span>}
         <button className="text-sky-400 hover:underline" onClick={() => marcarVisiveis(true)}>Marcar os que não precisam revisar</button>
         <button className="text-slate-400 hover:underline" onClick={() => marcarVisiveis(false)}>Desmarcar visíveis</button>
       </div>
@@ -67,7 +75,8 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
               <th className="p-2 text-center">Lastro</th>
               <th className="p-2 text-center">Camadas</th>
               <th className="p-2 text-center">Total</th>
-              <th className="p-2 text-center">Norma p/ cliente</th>
+              <th className="p-2 text-center">Norma atual</th>
+              <th className="p-2 text-center">Vai ficar</th>
               <th className="p-2">Fonte</th>
               <th className="p-2">Confiança</th>
               <th className="p-2">Status</th>
@@ -93,8 +102,16 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
                   <td className="p-2 text-center"><CampoNumero valor={l.camadas} onChange={(v) => mudar(l.codigo, (x) => ({ ...x, camadas: v, editada: true, marcada: true }))} /></td>
                   <td className="p-2 text-center font-semibold">{total ?? "—"}</td>
                   <td className="p-2 text-center whitespace-nowrap">
+                    {l.existente ? (
+                      <div className={a.muda ? "text-amber-400 font-semibold line-through decoration-amber-500/60" : ""} style={a.muda ? undefined : { color: "var(--text3)" }}>
+                        {l.existente.lastro} × {l.existente.camadas} = {l.existente.total}
+                        <div className="text-[9px] font-normal no-underline opacity-80">{ORIGEM[l.existente.origem] || l.existente.origem}</div>
+                      </div>
+                    ) : <span style={{ color: "var(--text3)" }}>—</span>}
+                  </td>
+                  <td className={`p-2 text-center whitespace-nowrap ${a.muda ? "bg-amber-500/10" : ""}`}>
                     {final.status === "OK"
-                      ? <span className="font-bold text-emerald-400">{final.lastro} × {final.camadas} = {final.total}</span>
+                      ? <span className={`font-bold ${a.muda ? "text-amber-300" : "text-emerald-400"}`}>{final.lastro} × {final.camadas} = {final.total}</span>
                       : final.status === "PENDENTE_CONFIRMACAO"
                         ? <span className="font-semibold text-amber-400">Pendente</span>
                         : <span className="text-red-400">Sem norma</span>}
@@ -110,7 +127,7 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
               );
             })}
             {visiveis.length === 0 && (
-              <tr><td colSpan={11} className="p-6 text-center" style={{ color: "var(--text3)" }}>Nenhum item com esses filtros.</td></tr>
+              <tr><td colSpan={12} className="p-6 text-center" style={{ color: "var(--text3)" }}>Nenhum item com esses filtros.</td></tr>
             )}
           </tbody>
         </table>

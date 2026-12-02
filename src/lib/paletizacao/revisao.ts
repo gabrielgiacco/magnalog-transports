@@ -27,7 +27,11 @@ export type LinhaRevisao = {
   marcada: boolean;
 };
 
-export type Avaliacao = { final: NormaResolvida; revisar: boolean; mantida: boolean; motivos: string[] };
+/**
+ * `muda`: ja existe norma para este cliente e o import vai gravar outro numero
+ * por cima dela. Nao e erro, mas o dono precisa ver antes de gravar.
+ */
+export type Avaliacao = { final: NormaResolvida; revisar: boolean; mantida: boolean; muda: boolean; motivos: string[] };
 
 export function normaBase(l: { lastro: number | null; camadas: number | null }): NumerosNorma | null {
   return l.lastro && l.camadas ? { lastro: l.lastro, camadas: l.camadas, total: l.lastro * l.camadas } : null;
@@ -50,7 +54,10 @@ export function avaliarLinha(l: LinhaRevisao, alturaPaleteVazioCm: number): Aval
   const revisar = !mantida && (
     l.confianca === "BAIXA" || l.situacaoPlanilha === "INVALIDA" || l.situacaoPlanilha === "SO_TOTAL" || final.status !== "OK"
   );
-  return { final, revisar, mantida, motivos };
+  const e = l.existente;
+  const muda = !!e && !mantida && final.status === "OK" &&
+    (e.lastro !== final.lastro || e.camadas !== final.camadas || e.total !== final.total);
+  return { final, revisar, mantida, muda, motivos };
 }
 
 export function linhaDeCasamento(

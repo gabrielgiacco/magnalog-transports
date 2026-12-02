@@ -132,6 +132,7 @@ function Assistente() {
     .map((l) => ({ l, a: avaliarLinha(l, alturaPalete) }))
     .filter(({ l, a }) => !a.mantida && (a.final.status !== "OK" || !l.marcada)), [linhas, alturaPalete, entregaId]);
 
+  const substituicoes = useMemo(() => linhas.filter((l) => l.marcada && avaliarLinha(l, alturaPalete).muda).length, [linhas, alturaPalete]);
   const nomeFornecedor = fornecedores.find((f) => f.value === fornecedor)?.label || fornecedor;
 
   return (
@@ -191,6 +192,7 @@ function Assistente() {
               <Button variant="ghost" onClick={() => setPasso(1)}><ArrowLeft size={15} /> Voltar às planilhas</Button>
               <Button variant="success" loading={ocupado} onClick={gravar}>
                 <Save size={15} /> Gravar {linhas.filter((l) => l.marcada).length} itens{alvos.length ? ` em ${alvos.length + 1} CNPJs` : ""}
+                {substituicoes > 0 && ` (${substituicoes} substituem a norma atual)`}
               </Button>
             </div>
           </Card>
