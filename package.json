@@ -13,6 +13,7 @@
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
     "lint:quality": "eslint src eslint-rules",
+    "test": "node --import tsx --test tests/**/*.test.ts",
     "audit:seguranca": "node scripts/audit-seguranca.mjs"
   },
   "dependencies": {
