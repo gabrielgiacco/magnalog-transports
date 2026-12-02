@@ -1,7 +1,7 @@
 // Le as linhas de uma planilha de norma ja mapeada e valida cada uma. A
 // planilha chega como matriz (sheet_to_json com header: 1), lida no navegador.
 
-import { extrairTamanho, normalizarDescricao } from "./descricao";
+import { lerTamanho, normalizarDescricao } from "./descricao";
 
 /** Indice da coluna de cada campo. Descricao e obrigatoria. */
 export type MapaColunas = {
@@ -29,7 +29,7 @@ export type LinhaPlanilha = {
 
 export type Situacao = "OK" | "CORRIGIDA" | "COMPLETADA" | "SO_TOTAL" | "INVALIDA" | "VAZIA";
 
-export type NormaPlanilha = LinhaPlanilha & { descricaoNorm: string; tamanho: string | null; situacao: Situacao };
+export type NormaPlanilha = LinhaPlanilha & { descricaoNorm: string; tamanho: string | null; pacotes: number | null; situacao: Situacao };
 
 function numero(v: unknown): number | null {
   if (v === null || v === undefined || v === "") return null;
@@ -107,12 +107,16 @@ export function assinaturaCabecalho(cabecalho: unknown[]): string {
  * mesmo tamanho cujo produto da o mesmo total.
  */
 export function prepararNormas(linhas: LinhaPlanilha[]): NormaPlanilha[] {
-  const normas: NormaPlanilha[] = linhas.map((l) => ({
-    ...l,
-    ...validarNorma(l.lastro, l.camadas, l.total),
-    descricaoNorm: normalizarDescricao(l.descricao),
-    tamanho: extrairTamanho(l.descricao),
-  }));
+  const normas: NormaPlanilha[] = linhas.map((l) => {
+    const t = lerTamanho(l.descricao);
+    return {
+      ...l,
+      ...validarNorma(l.lastro, l.camadas, l.total),
+      descricaoNorm: normalizarDescricao(l.descricao),
+      tamanho: t?.tamanho ?? null,
+      pacotes: t?.pacotes ?? null,
+    };
+  });
   for (const n of normas) {
     if (n.situacao !== "SO_TOTAL") continue;
     const par = normas.find((o) =>

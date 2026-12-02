@@ -16,11 +16,20 @@ export function normalizarDescricao(texto: string | null | undefined): string {
     .join(" ");
 }
 
-// Mais longos primeiro, senao "XXG44" seria lido como "G44". O numero precisa
-// terminar a palavra (ou vir seguido de UN), para "P 8X1" nao virar tamanho.
-const TAMANHO = /(?:^| )(G\/EG|XXXG|XXG|XG|EG|RN|PP|P|M|G) ?(\d{1,3})(?:UN|U)?(?= |$)/;
+// Mais longos primeiro, senao "XXG44" seria lido como "G44". Aceita tamanho
+// duplo (P/M, G/XG, G/EG) e, depois do numero de unidades, a quantidade de
+// pacotes por caixa grudada ou nao ("M34X4", "G30 X 4PC", "XG 20X04") e um
+// sufixo curto de letras ("4P", "2PEFC", "UN").
+const LETRA = "XXXG|XXG|XG|EG|RN|PP|P|M|G";
+const TAMANHO = new RegExp(`(?:^| )((?:${LETRA})(?:/(?:${LETRA}))?) ?(\\d{1,3})(?: ?X ?(\\d{1,2}))?[A-Z]{0,4}(?= |$)`);
+
+/** Tamanho da fralda (letra + unidades) e, se vier, pacotes por caixa. */
+export function lerTamanho(texto: string | null | undefined): { tamanho: string; pacotes: number | null } | null {
+  const m = normalizarDescricao(texto).match(TAMANHO);
+  if (!m) return null;
+  return { tamanho: `${m[1]}${Number(m[2])}`, pacotes: m[3] ? Number(m[3]) : null };
+}
 
 export function extrairTamanho(texto: string | null | undefined): string | null {
-  const m = normalizarDescricao(texto).match(TAMANHO);
-  return m ? `${m[1]}${m[2]}` : null;
+  return lerTamanho(texto)?.tamanho ?? null;
 }

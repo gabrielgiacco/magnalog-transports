@@ -34,6 +34,13 @@ test("varios candidatos com a mesma norma continuam MEDIA", () => {
   assert.equal(c.candidatos.length, 2);
 });
 
+test("pacotes por caixa desempatam o mesmo tamanho", () => {
+  const normas = prepararNormas([linha("A", "MPOKO CR GG M68X2 PEFC", 8, 5, 40), linha("B", "MPOKO CR JB M68X4", 6, 5, 30)]);
+  const [c] = casarProdutos([{ codigo: "1", descricao: "MPOKO FRALDA CALCA DN GG M68X2PEFC" }], normas);
+  assert.equal(c.confianca, "MEDIA");
+  assert.deepEqual(c.norma, { lastro: 8, camadas: 5, total: 40 });
+});
+
 test("candidatos com normas diferentes: BAIXA, sem norma", () => {
   const normas = prepararNormas([linha("A", "DN XG24", 12, 5, 60), linha("B", "HP XG 24", 10, 5, 50)]);
   const [c] = casarProdutos([{ codigo: "1", descricao: "FRALDA SP XG24" }], normas);

@@ -2557,14 +2557,22 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
                             Ver Norma
                           </Button>
                         ) : (
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            className="px-2.5 py-1 text-xs bg-orange-600 border-orange-600 hover:bg-orange-700"
-                            onClick={() => router.push(`/configuracoes/normas?addManual=true&clienteCnpj=${entrega.cnpj}&fornecedorCnpj=${p.fornecedorCnpj}&codigoProduto=${p.codigo}&descricao=${encodeURIComponent(p.descricao || "")}`)}
-                          >
-                            Cadastrar Norma
-                          </Button>
+                          <div className="flex flex-col items-end gap-1">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              className="px-2.5 py-1 text-xs bg-orange-600 border-orange-600 hover:bg-orange-700"
+                              onClick={() => router.push(`/configuracoes/normas?addManual=true&clienteCnpj=${entrega.cnpj}&fornecedorCnpj=${p.fornecedorCnpj}&codigoProduto=${p.codigo}&descricao=${encodeURIComponent(p.descricao || "")}`)}
+                            >
+                              Cadastrar Norma
+                            </Button>
+                            <button
+                              className="text-[11px] text-emerald-400 hover:underline"
+                              onClick={() => router.push(`/configuracoes/normas/importar?fornecedor=${p.fornecedorCnpj}&cliente=${entrega.cnpj}&entrega=${entrega.id}&carga=${encodeURIComponent(entrega.codigo || "")}`)}
+                            >
+                              Importar planilha do fornecedor
+                            </button>
+                          </div>
                         )}
                       </Td>
                     </Tr>

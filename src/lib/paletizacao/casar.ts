@@ -2,7 +2,7 @@
 // norma. Primeiro pelo codigo; quando o codigo da planilha e outro, pelo
 // tamanho da fralda. O codigo gravado e sempre o da NF.
 
-import { extrairTamanho } from "./descricao";
+import { lerTamanho } from "./descricao";
 import { NormaPlanilha, normaValida } from "./planilha";
 import { NumerosNorma } from "./regras";
 
@@ -57,8 +57,14 @@ export function casarProdutos(produtos: ProdutoParaCasar[], normas: NormaPlanilh
     const peloCodigo = porCodigo.get(normalizarCodigo(p.codigo));
     if (peloCodigo) return decidir(p, peloCodigo, "CODIGO", "ALTA", "código igual");
 
-    const tamanho = extrairTamanho(p.descricao);
-    const peloTamanho = tamanho ? porTamanho.get(tamanho) : undefined;
+    const lido = lerTamanho(p.descricao);
+    const tamanho = lido?.tamanho ?? null;
+    let peloTamanho = tamanho ? porTamanho.get(tamanho) : undefined;
+    // Pacotes por caixa (o "X4" de "M34X4") desempatam quando os dois lados trazem.
+    if (peloTamanho && lido?.pacotes) {
+      const mesmaCaixa = peloTamanho.filter((n) => n.pacotes === lido.pacotes);
+      if (mesmaCaixa.length) peloTamanho = mesmaCaixa;
+    }
     if (peloTamanho) return decidir(p, peloTamanho, "DESCRICAO", "MEDIA", `tamanho ${tamanho}`);
 
     return {
