@@ -18,10 +18,16 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const avaria = await prisma.avaria.findUnique({ where: { id: params.id } });
     if (!avaria) return NextResponse.json({ error: "Avaria não encontrada" }, { status: 404 });
 
-    const results = { importadas: 0, duplicadas: 0, erros: [] as { arquivo: string; erro: string }[] };
+    const results = {
+      importadas: 0, duplicadas: 0, erros: [] as { arquivo: string; erro: string }[],
+      criadas: [] as { id: string; numero: string }[],
+    };
 
     // Com produtos, o prejuízo vem deles; só sem produtos soma o valor das NFDs
-    const semProdutos = (await prisma.avariaProduto.count({ where: { avariaId: params.id } })) === 0;
+    const produtosAvaria = await prisma.avariaProduto.findMany({ where: { avariaId: params.id }, select: { id: true } });
+    const semProdutos = produtosAvaria.length === 0;
+    // Um produto só: a NFD só pode ser dele, vincula sem perguntar
+    const produtoUnico = produtosAvaria.length === 1 ? produtosAvaria[0].id : null;
 
     for (const file of files) {
       try {
@@ -37,8 +43,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           continue;
         }
 
-        await prisma.notaDevolucao.create({
+        const criada = await prisma.notaDevolucao.create({
           data: {
+            ...(produtoUnico ? { vinculosProduto: { create: { avariaProdutoId: produtoUnico } } } : {}),
             avariaId: params.id,
             chaveAcesso: nota.chaveAcesso,
             numero: nota.numero,
@@ -59,6 +66,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           });
         }
         results.importadas++;
+        results.criadas.push({ id: criada.id, numero: criada.numero });
       } catch (err: any) {
         results.erros.push({ arquivo: file.name, erro: err.message });
       }
@@ -97,6 +105,38 @@ export async function DELETE(req: NextRequest) {
         }
       }
     });
+    return NextResponse.json({ ok: true });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// Troca o conjunto de produtos da avaria que esta NFD devolve.
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const auth = await requireApi();
+    if (!auth.ok) return auth.response;
+
+    const body = await req.json().catch(() => ({}));
+    const devolucaoId = String(body.devolucaoId || "");
+    const produtoIds: string[] = Array.isArray(body.produtoIds) ? Array.from(new Set(body.produtoIds.map(String))) : [];
+
+    const nfd = devolucaoId
+      ? await prisma.notaDevolucao.findFirst({ where: { id: devolucaoId, avariaId: params.id }, select: { id: true } })
+      : null;
+    if (!nfd) return NextResponse.json({ error: "Devolução não encontrada nesta avaria" }, { status: 404 });
+
+    const validos = await prisma.avariaProduto.count({ where: { id: { in: produtoIds }, avariaId: params.id } });
+    if (validos !== produtoIds.length) {
+      return NextResponse.json({ error: "Produto não pertence a esta avaria" }, { status: 400 });
+    }
+
+    await prisma.$transaction([
+      prisma.notaDevolucaoProduto.deleteMany({ where: { notaDevolucaoId: devolucaoId } }),
+      prisma.notaDevolucaoProduto.createMany({
+        data: produtoIds.map((avariaProdutoId) => ({ notaDevolucaoId: devolucaoId, avariaProdutoId })),
+      }),
+    ]);
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

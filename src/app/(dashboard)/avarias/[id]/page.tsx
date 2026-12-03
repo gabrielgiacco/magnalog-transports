@@ -7,10 +7,11 @@ import { Button, Card, Loading, StatusBadge, Modal, Select, Textarea } from "@/c
 import { formatCurrency, formatDate, formatCNPJ, formatCPF } from "@/lib/utils";
 import {
   ChevronLeft, AlertTriangle, Package, MapPin, User, Truck, FileText,
-  CheckCircle2, Clock, XCircle, Upload, Eye, ChevronDown, ChevronUp, Box, Info, Weight, LogOut, Square, CheckSquare, Trash2, Pencil,
+  CheckCircle2, Clock, XCircle, Upload, Eye, ChevronDown, ChevronUp, Box, Info, Weight, LogOut, Square, CheckSquare, Trash2, Pencil, Link2,
 } from "lucide-react";
 import { EditarAvariaModal } from "./EditarAvariaModal";
 import { EtiquetaBotoes } from "./EtiquetaBotoes";
+import { VincularNfdModal } from "./VincularNfdModal";
 import { formatWeight } from "@/lib/utils";
 import { calcularPrejuizo, linhaContaComoPrejuizo } from "@/lib/avaria-prejuizo";
 import toast from "react-hot-toast";
@@ -62,6 +63,10 @@ export default function AvariaDetailPage() {
   const [selectedDevs, setSelectedDevs] = useState<string[]>([]);
   const [showSaida, setShowSaida] = useState(false);
   const [saidaForm, setSaidaForm] = useState({ motorista: "", placa: "", transportadora: "", observacoes: "" });
+  // NFDs esperando o vinculo com produto (fila: apos importar varias de uma vez)
+  const [filaVinculo, setFilaVinculo] = useState<string[]>([]);
+
+  const recarregar = () => fetch(`/api/avarias/${id}`).then(r => r.json()).then((d) => { setAvaria(d); return d; });
 
   useEffect(() => {
     fetch(`/api/avarias/${id}`).then(r => r.json()).then(d => {
@@ -76,8 +81,9 @@ export default function AvariaDetailPage() {
       const body: any = { status: newStatus };
       if (newStatus === "RESOLVIDA") body.resolucao = resolucao;
       const res = await fetch(`/api/avarias/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const updated = await res.json();
-      setAvaria(updated);
+      if (!res.ok) throw new Error();
+      // Recarrega pelo GET: o PUT nao traz os vinculos nem os itens das NFDs
+      await recarregar();
       setShowResolve(false);
       toast.success("Status atualizado");
     } catch { toast.error("Erro ao atualizar"); }
@@ -95,9 +101,9 @@ export default function AvariaDetailPage() {
       const data = await res.json();
       if (data.importadas > 0) toast.success(`${data.importadas} NF(s) de devolução importada(s)`);
       if (data.duplicadas > 0) toast.error(`${data.duplicadas} duplicada(s)`);
-      // Reload
-      const updated = await fetch(`/api/avarias/${id}`).then(r => r.json());
-      setAvaria(updated);
+      const updated = await recarregar();
+      // 2+ produtos: perguntar a que produto(s) cada NFD nova se refere
+      if ((updated?.produtos?.length || 0) > 1 && data.criadas?.length) setFilaVinculo(data.criadas.map((c: any) => c.id));
     } catch { toast.error("Erro ao importar"); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   }
@@ -344,6 +350,7 @@ export default function AvariaDetailPage() {
                     <th className="text-right px-3 py-2 text-[9px] font-bold uppercase text-slate-400">Qtd Avaria</th>
                     <th className="text-right px-3 py-2 text-[9px] font-bold uppercase text-slate-400">Valor Un.</th>
                     <th className="text-right px-3 py-2 text-[9px] font-bold uppercase text-slate-400">Prejuízo</th>
+                    <th className="text-left px-3 py-2 text-[9px] font-bold uppercase text-slate-400">NFD</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -380,6 +387,9 @@ export default function AvariaDetailPage() {
                         {formatCurrency(p.valorTotal)}
                         {!conta && <div className="text-[9px] font-normal">não conta</div>}
                       </td>
+                      <td className="px-3 py-2 font-mono whitespace-nowrap" style={{ color: p.nfds?.length ? "#3b82f6" : "var(--text3)" }}>
+                        {p.nfds?.length ? p.nfds.map((n: any) => n.numero).join(", ") : "—"}
+                      </td>
                     </tr>
                     );
                   })}
@@ -397,6 +407,7 @@ export default function AvariaDetailPage() {
                       {formatCurrency(avaria.produtos.reduce((s: number, p: any) => s + (Number(p.valorUnitario) || 0), 0))}
                     </td>
                     <td className="px-3 py-2 text-right font-mono font-bold text-red-700">{formatCurrency(calcularPrejuizo(avaria.tipo, avaria.produtos))}</td>
+                    <td />
                   </tr>
                 </tfoot>
               </table>
@@ -447,6 +458,7 @@ export default function AvariaDetailPage() {
               <div className="divide-y" style={{ borderColor: "var(--border)" }}>
                 {avaria.devolucoes.map((d: any) => (
                   <NFDevCard key={d.id} dev={d} selected={selectedDevs.includes(d.id)} onToggle={() => toggleDev(d.id)}
+                    produtosAvaria={avaria.produtos || []} onVincular={() => setFilaVinculo([d.id])}
                     onUpdateStatus={() => { setShowDevStatus(d); setDevForm({ status: "DEVOLVIDO_CLIENTE", responsavel: "", observacoes: "" }); }}
                     onDelete={() => handleDeleteDev(d.id)} />
                 ))}
@@ -522,6 +534,12 @@ export default function AvariaDetailPage() {
         </div>
       </Modal>
 
+      <VincularNfdModal avariaId={id} produtos={avaria?.produtos || []}
+        nfd={avaria?.devolucoes?.find((d: any) => d.id === filaVinculo[0]) || null}
+        aviso={filaVinculo.length > 1 ? `Mais ${filaVinculo.length - 1} NFD(s) para vincular depois desta.` : undefined}
+        onClose={() => setFilaVinculo((f) => f.slice(1))}
+        onSalvo={async () => { await recarregar(); setFilaVinculo((f) => f.slice(1)); }} />
+
       <EditarAvariaModal avaria={avaria} open={showEdit} onClose={() => setShowEdit(false)}
         onSaved={() => { fetch(`/api/avarias/${id}`).then(r => r.json()).then(setAvaria); }} />
 
@@ -579,12 +597,14 @@ function Field({ label, value, mono, color }: { label: string; value?: string | 
   );
 }
 
-function NFDevCard({ dev, selected, onToggle, onUpdateStatus, onDelete }: { dev: any; selected: boolean; onToggle: () => void; onUpdateStatus: () => void; onDelete: () => void }) {
+function NFDevCard({ dev, selected, onToggle, onUpdateStatus, onDelete, produtosAvaria, onVincular }: { dev: any; selected: boolean; onToggle: () => void; onUpdateStatus: () => void; onDelete: () => void; produtosAvaria: any[]; onVincular: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const hasProdutos = dev.produtos && dev.produtos.length > 0;
   const hasInfoAdicional = dev.infAdicionais && dev.infAdicionais.trim();
   const hasEmitente = dev.emitente && dev.emitente.razaoSocial;
   const isPendente = dev.status === "PENDENTE";
+  const vinculados = produtosAvaria.filter((p) => (dev.produtoIds || []).includes(p.id));
+  const semProduto = produtosAvaria.length > 1 && vinculados.length === 0;
 
   return (
     <div>
@@ -611,6 +631,14 @@ function NFDevCard({ dev, selected, onToggle, onUpdateStatus, onDelete }: { dev:
             }}>{STATUS_DEV_LABELS[dev.status]}</span>
           </div>
           <div className="text-xs truncate" style={{ color: "var(--text2)" }}>{dev.emitenteRazao}</div>
+          {semProduto && (
+            <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "rgba(234,179,8,.12)", color: "#eab308" }}>sem produto</span>
+          )}
+          {vinculados.length > 0 && (
+            <div className="text-[11px] mt-0.5 truncate" style={{ color: "var(--text3)" }}>
+              Produtos: {vinculados.map((p) => `${p.codigoProduto} ${p.descricao}`).join(" · ")}
+            </div>
+          )}
           <div className="md:hidden text-[10px] font-mono mt-1" style={{ color: "var(--text3)" }}>
             <span className="text-emerald-600 font-bold">{formatCurrency(dev.valorNota)}</span>
             <span className="mx-1">·</span>{dev.volumes || 0} vol
@@ -626,6 +654,12 @@ function NFDevCard({ dev, selected, onToggle, onUpdateStatus, onDelete }: { dev:
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          {produtosAvaria.length > 1 && (
+            <button onClick={(e) => { e.stopPropagation(); onVincular(); }} title="Vincular produtos"
+              className="text-[10px] font-bold px-2 py-1 rounded-lg flex items-center gap-1" style={{ background: "var(--surface2)", color: "var(--text2)" }}>
+              <Link2 size={12} /> <span className="hidden sm:inline">Vincular produtos</span>
+            </button>
+          )}
           {isPendente && (
             <button onClick={(e) => { e.stopPropagation(); onUpdateStatus(); }}
               className="text-[10px] font-bold px-2 py-1 rounded-lg" style={{ background: "var(--surface2)", color: "var(--text2)" }}>

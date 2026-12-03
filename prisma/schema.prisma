@@ -1335,8 +1335,27 @@ model AvariaProduto {
   avaria     Avaria      @relation(fields: [avariaId], references: [id], onDelete: Cascade)
   notaFiscal NotaFiscal? @relation("AvariaProdutoNota", fields: [notaFiscalId], references: [id])
 
+  // NFDs que o cliente emitiu para este produto (pode dividir em varias)
+  vinculosNfd NotaDevolucaoProduto[]
+
   @@index([avariaId])
   @@index([notaFiscalId])
+}
+
+// Qual produto da avaria cada NFD devolve. Muitos-para-muitos: uma NFD pode
+// cobrir varios produtos e um produto pode vir em varias NFDs. Escolhido a mao
+// porque a NFD traz codigo/descricao do cliente, nao do fornecedor.
+model NotaDevolucaoProduto {
+  id              String   @id @default(cuid())
+  notaDevolucaoId String
+  avariaProdutoId String
+  createdAt       DateTime @default(now())
+
+  notaDevolucao NotaDevolucao @relation(fields: [notaDevolucaoId], references: [id], onDelete: Cascade)
+  avariaProduto AvariaProduto @relation(fields: [avariaProdutoId], references: [id], onDelete: Cascade)
+
+  @@unique([notaDevolucaoId, avariaProdutoId])
+  @@index([avariaProdutoId])
 }
 
 // ─── Controle de Paletes CHEP ────────────────────────────────────────────
@@ -1413,6 +1432,8 @@ model NotaDevolucao {
 
   // Singular: a FK do lado do DepositoItem e @unique — uma NFD e um lote fisico.
   depositoItem DepositoItem?
+
+  vinculosProduto NotaDevolucaoProduto[]
 
   @@index([avariaId])
   @@index([status])

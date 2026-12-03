@@ -91,9 +91,12 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         resolvidoPor: { select: { id: true, name: true } },
         produtos: {
           orderBy: { createdAt: "asc" },
-          include: { notaFiscal: { select: { id: true, numero: true, chaveAcesso: true, emitenteRazao: true, emitenteCnpj: true } } },
+          include: {
+            notaFiscal: { select: { id: true, numero: true, chaveAcesso: true, emitenteRazao: true, emitenteCnpj: true } },
+            vinculosNfd: { select: { notaDevolucao: { select: { id: true, numero: true } } } },
+          },
         },
-        devolucoes: { orderBy: { createdAt: "desc" } },
+        devolucoes: { orderBy: { createdAt: "desc" }, include: { vinculosProduto: { select: { avariaProdutoId: true } } } },
       },
     });
 
@@ -111,12 +114,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
     // Enrich devolucoes with parsed XML data
     const devolucoesEnriquecidas = avaria.devolucoes.map((d: any) => {
-      const { xmlOriginal, ...devSemXml } = d;
+      const { xmlOriginal, vinculosProduto, ...devSemXml } = d;
       const parsed = parseNFXml(xmlOriginal);
-      return { ...devSemXml, ...parsed };
+      return { ...devSemXml, ...parsed, produtoIds: vinculosProduto.map((v: any) => v.avariaProdutoId) };
     });
+    // Cada produto com as NFDs que o devolvem
+    const produtos = rest.produtos.map(({ vinculosNfd, ...p }) => ({ ...p, nfds: vinculosNfd.map((v) => v.notaDevolucao) }));
 
-    return NextResponse.json({ ...rest, notaFiscal: nfSemXml, produtosNF, devolucoes: devolucoesEnriquecidas });
+    return NextResponse.json({ ...rest, produtos, notaFiscal: nfSemXml, produtosNF, devolucoes: devolucoesEnriquecidas });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
