@@ -2236,6 +2236,26 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
 
     const dataEntregaFormatada = entrega.dataAgendada ? formatDate(entrega.dataAgendada) : "Não agendada";
 
+    // Quem deixou a carga e quem conferiu (informado por NF na importacao do
+    // XML) — mesma montagem da ficha de /imprimir/conferencia.
+    const notasCarga: any[] = entrega.notas || [];
+    const porCaminhao = new Map<string, string[]>();
+    for (const n of notasCarga) {
+      if (!(n.transportadoraChegada || n.motoristaChegada || n.motoristaCpfChegada || n.placaChegada)) continue;
+      const texto = [
+        n.transportadoraChegada,
+        n.motoristaChegada && `Motorista: ${n.motoristaChegada}`,
+        n.motoristaCpfChegada && `CPF: ${n.motoristaCpfChegada}`,
+        n.placaChegada && `Placa: ${n.placaChegada}`,
+      ].filter(Boolean).join(" · ");
+      porCaminhao.set(texto, [...(porCaminhao.get(texto) || []), n.numero]);
+    }
+    const recebidoDe = Array.from(porCaminhao.entries()).map(([texto, nfs]) =>
+      porCaminhao.size > 1 || nfs.length < notasCarga.length ? `NF ${nfs.join(", ")} — ${texto}` : texto,
+    );
+    const motoristasChegada = Array.from(new Set(notasCarga.map((n) => n.motoristaChegada).filter(Boolean)));
+    const conferentes = Array.from(new Set(notasCarga.map((n) => String(n.conferenteChegada || "").trim()).filter(Boolean)));
+
     const rowsHtml = todosProdutos.map((p) => {
       const normaText = p.norma
         ? `${p.norma.lastro} x ${p.norma.altura} = ${p.norma.quantidadeCaixasPalete}`
@@ -2278,6 +2298,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
             .header-container { display: flex; justify-content: space-between; align-items: start; border-bottom: 2px solid #0f172a; padding-bottom: 15px; margin-bottom: 20px; }
             .title-area h1 { font-size: 18px; margin: 0 0 5px 0; text-transform: uppercase; font-weight: 700; color: #0f172a; }
             .title-area p { font-size: 11px; color: #64748b; margin: 0; }
+            .title-area p.recebido-de { margin-top: 6px; font-size: 12px; color: #0f172a; }
             .meta-carga { text-align: right; }
             .meta-carga h2 { font-size: 20px; margin: 0; font-weight: 700; color: #f97316; font-family: monospace; }
             .meta-carga p { font-size: 10px; color: #64748b; margin: 2px 0 0 0; text-transform: uppercase; }
@@ -2313,6 +2334,8 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
             <div class="title-area">
               <h1>Ficha de Conferência & Paletização</h1>
               <p>Instruções físicas de empilhamento de produtos por norma do cliente</p>
+              ${recebidoDe.map((r) => `<p class="recebido-de"><b>Recebido de:</b> ${escapeHtml(r)}</p>`).join("")}
+              ${conferentes.length > 0 ? `<p class="recebido-de"><b>Conferido por:</b> ${escapeHtml(conferentes.join(" / "))}</p>` : ""}
             </div>
             <div class="meta-carga">
               <h2>${escapeHtml(entrega.codigo)}</h2>
@@ -2368,8 +2391,8 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
           </table>
 
           <div class="signature-area">
-            <div class="signature-line">Assinatura do Conferente (Pátio)</div>
-            <div class="signature-line">Assinatura do Motorista</div>
+            <div class="signature-line">Assinatura do Conferente (Pátio)${conferentes.length > 0 ? ` — ${escapeHtml(conferentes.join(" / "))}` : ""}</div>
+            <div class="signature-line">Assinatura do Motorista${motoristasChegada.length > 0 ? ` — ${escapeHtml(motoristasChegada.join(" / "))}` : ""}</div>
           </div>
 
           <div class="no-print" style="margin-top: 30px; text-align: right;">
