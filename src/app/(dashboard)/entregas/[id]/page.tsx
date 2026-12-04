@@ -14,6 +14,7 @@ import { parseDanfeXML } from "@/lib/danfe-parser";
 import { baixarDanfeOficial, ROTULO_FORMATO, type FormatoDanfe } from "@/lib/danfe-pdf";
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
+import { AvisoSemCanhotoModal, anexosSemCanhoto } from "@/components/entrega/AvisoSemCanhotoModal";
 import { LocalDaEntrega } from "@/components/entrega/LocalDaEntrega";
 import { LinkMotoristaModal } from "@/components/entrega/LinkMotoristaModal";
 import { AvisoEntregaModal } from "@/components/entrega/AvisoEntregaModal";
@@ -103,6 +104,7 @@ export default function EntregaDetailPage() {
   const [dataEntregaInput, setDataEntregaInput] = useState("");
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [pendingContext, setPendingContext] = useState<"status" | "resolve">("status");
+  const [avisoCanhoto, setAvisoCanhoto] = useState<{ total: number; seguir: () => void } | null>(null);
 
   // Add NFs modal
   const [showAddNF, setShowAddNF] = useState(false);
@@ -154,7 +156,18 @@ export default function EntregaDetailPage() {
     };
   }
 
-  async function handleStatusChange(newStatus: string) {
+  // Finalizar sem canhoto continua permitido: o pop-up so lembra antes.
+  async function lembrarCanhoto(seguir: () => void) {
+    const total = await anexosSemCanhoto(id);
+    if (total === null) seguir();
+    else setAvisoCanhoto({ total, seguir });
+  }
+
+  async function handleStatusChange(newStatus: string, lembrou = false) {
+    if (newStatus === "FINALIZADO" && !lembrou) {
+      await lembrarCanhoto(() => handleStatusChange(newStatus, true));
+      return;
+    }
     // Se está finalizando (ENTREGUE ou FINALIZADO) e a entrega ainda não tem dataEntrega,
     // abre modal pedindo a data ao invés de setar a data atual automaticamente.
     if ((newStatus === "ENTREGUE" || newStatus === "FINALIZADO") && !entrega?.dataEntrega) {
@@ -227,11 +240,15 @@ export default function EntregaDetailPage() {
     }
   }
 
-  async function handleSaveEdit() {
+  async function handleSaveEdit(lembrou = false) {
     // Validação client-side: se o form finaliza mas não tem data, avisa antes de tentar salvar
     const finalizando = (editForm.status === "FINALIZADO" || editForm.status === "ENTREGUE");
     if (finalizando && !editForm.dataEntrega && !entrega?.dataEntrega) {
       toast.error("Preencha a Data de Entrega antes de finalizar");
+      return;
+    }
+    if (editForm.status === "FINALIZADO" && entrega?.status !== "FINALIZADO" && !lembrou) {
+      await lembrarCanhoto(() => handleSaveEdit(true));
       return;
     }
     setSaving(true);
@@ -374,7 +391,7 @@ export default function EntregaDetailPage() {
     }
   }
 
-  async function handleResolveOcorrencia() {
+  async function handleResolveOcorrencia(lembrou = false) {
     // Fluxo especial: Devolvido à Fábrica
     if (statusFinalEntrega === "DEVOLVIDO_FABRICA") {
       const { transportadora, motorista, placa, dataCarregamento } = devolucaoData;
@@ -388,6 +405,10 @@ export default function EntregaDetailPage() {
 
     if (!resolucaoTexto.trim()) {
       toast.error("Insira uma observação para a resolução");
+      return;
+    }
+    if (statusFinalEntrega === "FINALIZADO" && !lembrou) {
+      await lembrarCanhoto(() => handleResolveOcorrencia(true));
       return;
     }
     // Se resolução vai finalizar/entregar sem data existente, pergunta a data primeiro
@@ -1396,7 +1417,7 @@ export default function EntregaDetailPage() {
          </div>
          <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
             <Button variant="ghost" onClick={() => setShowEdit(false)}>Cancelar</Button>
-            <Button onClick={handleSaveEdit} loading={saving}>Salvar Alterações</Button>
+            <Button onClick={() => handleSaveEdit()} loading={saving}>Salvar Alterações</Button>
          </div>
       </Modal>
 
@@ -1768,7 +1789,7 @@ export default function EntregaDetailPage() {
 
           <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
             <Button variant="ghost" onClick={() => { setShowResolveModal(false); }}>Cancelar</Button>
-            <Button onClick={handleResolveOcorrencia} loading={salvandoResolucao}>Confirmar Resolução</Button>
+            <Button onClick={() => handleResolveOcorrencia()} loading={salvandoResolucao}>Confirmar Resolução</Button>
           </div>
         </div>
       </Modal>
@@ -1801,6 +1822,23 @@ export default function EntregaDetailPage() {
         open={showSepararAgenda}
         onClose={() => setShowSepararAgenda(false)}
         onSeparado={reloadEntrega}
+      />
+
+      {/* Fica por ultimo para abrir por cima do modal de edicao/resolucao */}
+      <AvisoSemCanhotoModal
+        totalAnexos={avisoCanhoto?.total ?? null}
+        onClose={() => setAvisoCanhoto(null)}
+        onAnexar={() => {
+          setAvisoCanhoto(null);
+          setShowEdit(false);
+          setShowResolveModal(false);
+          setTab("canhotos");
+        }}
+        onFinalizar={() => {
+          const seguir = avisoCanhoto?.seguir;
+          setAvisoCanhoto(null);
+          seguir?.();
+        }}
       />
     </>
   );
