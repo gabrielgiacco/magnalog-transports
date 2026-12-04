@@ -18,13 +18,14 @@ const TOOLTIP = {
 };
 const EIXO = { tick: { fontSize: 11, fill: "var(--text3)" }, axisLine: false, tickLine: false };
 
-/** Barras por quantidade de dias; as pontas viram "≤ min" e "≥ max". */
-export function Histograma({ dados, min, max, cor = "#3b82f6", corDe }: {
+/** Barras por quantidade de dias; as pontas viram "≤ min" e "≥ max". `onBarra` torna a barra clicavel. */
+export function Histograma({ dados, min, max, cor = "#3b82f6", corDe, onBarra }: {
   dados: { dias: number; n: number }[];
   min: number;
   max: number;
   cor?: string;
   corDe?: (dias: number) => string;
+  onBarra?: (dias: number, rotulo: string) => void;
 }) {
   const porDia = new Map(dados.map((d) => [d.dias, d.n]));
   const barras = [];
@@ -38,7 +39,8 @@ export function Histograma({ dados, min, max, cor = "#3b82f6", corDe }: {
         <XAxis dataKey="rotulo" {...EIXO} />
         <YAxis allowDecimals={false} {...EIXO} />
         <Tooltip {...TOOLTIP} formatter={(v: number) => [fmtNum(v), "entregas"]} labelFormatter={(l) => `${l} dia(s)`} />
-        <Bar dataKey="n" radius={[4, 4, 0, 0]}>
+        <Bar dataKey="n" radius={[4, 4, 0, 0]} cursor={onBarra ? "pointer" : undefined}
+          onClick={onBarra ? (b: any) => b?.payload?.n && onBarra(b.payload.dias, b.payload.rotulo) : undefined}>
           {barras.map((b) => <Cell key={b.dias} fill={corDe ? corDe(b.dias) : cor} />)}
         </Bar>
       </BarChart>

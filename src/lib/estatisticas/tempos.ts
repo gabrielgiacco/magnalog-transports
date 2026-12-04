@@ -43,28 +43,45 @@ async function distribuicao(dias: Prisma.Sql, ref: string, de: Prisma.Sql, min: 
   };
 }
 
-export async function tempos(i: Intervalo) {
+/**
+ * Os quatro tempos. `a` e `b` sao as datas (dias = b - a), `ref` a data que
+ * define o mes e `de` o FROM/WHERE. Exportado para o detalhe de uma barra
+ * usar exatamente o mesmo recorte.
+ */
+export const TEMPOS_DEF = {
   // NF emitida pelo embarcador ate chegar no CD (NFs importadas no periodo)
-  const nfAteChegada = await distribuicao(
-    diasEntre(`n."dataEmissao"`, `e."dataChegada"`), `n."createdAt"`,
-    Prisma.sql`FROM "NotaFiscal" n JOIN "Entrega" e ON e.id = n."entregaId"
+  nfAteChegada: {
+    a: `n."dataEmissao"`, b: `e."dataChegada"`, ref: `n."createdAt"`, min: 0, max: 15, porNf: true,
+    de: (i: Intervalo) => Prisma.sql`FROM "NotaFiscal" n JOIN "Entrega" e ON e.id = n."entregaId"
       WHERE ${noIntervalo(`n."createdAt"`, i)} AND n."dataEmissao" IS NOT NULL AND ${naoArquivada}`,
-    0, 15);
+  },
   // Chegou no CD ate ter data agendada (entregas que chegaram no periodo)
-  const chegadaAteAgenda = await distribuicao(
-    diasEntre(`e."dataChegada"`, `e."dataAgendada"`), `e."dataChegada"`,
-    Prisma.sql`FROM "Entrega" e WHERE ${noIntervalo(`e."dataChegada"`, i)} AND e."dataAgendada" IS NOT NULL AND ${naoArquivada}`,
-    0, 15);
+  chegadaAteAgenda: {
+    a: `e."dataChegada"`, b: `e."dataAgendada"`, ref: `e."dataChegada"`, min: 0, max: 15, porNf: false,
+    de: (i: Intervalo) => Prisma.sql`FROM "Entrega" e
+      WHERE ${noIntervalo(`e."dataChegada"`, i)} AND e."dataAgendada" IS NOT NULL AND ${naoArquivada}`,
+  },
   // Tempo no armazem: chegada ate a entrega (entregues no periodo)
-  const armazem = await distribuicao(
-    diasEntre(`e."dataChegada"`, `e."dataEntrega"`), `e."dataEntrega"`,
-    Prisma.sql`FROM "Entrega" e WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)} AND ${naoArquivada}`,
-    0, 20);
+  armazem: {
+    a: `e."dataChegada"`, b: `e."dataEntrega"`, ref: `e."dataEntrega"`, min: 0, max: 20, porNf: false,
+    de: (i: Intervalo) => Prisma.sql`FROM "Entrega" e
+      WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)} AND ${naoArquivada}`,
+  },
   // Pontualidade: dia da entrega menos o dia agendado (0 = no dia)
-  const pontualidade = await distribuicao(
-    diasEntre(`e."dataAgendada"`, `e."dataEntrega"`), `e."dataEntrega"`,
-    Prisma.sql`FROM "Entrega" e WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)}
+  pontualidade: {
+    a: `e."dataAgendada"`, b: `e."dataEntrega"`, ref: `e."dataEntrega"`, min: -3, max: 5, porNf: false,
+    de: (i: Intervalo) => Prisma.sql`FROM "Entrega" e WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)}
       AND e."dataAgendada" IS NOT NULL AND ${naoArquivada}`,
-    -3, 5);
-  return { nfAteChegada, chegadaAteAgenda, armazem, pontualidade };
+  },
+};
+export type ChaveTempo = keyof typeof TEMPOS_DEF;
+
+export async function tempos(i: Intervalo) {
+  const r: Partial<Record<ChaveTempo, Distribuicao>> = {};
+  // Em sequencia: o pool do banco e pequeno
+  for (const k of Object.keys(TEMPOS_DEF) as ChaveTempo[]) {
+    const t = TEMPOS_DEF[k];
+    r[k] = await distribuicao(diasEntre(t.a, t.b), t.ref, t.de(i), t.min, t.max);
+  }
+  return r as Record<ChaveTempo, Distribuicao>;
 }

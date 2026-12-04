@@ -92,11 +92,11 @@ export function AlertPill({ tone, icon, children }: { tone: "danger" | "warning"
   );
 }
 
-export function Panel({ title, subtitle, className = "", children }: { title: string; subtitle?: string; className?: string; children: React.ReactNode }) {
+export function Panel({ title, subtitle, className = "", children }: { title: React.ReactNode; subtitle?: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={`rounded-[13px] p-5 ${className}`} style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
       <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h3 className="font-head text-[14px] font-bold tracking-tight">{title}</h3>
+        <h3 className="font-head text-[14px] font-bold tracking-tight flex items-center gap-1.5">{title}</h3>
         {subtitle && (
           <span className="font-mono text-[10px] tracking-[.12em] uppercase whitespace-nowrap" style={{ color: "var(--text3)" }}>
             {subtitle}

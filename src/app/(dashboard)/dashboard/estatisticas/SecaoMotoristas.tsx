@@ -4,6 +4,8 @@ import { Panel } from "@/components/dashboard/DashboardWidgets";
 import { ThOrdenavel } from "@/components/ui/ThOrdenavel";
 import { fmtBRL, fmtDias, fmtNum } from "./graficos";
 import { Vazio } from "./SecaoVisaoGeral";
+import { DetalheModal, type ConsultaDetalhe } from "./DetalheModal";
+import type { Intervalo } from "@/lib/estatisticas/periodo";
 
 type Linha = {
   motoristaId: string; nome: string; tipo: string | null;
@@ -18,8 +20,9 @@ const pctTxt = (v: number | null) => (v === null ? "—" : `${fmtNum(v, 1)}%`);
 const corPrazo = (v: number | null) => (v === null ? undefined : v >= 85 ? "#00d084" : v >= 70 ? "#f5a524" : "#ff4d4f");
 const td = "px-4 py-2.5 text-xs tabular-nums whitespace-nowrap";
 
-export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linhas: Linha[]; comValores: boolean } }) {
+export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linhas: Linha[]; comValores: boolean; intervalo: Intervalo } }) {
   const [busca, setBusca] = useState("");
+  const [consulta, setConsulta] = useState<ConsultaDetalhe | null>(null);
   const [ordem, setOrdem] = useState<{ col: string; dir: "asc" | "desc" } | null>(null);
 
   const onOrdenar = (col: string) =>
@@ -82,7 +85,17 @@ export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linh
                   <td className={td}>{fmtNum(l.peso / 1000, 1)} t</td>
                   <td className={`${td} font-bold`} style={{ color: corPrazo(l.pctNoPrazo) }}>{pctTxt(l.pctNoPrazo)}</td>
                   <td className={td}>{fmtDias(l.atrasoMedioDias)}</td>
-                  <td className={td} style={{ color: l.ocorrencias ? "#f5a524" : "var(--text3)" }}>{fmtNum(l.ocorrencias)}</td>
+                  <td className={td} style={{ color: l.ocorrencias ? "#f5a524" : "var(--text3)" }}>
+                    {l.ocorrencias ? (
+                      <button className="underline decoration-dotted underline-offset-2 font-bold hover:opacity-70" title="Ver as ocorrências"
+                        onClick={() => setConsulta({
+                          titulo: `Ocorrências — ${l.nome}`,
+                          params: { tipo: "ocorrencias", motoristaId: l.motoristaId },
+                        })}>
+                        {fmtNum(l.ocorrencias)}
+                      </button>
+                    ) : fmtNum(l.ocorrencias)}
+                  </td>
                   <td className={td} style={{ color: l.avarias ? "#ff4d4f" : "var(--text3)" }}>{fmtNum(l.avarias)}</td>
                   <td className={td} title={l.demoraCanhotoDias !== null ? `demora mediana: ${fmtDias(l.demoraCanhotoDias)}` : undefined}>
                     {pctTxt(l.pctCanhoto)}
@@ -97,6 +110,7 @@ export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linh
           </table>
         </div>
       )}
+      <DetalheModal consulta={consulta} intervalo={dados.intervalo} onClose={() => setConsulta(null)} />
     </Panel>
   );
 }
