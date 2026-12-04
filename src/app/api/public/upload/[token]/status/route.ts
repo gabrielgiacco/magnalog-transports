@@ -4,6 +4,7 @@ import { validarToken, type EntregaDoToken } from "@/lib/upload-token";
 import { logFromRequest } from "@/lib/audit";
 import { lerPosicao, lerGps, type Posicao } from "@/lib/posicao-motorista";
 import { baixarOcorrenciasAbertas } from "@/lib/ocorrencia-baixa";
+import { registrarStatus } from "@/lib/status-historico";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ async function avancar(entrega: EntregaDoToken, de: De, para: Para) {
     },
   });
   if (cas.count !== 1) return false;
+  await registrarStatus(prisma, { entregaId: entrega.id, de, para }, "MOTORISTA");
   // Entregue encerra o que o motorista abriu na rota (ex.: "cliente ausente — volto depois").
   if (para === "ENTREGUE") {
     await baixarOcorrenciasAbertas(prisma, { id: entrega.id }, "Baixa automática — entregue pelo motorista");

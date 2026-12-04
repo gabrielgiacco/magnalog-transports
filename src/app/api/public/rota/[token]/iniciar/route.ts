@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { validarTokenRota, type RotaDoToken, type ParadaDoToken } from "@/lib/upload-token";
 import { logFromRequest } from "@/lib/audit";
 import { lerPosicao, lerGps, type Posicao } from "@/lib/posicao-motorista";
+import { registrarStatus } from "@/lib/status-historico";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const rotaStatus = rotaCas.count === 1 ? "EM_ANDAMENTO" : rota.status;
 
   if (avancadas.length > 0) {
+    await registrarStatus(prisma, avancadas.map((p) => ({ entregaId: p.id, de: "CARREGADO", para: "EM_ROTA" })), "MOTORISTA");
     await registrar({ req, rota, gps: lerGps(body.gps), posicao: lerPosicao(body.posicao) }, avancadas);
   }
 

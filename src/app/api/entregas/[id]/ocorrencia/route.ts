@@ -53,6 +53,7 @@ export async function PUT(
     data: {
       resolucao: body.resolucao,
       resolvida: true,
+      resolvidaEm: new Date(),
     },
   });
 

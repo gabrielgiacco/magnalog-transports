@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { generateCodigoRota } from "@/lib/utils";
+import { mudancasPara, registrarStatus, statusAntes } from "@/lib/status-historico";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
 
     // Associar entregas à rota e propagar dados
     if (body.entregaIds?.length) {
+      const antes = await statusAntes(prisma, { id: { in: body.entregaIds } });
       await prisma.entrega.updateMany({
         where: { id: { in: body.entregaIds } },
         data: {
@@ -126,6 +128,7 @@ export async function POST(req: NextRequest) {
           status: "EM_SEPARACAO"
         },
       });
+      await registrarStatus(prisma, mudancasPara(antes, "EM_SEPARACAO"), "ROTA", auth.user.id);
       // O updateMany nao preserva a ordem de entregaIds, e essa ordem e a do
       // planejador (possivelmente otimizada). Sem gravar aqui, toda leitura
       // caia em "cidade asc" e a otimizacao virava so um numero no card.

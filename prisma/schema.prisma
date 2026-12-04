@@ -308,6 +308,9 @@ model Rota {
   lancamentos           LancamentoFinanceiro[]
   mdfes                 Mdfe[]
   conferencias          Conferencia[]
+
+  @@index([data])
+  @@index([motoristaId])
 }
 
 // ─── Conferência de carregamento (celular, código de barras) ─────────────
@@ -470,12 +473,34 @@ model Entrega {
   uploadToken       String?   @unique
   uploadTokenExpira DateTime?
   posicoes          PosicaoEntrega[]
+  historicoStatus   EntregaStatusHistorico[]
 
   @@index([cnpj])
   @@index([status])
   @@index([rotaId])
   @@index([faturaId])
   @@index([dataAgendada])
+  @@index([dataEntrega])
+  @@index([motoristaId])
+  @@index([createdAt])
+}
+
+// Cada mudanca de status da entrega, com hora e origem. Antes so o link do
+// motorista deixava rastro; com isto da para medir o tempo em cada etapa.
+model EntregaStatusHistorico {
+  id        String         @id @default(cuid())
+  entregaId String
+  de        StatusEntrega?
+  para      StatusEntrega
+  em        DateTime       @default(now())
+  // EQUIPE | KANBAN | ROTA | MOTORISTA | IMPORTACAO | REENTREGA | SISTEMA
+  origem    String
+  userId    String?
+
+  entrega Entrega @relation(fields: [entregaId], references: [id], onDelete: Cascade)
+
+  @@index([entregaId, em])
+  @@index([para, em])
 }
 
 enum TipoAnexo {
@@ -615,9 +640,14 @@ model Ocorrencia {
   descricao String
   resolucao String?
   resolvida Boolean  @default(false)
+  // Quando foi resolvida (tempo ate resolver). Nulo nas antigas.
+  resolvidaEm DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   entrega   Entrega  @relation(fields: [entregaId], references: [id], onDelete: Cascade)
+
+  @@index([entregaId])
+  @@index([createdAt])
 }
 
 model CTe {

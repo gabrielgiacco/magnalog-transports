@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
 import { deveMover, etapaDaRota, indiceEtapa, statusRotaDaEtapa, type EtapaEntrega } from "@/lib/rota-etapa";
+import { registrarStatus } from "@/lib/status-historico";
 
 type Cliente = PrismaClient | Prisma.TransactionClient;
 type EntregaDaRota = { id: string; status: string; dataEntrega: Date | null };
@@ -58,6 +59,7 @@ export async function moverRota(db: Cliente, rotaId: string, alvo: string, dataE
   }
 
   await gravarEtapa(db, mover.map((e) => e.id), etapa, ehConclusao(etapa) ? dataEntrega : null);
+  await registrarStatus(db, mover.map((e) => ({ entregaId: e.id, de: e.status, para: etapa })), "ROTA");
 
   const movidas = new Set(mover.map((e) => e.id));
   const etapaFinal = etapaDaRota(rota.entregas.map((e) => (movidas.has(e.id) ? etapa : e.status)));

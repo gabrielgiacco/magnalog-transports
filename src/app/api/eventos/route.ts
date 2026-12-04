@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { registrarStatus } from "@/lib/status-historico";
 
 // Simple event log for status changes — can be extended for webhooks/emails
 export async function POST(req: NextRequest) {
@@ -35,11 +36,14 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const antes = await prisma.entrega.findUnique({ where: { id: entregaId }, select: { status: true } });
   const entrega = await prisma.entrega.update({
     where: { id: entregaId },
     data,
     include: { cliente: true, motorista: { select: { nome: true } } },
   });
+
+  await registrarStatus(prisma, { entregaId, de: antes?.status, para: statusNovo }, "EQUIPE", auth.user.id);
 
   // Here you could send email/WhatsApp notifications
   // Example: await sendWhatsApp(entrega.cliente?.telefone, `Entrega ${entrega.codigo} - ${statusNovo}`)

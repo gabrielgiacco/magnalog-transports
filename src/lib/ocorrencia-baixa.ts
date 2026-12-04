@@ -27,7 +27,7 @@ export async function baixarOcorrenciasAbertas(
 ): Promise<number> {
   const r = await db.ocorrencia.updateMany({
     where: { resolvida: false, entrega: filtroEntrega },
-    data: { resolvida: true, resolucao },
+    data: { resolvida: true, resolucao, resolvidaEm: new Date() },
   });
   return r.count;
 }

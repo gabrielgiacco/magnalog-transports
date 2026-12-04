@@ -3,6 +3,7 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { ENTREGA_NAO_ARQUIVADA, baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
 import { moverRota } from "@/lib/rota-mover";
+import { registrarStatus } from "@/lib/status-historico";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
@@ -94,6 +95,7 @@ export async function PATCH(req: NextRequest) {
     data,
     include: { motorista: { select: { nome: true } }, veiculo: { select: { placa: true } } },
   });
+  await registrarStatus(prisma, { entregaId: id, de: anterior?.status, para: status }, "KANBAN", auth.user.id);
 
   return NextResponse.json(entrega);
 }

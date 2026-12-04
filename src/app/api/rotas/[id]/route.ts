@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ORDEM_PARADAS } from "@/lib/upload-token";
 import { moverRota } from "@/lib/rota-mover";
 import { etapaDaRota, statusParaNovaEntrega } from "@/lib/rota-etapa";
+import { mudancasPara, registrarStatus, statusAntes } from "@/lib/status-historico";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireApi();
@@ -107,6 +108,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
   // 4. Lógica específica para Adicionar/Remover entregas individuais (herdar ou limpar)
   if (body.addEntregaId) {
+    const antes = await statusAntes(prisma, { id: body.addEntregaId });
     await prisma.entrega.update({
       where: { id: body.addEntregaId },
       data: {
@@ -118,6 +120,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         status: statusNovaEntrega
       },
     });
+    await registrarStatus(prisma, mudancasPara(antes, statusNovaEntrega), "ROTA", auth.user.id);
   }
   if (body.addEntregaIds && Array.isArray(body.addEntregaIds)) {
     // Entrega adicionada depois vai para o fim da sequencia.
@@ -128,6 +131,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         prisma.entrega.update({ where: { id }, data: { ordemRota: proxima++ } })
       )
     );
+    const antesAdd = await statusAntes(prisma, { id: { in: body.addEntregaIds } });
     await prisma.entrega.updateMany({
       where: { id: { in: body.addEntregaIds } },
       data: {
@@ -139,10 +143,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         status: statusNovaEntrega
       },
     });
+    await registrarStatus(prisma, mudancasPara(antesAdd, statusNovaEntrega), "ROTA", auth.user.id);
   }
   // Rota cancelada solta as entregas que ainda nao foram entregues, para poderem
   // entrar em outra rota. Entregue/Finalizado ficam como historico.
   if (data.status === "CANCELADA") {
+    const antesCancel = await statusAntes(prisma, { rotaId: params.id, status: { notIn: ["ENTREGUE", "FINALIZADO"] } });
     await prisma.entrega.updateMany({
       where: { rotaId: params.id, status: { notIn: ["ENTREGUE", "FINALIZADO"] } },
       data: {
@@ -156,8 +162,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         status: "PROGRAMADO"
       },
     });
+    await registrarStatus(prisma, mudancasPara(antesCancel, "PROGRAMADO"), "ROTA", auth.user.id);
   }
   if (body.removeEntregaId) {
+    const antesRemove = await statusAntes(prisma, { id: body.removeEntregaId });
     await prisma.entrega.update({
       where: { id: body.removeEntregaId },
       data: {
@@ -173,6 +181,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         status: "PROGRAMADO"
       },
     });
+    await registrarStatus(prisma, mudancasPara(antesRemove, "PROGRAMADO"), "ROTA", auth.user.id);
   }
 
   return NextResponse.json(updatedRota);
@@ -184,6 +193,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   try {
     // 1. Desvincular todas as entregas e resetar seus campos
+    const antesDelete = await statusAntes(prisma, { rotaId: params.id });
     await prisma.entrega.updateMany({
       where: { rotaId: params.id },
       data: {
@@ -194,6 +204,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
         status: "PROGRAMADO"
       }
     });
+    await registrarStatus(prisma, mudancasPara(antesDelete, "PROGRAMADO"), "ROTA", auth.user.id);
 
     // 2. Excluir a rota
     await prisma.rota.delete({

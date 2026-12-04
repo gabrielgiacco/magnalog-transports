@@ -7,6 +7,7 @@ import { escolherRegra } from "@/lib/paletizacao/regras";
 import { calcularDescarga } from "@/lib/descarga-calc";
 import { realinharAvariasDaEntrega } from "@/lib/avaria-entrega";
 import { baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
+import { registrarStatus } from "@/lib/status-historico";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireApi();
@@ -340,9 +341,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     // ainda estão abertas. O "Resolver Ocorrência" baixa antes, com o texto do
     // usuário, então aqui normalmente não sobra nada. Fica antes do update para
     // a resposta já trazer as ocorrências atualizadas.
+    const statusAnterior = data.status
+      ? (await prisma.entrega.findUnique({ where: { id: params.id }, select: { status: true } }))?.status
+      : undefined;
     if (data.status) {
-      const anterior = await prisma.entrega.findUnique({ where: { id: params.id }, select: { status: true } });
-      const resolucao = resolucaoAutomatica(anterior?.status, data.status);
+      const resolucao = resolucaoAutomatica(statusAnterior, data.status);
       if (resolucao) await baixarOcorrenciasAbertas(prisma, { id: params.id }, resolucao);
     }
 
@@ -362,6 +365,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         cliente: true,
       },
     });
+    if (data.status) {
+      await registrarStatus(prisma, { entregaId: params.id, de: statusAnterior, para: data.status }, "EQUIPE", auth.user.id);
+    }
 
     // Fetch palletizing rules pra enriquecer os produtos (mesma lógica do GET) —
     // sem isso, o frontend perde `p.norma` no response do PATCH e a aba
