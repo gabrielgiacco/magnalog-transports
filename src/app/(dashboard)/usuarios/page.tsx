@@ -22,6 +22,7 @@ export default function UsuariosPage() {
   const [saving, setSaving] = useState(false);
   const [excluindo, setExcluindo] = useState<any>(null);   // usuario aguardando confirmacao
   const [bloqueio, setBloqueio] = useState<string | null>(null); // 409: historico segura a exclusao
+  const [fotoAberta, setFotoAberta] = useState<any>(null);   // foto de perfil ampliada
 
   const fetch_ = useCallback(async () => {
     setLoading(true);
@@ -139,7 +140,9 @@ export default function UsuariosPage() {
                     <Td>
                       <div className="flex items-center gap-3">
                         {u.image ? (
-                          <img src={u.image} alt="" className="w-8 h-8 rounded-full object-cover" />
+                          <button type="button" onClick={() => setFotoAberta(u)} title="Ver foto" className="flex-shrink-0">
+                            <img src={u.image} alt="" className="w-8 h-8 rounded-full object-cover hover:ring-2 hover:ring-[var(--accent)] transition-all" />
+                          </button>
                         ) : (
                           <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black text-white flex-shrink-0"
                             style={{ background: "linear-gradient(135deg,var(--accent),#8b5cf6)" }}>
@@ -251,6 +254,12 @@ export default function UsuariosPage() {
               <Button variant="danger" onClick={handleExcluir} loading={saving}>Excluir</Button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      <Modal open={!!fotoAberta} onClose={() => setFotoAberta(null)} title={fotoAberta?.name || "Foto do perfil"} size="sm">
+        {fotoAberta?.image && (
+          <img src={fotoAberta.image} alt={fotoAberta.name || ""} className="w-full max-h-[70vh] object-contain rounded-xl" />
         )}
       </Modal>
     </>

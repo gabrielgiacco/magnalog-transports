@@ -27,6 +27,8 @@ import { RefreshCw, ExternalLink, GripVertical, User, Package, Search, ShieldChe
 import { QualityScoring } from "@/components/quality/QualityScoring";
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import { etapaDaRota } from "@/lib/rota-etapa";
+import { DiariaSugeridaModal, diariaPorAtraso, motivoDoAtraso, type DiariaSugerida } from "@/components/entrega/DiariaSugeridaModal";
+import { GerarDiariaModal } from "@/components/entrega/GerarDiariaModal";
 
 const COLS = [
   { key: "PROGRAMADO",    label: "Programado",    icon: "📋", color: "#9ca3af" }, // cinza
@@ -172,6 +174,8 @@ export default function KanbanPage() {
   // Prompt de dataEntrega quando o drop finaliza uma entrega sem data
   const [pendingFinalizar, setPendingFinalizar] = useState<{ id: string; status: string; previousStatus: string; isRota: boolean } | null>(null);
   const [dataEntregaInput, setDataEntregaInput] = useState("");
+  // Entregue depois do agendado: pergunta se houve diária e, se sim, abre o lançamento.
+  const [diaria, setDiaria] = useState<{ entregaId: string; razaoSocial: string; sugestao: DiariaSugerida; lancar: boolean } | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -301,6 +305,9 @@ export default function KanbanPage() {
     if (!pendingFinalizar) return;
     if (!dataEntregaInput) { toast.error("Informe a data de entrega"); return; }
     const iso = new Date(dataEntregaInput + "T12:00:00").toISOString();
+    // Card de rota agrupa varias entregas e nao tem um agendamento so: fica de fora.
+    const card = entregas.find((e) => e.id === pendingFinalizar.id);
+    const sugestao = card && !card.isRota ? diariaPorAtraso(card.dataAgendada, dataEntregaInput) : null;
     try {
       const res = await fetch("/api/kanban", {
         method: "PATCH",
@@ -317,6 +324,7 @@ export default function KanbanPage() {
         setQualityEntregaId(pendingFinalizar.id);
       }
       setPendingFinalizar(null);
+      if (sugestao) setDiaria({ entregaId: card.id, razaoSocial: card.razaoSocial, sugestao, lancar: false });
       fetchData();
     } catch (e: any) {
       toast.error(e?.message || "Erro ao finalizar");
@@ -438,6 +446,22 @@ export default function KanbanPage() {
           </div>
         </div>
       </Modal>
+
+      <DiariaSugeridaModal
+        sugestao={diaria && !diaria.lancar ? diaria.sugestao : null}
+        diariasExistentes={0}
+        onNao={() => setDiaria(null)}
+        onSim={() => setDiaria((d) => (d ? { ...d, lancar: true } : d))}
+      />
+      {diaria && (
+        <GerarDiariaModal
+          open={diaria.lancar}
+          onClose={() => setDiaria(null)}
+          entregaId={diaria.entregaId}
+          razaoSocial={diaria.razaoSocial}
+          motivoInicial={motivoDoAtraso(diaria.sugestao)}
+        />
+      )}
     </>
   );
 }

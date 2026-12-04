@@ -18,6 +18,10 @@ export function diariaPorAtraso(dataAgendada: string | null | undefined, entregu
 
 export const ddmm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
 
+/** Motivo que ja vem preenchido no "Gerar Diária" quando a sugestao e aceita. */
+export const motivoDoAtraso = (s: DiariaSugerida) =>
+  `Atraso de ${s.dias} dia(s): agendada ${ddmm(s.agendada)}, entregue ${ddmm(s.entregue)}`;
+
 interface Props {
   sugestao: DiariaSugerida | null;
   diariasExistentes: number;

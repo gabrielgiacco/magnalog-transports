@@ -15,7 +15,8 @@ import { baixarDanfeOficial, ROTULO_FORMATO, type FormatoDanfe } from "@/lib/dan
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
 import { AvisoSemCanhotoModal, anexosSemCanhoto } from "@/components/entrega/AvisoSemCanhotoModal";
-import { DiariaSugeridaModal, diariaPorAtraso, ddmm, type DiariaSugerida } from "@/components/entrega/DiariaSugeridaModal";
+import { DiariaSugeridaModal, diariaPorAtraso, motivoDoAtraso, type DiariaSugerida } from "@/components/entrega/DiariaSugeridaModal";
+import { GerarDiariaModal } from "@/components/entrega/GerarDiariaModal";
 import { LocalDaEntrega } from "@/components/entrega/LocalDaEntrega";
 import { LinkMotoristaModal } from "@/components/entrega/LinkMotoristaModal";
 import { AvisoEntregaModal } from "@/components/entrega/AvisoEntregaModal";
@@ -70,8 +71,7 @@ export default function EntregaDetailPage() {
   const [showOcorrencia, setShowOcorrencia] = useState(false);
   const [showDiaria, setShowDiaria] = useState(false);
   const [showTicket, setShowTicket] = useState(false);
-  const [diariaForm, setDiariaForm] = useState({ motivo: "", valor: "", observacoes: "" });
-  const [savingDiaria, setSavingDiaria] = useState(false);
+  const [motivoDiaria, setMotivoDiaria] = useState("");
   const [motoristas, setMotoristas] = useState<any[]>([]);
   const [veiculos, setVeiculos] = useState<any[]>([]);
   const [editForm, setEditForm] = useState<any>({});
@@ -316,33 +316,6 @@ export default function EntregaDetailPage() {
     } finally { setSaving(false); }
   }
 
-  async function handleGerarDiaria() {
-    setSavingDiaria(true);
-    try {
-      const res = await fetch("/api/diarias", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          entregaId: id,
-          motivo: diariaForm.motivo || null,
-          valor: diariaForm.valor ? parseFloat(diariaForm.valor.replace(",", ".")) : 0,
-          observacoes: diariaForm.observacoes || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Erro ao gerar diária");
-        return;
-      }
-      const updated = await fetch(`/api/entregas/${id}`).then((r) => r.json());
-      setEntrega(updated);
-      fecharDiaria();
-      setDiariaForm({ motivo: "", valor: "", observacoes: "" });
-      toast.success(`Diária ${data.numero} criada${data.valor === 0 ? " (valor pendente)" : ""}`);
-    } catch {
-      toast.error("Erro ao gerar diária");
-    } finally { setSavingDiaria(false); }
-  }
 
   async function handleOcorrencia() {
     if (!ocorrForm.descricao) { toast.error("Descreva a ocorrência"); return; }
@@ -690,7 +663,7 @@ export default function EntregaDetailPage() {
                   titulo: "Financeiro",
                   itens: !isReadOnly
                     ? [
-                        { label: "Gerar Diária", icon: DollarSign, cor: "#d97706", title: "Gerar diária (penalidade financeira sem alterar status)", onClick: () => setShowDiaria(true) },
+                        { label: "Gerar Diária", icon: DollarSign, cor: "#d97706", title: "Gerar diária (penalidade financeira sem alterar status)", onClick: () => { setMotivoDiaria(""); setShowDiaria(true); } },
                         ...(usaSolicitacaoTicket(entrega)
                           ? [{ label: "Solicitar Ticket", icon: Receipt, cor: "#059669", title: "Montar a solicitação de aprovação de ticket para o embarcador", onClick: () => setShowTicket(true) }]
                           : []),
@@ -1672,51 +1645,14 @@ export default function EntregaDetailPage() {
       <TicketModal open={showTicket} onClose={() => setShowTicket(false)} entregaId={String(id)} />
 
       {/* Diária Modal */}
-      <Modal open={showDiaria} onClose={fecharDiaria} title="Gerar Diária" size="sm">
-        <div className="space-y-4">
-          <div className="p-3 rounded-xl flex items-start gap-2" style={{ background: "rgba(217,119,6,.08)", border: "1px solid rgba(217,119,6,.3)" }}>
-            <DollarSign size={16} style={{ color: "#d97706", flexShrink: 0, marginTop: 1 }} />
-            <div className="text-xs" style={{ color: "var(--text2)" }}>
-              Cria uma cobrança de diária pro cliente <strong>{entrega?.razaoSocial}</strong>. A entrega continua com o status atual.
-            </div>
-          </div>
-          <Input
-            label="Motivo (opcional)"
-            value={diariaForm.motivo}
-            onChange={(e) => setDiariaForm((f) => ({ ...f, motivo: e.target.value }))}
-            placeholder="ex: atraso 1 dia, reagendamento"
-          />
-          <div>
-            <Input
-              label="Valor (R$)"
-              type="text"
-              value={diariaForm.valor}
-              onChange={(e) => setDiariaForm((f) => ({ ...f, valor: e.target.value }))}
-              placeholder="0,00"
-            />
-            <div className="text-[10px] mt-1" style={{ color: "var(--text3)" }}>
-              Deixe zerado para preencher o valor depois no Faturamento.
-            </div>
-          </div>
-          <Textarea
-            label="Observações"
-            value={diariaForm.observacoes}
-            onChange={(e) => setDiariaForm((f) => ({ ...f, observacoes: e.target.value }))}
-            rows={3}
-          />
-        </div>
-        <div className="flex justify-end gap-3 mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
-          <Button variant="ghost" onClick={fecharDiaria}>Cancelar</Button>
-          <button
-            onClick={handleGerarDiaria}
-            disabled={savingDiaria}
-            className="inline-flex items-center gap-1.5 text-sm font-bold px-4 py-2 rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
-            style={{ background: "#d97706", color: "white" }}
-          >
-            <DollarSign size={14} /> {savingDiaria ? "Salvando..." : "Gerar Diária"}
-          </button>
-        </div>
-      </Modal>
+      <GerarDiariaModal
+        open={showDiaria}
+        onClose={fecharDiaria}
+        entregaId={String(id)}
+        razaoSocial={entrega?.razaoSocial}
+        motivoInicial={motivoDiaria}
+        onCriada={async () => setEntrega(await fetch(`/api/entregas/${id}`).then((r) => r.json()))}
+      />
 
       {/* Ocorrência Modal */}
       <Modal open={showOcorrencia} onClose={() => setShowOcorrencia(false)} title="Registrar Ocorrência" size="sm">
@@ -1850,15 +1786,8 @@ export default function EntregaDetailPage() {
         diariasExistentes={entrega.diarias?.length || 0}
         onNao={() => { setDiariaSugerida(null); liberarAvisoPendente(); }}
         onSim={() => {
-          const s = diariaSugerida;
+          setMotivoDiaria(diariaSugerida ? motivoDoAtraso(diariaSugerida) : "");
           setDiariaSugerida(null);
-          if (s) {
-            setDiariaForm({
-              motivo: `Atraso de ${s.dias} dia(s): agendada ${ddmm(s.agendada)}, entregue ${ddmm(s.entregue)}`,
-              valor: "",
-              observacoes: "",
-            });
-          }
           setShowDiaria(true);
         }}
       />
