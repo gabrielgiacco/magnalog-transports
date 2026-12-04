@@ -15,6 +15,7 @@ import { baixarDanfeOficial, ROTULO_FORMATO, type FormatoDanfe } from "@/lib/dan
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
 import { AvisoSemCanhotoModal, anexosSemCanhoto } from "@/components/entrega/AvisoSemCanhotoModal";
+import { DiariaSugeridaModal, diariaPorAtraso, ddmm, type DiariaSugerida } from "@/components/entrega/DiariaSugeridaModal";
 import { LocalDaEntrega } from "@/components/entrega/LocalDaEntrega";
 import { LinkMotoristaModal } from "@/components/entrega/LinkMotoristaModal";
 import { AvisoEntregaModal } from "@/components/entrega/AvisoEntregaModal";
@@ -105,6 +106,7 @@ export default function EntregaDetailPage() {
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [pendingContext, setPendingContext] = useState<"status" | "resolve">("status");
   const [avisoCanhoto, setAvisoCanhoto] = useState<{ total: number; seguir: () => void } | null>(null);
+  const [diariaSugerida, setDiariaSugerida] = useState<DiariaSugerida | null>(null);
 
   // Add NFs modal
   const [showAddNF, setShowAddNF] = useState(false);
@@ -190,7 +192,8 @@ export default function EntregaDetailPage() {
     } catch { return false; }
   }
 
-  async function applyStatusChange(newStatus: string, dataEntregaISO?: string) {
+  // adiarAviso: a pergunta da diária vem antes; o aviso por WhatsApp espera ela fechar.
+  async function applyStatusChange(newStatus: string, dataEntregaISO?: string, adiarAviso = false): Promise<boolean> {
     setSaving(true);
     try {
       const res = await fetch(`/api/entregas/${id}`, {
@@ -204,7 +207,7 @@ export default function EntregaDetailPage() {
       const updated = await res.json();
       if (!res.ok) {
         toast.error(updated.message || updated.error || "Erro ao atualizar");
-        return;
+        return false;
       }
       setEntrega(updated);
       toast.success("Status atualizado");
@@ -220,10 +223,22 @@ export default function EntregaDetailPage() {
         // A qualidade vem primeiro; o aviso entra na fila para depois dela.
         setAvisoPendente(podeAvisar);
       } else if (podeAvisar) {
-        setShowAvisoEntrega(true);
+        if (adiarAviso) setAvisoPendente(true);
+        else setShowAvisoEntrega(true);
       }
-    } catch { toast.error("Erro ao atualizar"); }
+      return true;
+    } catch { toast.error("Erro ao atualizar"); return false; }
     finally { setSaving(false); }
+  }
+
+  // Fim do fluxo da diária: libera o aviso por WhatsApp que ficou esperando.
+  function liberarAvisoPendente() {
+    if (avisoPendente) { setAvisoPendente(false); setShowAvisoEntrega(true); }
+  }
+
+  function fecharDiaria() {
+    setShowDiaria(false);
+    liberarAvisoPendente();
   }
 
   async function handleConfirmDataEntrega() {
@@ -233,11 +248,15 @@ export default function EntregaDetailPage() {
     const status = pendingStatus;
     const ctx = pendingContext;
     setPendingStatus(null);
+    // Entregue depois do agendado? Pergunta se houve diária logo em seguida.
+    const sugestao = diariaPorAtraso(entrega?.dataAgendada, dataEntregaInput);
+    let ok = false;
     if (ctx === "resolve") {
-      await doResolveOcorrencia(iso);
+      ok = await doResolveOcorrencia(iso);
     } else if (status) {
-      await applyStatusChange(status, iso);
+      ok = await applyStatusChange(status, iso, !!sugestao);
     }
+    if (ok && sugestao) setDiariaSugerida(sugestao);
   }
 
   async function handleSaveEdit(lembrou = false) {
@@ -317,7 +336,7 @@ export default function EntregaDetailPage() {
       }
       const updated = await fetch(`/api/entregas/${id}`).then((r) => r.json());
       setEntrega(updated);
-      setShowDiaria(false);
+      fecharDiaria();
       setDiariaForm({ motivo: "", valor: "", observacoes: "" });
       toast.success(`Diária ${data.numero} criada${data.valor === 0 ? " (valor pendente)" : ""}`);
     } catch {
@@ -424,13 +443,13 @@ export default function EntregaDetailPage() {
     await doResolveOcorrencia();
   }
 
-  async function doResolveOcorrencia(dataEntregaISO?: string) {
+  async function doResolveOcorrencia(dataEntregaISO?: string): Promise<boolean> {
     setSalvandoResolucao(true);
     try {
       const ultimaOcorr = entrega.ocorrencias?.find((o: any) => !o.resolvida);
       if (!ultimaOcorr) {
         toast.error("Nenhuma ocorrência em aberto encontrada");
-        return;
+        return false;
       }
 
       // Devolvido à Fábrica: monta resolução automática + payload especial
@@ -481,8 +500,10 @@ export default function EntregaDetailPage() {
       setResolucaoTexto("");
       const updated = await fetch(`/api/entregas/${id}`).then((r) => r.json());
       setEntrega(updated);
+      return true;
     } catch (error: any) {
       toast.error(error.message || "Erro ao resolver ocorrência");
+      return false;
     } finally {
       setSalvandoResolucao(false);
     }
@@ -1651,7 +1672,7 @@ export default function EntregaDetailPage() {
       <TicketModal open={showTicket} onClose={() => setShowTicket(false)} entregaId={String(id)} />
 
       {/* Diária Modal */}
-      <Modal open={showDiaria} onClose={() => setShowDiaria(false)} title="Gerar Diária" size="sm">
+      <Modal open={showDiaria} onClose={fecharDiaria} title="Gerar Diária" size="sm">
         <div className="space-y-4">
           <div className="p-3 rounded-xl flex items-start gap-2" style={{ background: "rgba(217,119,6,.08)", border: "1px solid rgba(217,119,6,.3)" }}>
             <DollarSign size={16} style={{ color: "#d97706", flexShrink: 0, marginTop: 1 }} />
@@ -1685,7 +1706,7 @@ export default function EntregaDetailPage() {
           />
         </div>
         <div className="flex justify-end gap-3 mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
-          <Button variant="ghost" onClick={() => setShowDiaria(false)}>Cancelar</Button>
+          <Button variant="ghost" onClick={fecharDiaria}>Cancelar</Button>
           <button
             onClick={handleGerarDiaria}
             disabled={savingDiaria}
@@ -1822,6 +1843,24 @@ export default function EntregaDetailPage() {
         open={showSepararAgenda}
         onClose={() => setShowSepararAgenda(false)}
         onSeparado={reloadEntrega}
+      />
+
+      <DiariaSugeridaModal
+        sugestao={diariaSugerida}
+        diariasExistentes={entrega.diarias?.length || 0}
+        onNao={() => { setDiariaSugerida(null); liberarAvisoPendente(); }}
+        onSim={() => {
+          const s = diariaSugerida;
+          setDiariaSugerida(null);
+          if (s) {
+            setDiariaForm({
+              motivo: `Atraso de ${s.dias} dia(s): agendada ${ddmm(s.agendada)}, entregue ${ddmm(s.entregue)}`,
+              valor: "",
+              observacoes: "",
+            });
+          }
+          setShowDiaria(true);
+        }}
       />
 
       {/* Fica por ultimo para abrir por cima do modal de edicao/resolucao */}
