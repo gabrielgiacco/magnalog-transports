@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 // controla o ciclo e a pagina, via onOrdenar).
 export function ThOrdenavel({ col, label, ordem, onOrdenar }: {
   col: string;
-  label: string;
+  label: React.ReactNode;
   ordem: { col: string; dir: "asc" | "desc" } | null;
   onOrdenar: (col: string) => void;
 }) {

@@ -5,6 +5,8 @@ import { ThOrdenavel } from "@/components/ui/ThOrdenavel";
 import { fmtBRL, fmtDias, fmtNum } from "./graficos";
 import { Vazio } from "./SecaoVisaoGeral";
 import { DetalheModal, type ConsultaDetalhe } from "./DetalheModal";
+import { Dica } from "./Dica";
+import { EXPLICA_MOTORISTA } from "./explicacoes";
 import type { Intervalo } from "@/lib/estatisticas/periodo";
 
 type Linha = {
@@ -40,7 +42,10 @@ export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linh
     });
   }, [dados.linhas, busca, ordem]);
 
-  const col = (c: string, label: string) => <ThOrdenavel col={c} label={label} ordem={ordem} onOrdenar={onOrdenar} />;
+  const col = (c: string, label: string) => (
+    <ThOrdenavel col={c} ordem={ordem} onOrdenar={onOrdenar}
+      label={<>{label}{EXPLICA_MOTORISTA[c] && <Dica texto={EXPLICA_MOTORISTA[c]} />}</>} />
+  );
   const corte = new Date(dados.corteCanhoto + "T12:00:00").toLocaleDateString("pt-BR");
 
   return (
@@ -49,7 +54,7 @@ export function SecaoMotoristas({ dados }: { dados: { corteCanhoto: string; linh
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar motorista..."
           className="px-3 py-1.5 rounded-lg text-xs border outline-none w-60"
           style={{ background: "var(--surface2)", borderColor: "var(--border)", color: "var(--text)" }} />
-        <span>Canhoto conta entregas desde {corte}. Ocupação = peso da rota ÷ capacidade do veículo.</span>
+        <span>Passe o mouse no ⓘ de cada coluna para ver o que ela significa. Canhoto conta entregas desde {corte}.</span>
       </div>
       {linhas.length === 0 ? <Vazio /> : (
         <div className="overflow-x-auto -mx-5">
