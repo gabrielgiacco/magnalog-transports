@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { CheckSquare, Square } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
+import { sugerirVinculos } from "@/lib/avaria/casar-nfd";
 
 /**
  * Marca quais produtos da avaria uma NFD devolve. A NFD traz codigo e
@@ -19,9 +20,23 @@ export function VincularNfdModal({ avariaId, nfd, produtos, onClose, onSalvo, av
   const [marcados, setMarcados] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
 
-  useEffect(() => { setMarcados(nfd?.produtoIds || []); }, [nfd]);
+  // Semelhanca entre os itens da NFD (descricao do cliente) e os produtos da avaria
+  const sugestoes = useMemo(
+    () => (nfd ? sugerirVinculos(nfd.produtos || [], produtos) : []),
+    [nfd, produtos],
+  );
+
+  // Sem vinculo ainda: ja abre com as sugestoes marcadas, so conferir e salvar
+  useEffect(() => {
+    if (!nfd) return;
+    setMarcados(nfd.produtoIds?.length
+      ? nfd.produtoIds
+      : sugestoes.map((s) => s.produtoId).filter((x): x is string => !!x));
+  }, [nfd, sugestoes]);
 
   if (!nfd) return null;
+  const codigoDe = (id: string) => produtos.find((p) => p.id === id)?.codigoProduto;
+  const sugeridoPor = (id: string) => sugestoes.find((s) => s.produtoId === id);
 
   const alternar = (id: string) =>
     setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
@@ -55,13 +70,23 @@ export function VincularNfdModal({ avariaId, nfd, produtos, onClose, onSalvo, av
           </div>
           {(nfd.produtos || []).length === 0
             ? <div className="px-3 py-2 text-xs" style={{ color: "var(--text3)" }}>Sem itens no XML</div>
-            : (nfd.produtos || []).map((i: any, k: number) => (
-              <div key={k} className="px-3 py-1.5 text-xs flex gap-3" style={{ borderTop: "1px solid var(--border)" }}>
-                <span className="font-mono text-slate-400 shrink-0">{i.codigoProduto}</span>
-                <span className="flex-1 min-w-0 truncate">{i.descricao}</span>
-                <span className="font-mono shrink-0">{i.quantidade} {i.unidade}</span>
-              </div>
-            ))}
+            : (nfd.produtos || []).map((i: any, k: number) => {
+              const s = sugestoes[k];
+              return (
+                <div key={k} className="px-3 py-1.5 text-xs" style={{ borderTop: "1px solid var(--border)" }}>
+                  <div className="flex gap-3">
+                    <span className="font-mono text-slate-400 shrink-0">{i.codigoProduto}</span>
+                    <span className="flex-1 min-w-0 truncate">{i.descricao}</span>
+                    <span className="font-mono shrink-0">{i.quantidade} {i.unidade}</span>
+                  </div>
+                  <div className="text-[10px] mt-0.5" style={{ color: s?.produtoId ? (s.confianca === "ALTA" ? "#10b981" : "#eab308") : "var(--text3)" }}>
+                    {s?.produtoId
+                      ? `↳ parece o ${codigoDe(s.produtoId)}${s.confianca === "ALTA" ? "" : " — conferir"}`
+                      : s?.empate ? "↳ parecido com mais de um produto — escolha abaixo" : "↳ nenhum produto parecido"}
+                  </div>
+                </div>
+              );
+            })}
         </div>
 
         <div className="rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)" }}>
@@ -80,6 +105,14 @@ export function VincularNfdModal({ avariaId, nfd, produtos, onClose, onSalvo, av
                   <span className="font-medium block truncate">{p.descricao}</span>
                   <span className="text-[10px] font-mono text-slate-400">Cód: {p.codigoProduto} · {p.quantidadeAvaria} cx</span>
                 </span>
+                {sugeridoPor(p.id) && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
+                    style={sugeridoPor(p.id)?.confianca === "ALTA"
+                      ? { background: "rgba(16,185,129,.12)", color: "#10b981" }
+                      : { background: "rgba(234,179,8,.12)", color: "#eab308" }}>
+                    sugerido
+                  </span>
+                )}
                 {outras.length > 0 && (
                   <span className="text-[10px] font-mono shrink-0" style={{ color: "#3b82f6" }}>
                     já em NF {outras.map((n: any) => n.numero).join(", ")}
