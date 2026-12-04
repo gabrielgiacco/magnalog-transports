@@ -38,7 +38,8 @@ export function Histograma({ dados, min, max, cor = "#3b82f6", corDe, onBarra }:
       <BarChart data={barras} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
         <XAxis dataKey="rotulo" {...EIXO} />
         <YAxis allowDecimals={false} {...EIXO} />
-        <Tooltip {...TOOLTIP} formatter={(v: number) => [fmtNum(v), "entregas"]} labelFormatter={(l) => `${l} dia(s)`} />
+        <Tooltip {...TOOLTIP} itemStyle={{ color: "var(--text)" }}
+          formatter={(v: number) => [fmtNum(v), "entregas"]} labelFormatter={(l) => `${l} dia(s)`} />
         <Bar dataKey="n" radius={[4, 4, 0, 0]} cursor={onBarra ? "pointer" : undefined}
           onClick={onBarra ? (b: any) => b?.payload?.n && onBarra(b.payload.dias, b.payload.rotulo) : undefined}>
           {barras.map((b) => <Cell key={b.dias} fill={corDe ? corDe(b.dias) : cor} />)}
@@ -48,8 +49,11 @@ export function Histograma({ dados, min, max, cor = "#3b82f6", corDe, onBarra }:
   );
 }
 
-/** Concluidas por semana, separando no prazo e atrasadas. */
-export function SerieSemanal({ dados }: { dados: { semana: string; concluidas: number; noPrazo: number; atrasadas: number }[] }) {
+/** Concluidas por semana, separando no prazo e atrasadas. `onSemana` torna a semana clicavel. */
+export function SerieSemanal({ dados, onSemana }: {
+  dados: { semana: string; concluidas: number; noPrazo: number; atrasadas: number }[];
+  onSemana?: (semana: string, rotulo: string) => void;
+}) {
   const linhas = dados.map((d) => ({
     ...d,
     semRotulo: new Date(d.semana + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
@@ -57,7 +61,11 @@ export function SerieSemanal({ dados }: { dados: { semana: string; concluidas: n
   }));
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={linhas} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+      <BarChart data={linhas} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} style={onSemana ? { cursor: "pointer" } : undefined}
+        onClick={onSemana ? (st: any) => {
+          const p = st?.activePayload?.[0]?.payload;
+          if (p?.atrasadas) onSemana(p.semana, p.semRotulo);
+        } : undefined}>
         <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="semRotulo" {...EIXO} />
         <YAxis allowDecimals={false} {...EIXO} />

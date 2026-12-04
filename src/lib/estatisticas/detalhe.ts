@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
-import { consultar, diasEntre, noIntervalo } from "./sql";
+import { concluida, consultar, diasEntre, naoArquivada, noIntervalo } from "./sql";
 import { TEMPOS_DEF, type ChaveTempo } from "./tempos";
-import type { Intervalo } from "./periodo";
+import { dataValida, type Intervalo } from "./periodo";
 
 // Detalhe de um numero das estatisticas: quais casos estao por tras dele.
 // Usa o mesmo recorte do numero (TEMPOS_DEF, mesmo filtro do ranking), para a
@@ -44,10 +44,34 @@ async function ocorrenciasDoMotorista(i: Intervalo, motoristaId: string | null) 
   return { tipo: "ocorrencias", linhas };
 }
 
+/**
+ * Entregas atrasadas de uma semana do grafico semanal (mesmo recorte dele),
+ * com o que foi registrado e pode explicar o atraso: ocorrencias, diaria e
+ * observacao. Nao existe campo "motivo do atraso".
+ */
+async function atrasadasDaSemana(i: Intervalo, semana: string | null) {
+  if (!dataValida(semana)) throw new ParametroInvalido("Semana inválida");
+  const atraso = diasEntre(`e."dataAgendada"`, `e."dataEntrega"`);
+  const linhas = await consultar(Prisma.sql`
+    SELECT e.id AS "entregaId", e.codigo, e."razaoSocial", e.cidade, e.uf,
+      e."dataAgendada" AS de, e."dataEntrega" AS ate, ${atraso} AS dias,
+      m.nome AS motorista, e.observacoes,
+      (SELECT string_agg(o.tipo || coalesce(': ' || o.descricao, ''), ' | ' ORDER BY o."createdAt")
+         FROM "Ocorrencia" o WHERE o."entregaId" = e.id) AS ocorrencias,
+      (SELECT string_agg(d.motivo, ' | ') FROM "Diaria" d WHERE d."entregaId" = e.id AND d.motivo IS NOT NULL) AS diaria
+    FROM "Entrega" e LEFT JOIN "Motorista" m ON m.id = e."motoristaId"
+    WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)} AND ${naoArquivada}
+      AND date_trunc('week', e."dataEntrega"::date) = ${semana}::date AND ${atraso} > 0
+    ORDER BY dias DESC, e."dataEntrega"
+    LIMIT ${LIMITE}`);
+  return { tipo: "atrasadas", linhas };
+}
+
 export async function detalhe(i: Intervalo, sp: URLSearchParams) {
   switch (sp.get("tipo")) {
     case "tempo": return casosDoTempo(i, sp.get("chave") ?? "", sp.get("dias"));
     case "ocorrencias": return ocorrenciasDoMotorista(i, sp.get("motoristaId"));
+    case "atrasadas": return atrasadasDaSemana(i, sp.get("semana"));
     default: throw new ParametroInvalido("Tipo de detalhe desconhecido");
   }
 }

@@ -1,7 +1,9 @@
 "use client";
+import { useState } from "react";
 import { KpiTile, Panel } from "@/components/dashboard/DashboardWidgets";
 import { fmtBRL, fmtDias, fmtNum, SerieSemanal } from "./graficos";
 import { Dica } from "./Dica";
+import { DetalheModal, type ConsultaDetalhe } from "./DetalheModal";
 import { EXPLICA_GERAL as X } from "./explicacoes";
 
 /** "+12% vs período anterior". `melhorSobe` diz se subir e bom. */
@@ -15,6 +17,7 @@ function comparacao(v: number | null | undefined, melhorSobe = true) {
 export function SecaoVisaoGeral({ dados }: { dados: any }) {
   const a = dados.atual;
   const v = dados.variacao;
+  const [consulta, setConsulta] = useState<ConsultaDetalhe | null>(null);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -39,8 +42,14 @@ export function SecaoVisaoGeral({ dados }: { dados: any }) {
         </div>
       )}
       <Panel title={<>Entregas concluídas por semana<Dica texto={X.semanas} /></>} subtitle="no prazo × atrasadas">
-        {dados.semanas.length ? <SerieSemanal dados={dados.semanas} /> : <Vazio />}
+        {dados.semanas.length ? (
+          <SerieSemanal dados={dados.semanas} onSemana={(semana, rotulo) => setConsulta({
+            titulo: `Atrasadas na semana de ${rotulo}`, datas: ["Agendada", "Entregue"],
+            params: { tipo: "atrasadas", semana },
+          })} />
+        ) : <Vazio />}
       </Panel>
+      <DetalheModal consulta={consulta} intervalo={dados.intervalo} onClose={() => setConsulta(null)} />
     </div>
   );
 }

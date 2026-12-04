@@ -29,6 +29,23 @@ function Entrega({ l }: { l: any }) {
   );
 }
 
+/** O que ficou registrado na entrega atrasada e pode explicar o atraso. */
+function Registrado({ l }: { l: any }) {
+  const itens = [
+    l.ocorrencias && ["Ocorrência", l.ocorrencias],
+    l.diaria && ["Diária", l.diaria],
+    l.observacoes && ["Obs.", l.observacoes],
+  ].filter(Boolean) as [string, string][];
+  if (!itens.length) return <span style={{ color: "var(--text3)" }}>nada registrado</span>;
+  return (
+    <>
+      {itens.map(([k, v]) => (
+        <div key={k}><b style={{ color: "var(--text2)" }}>{k}:</b> <span className="whitespace-pre-line">{v}</span></div>
+      ))}
+    </>
+  );
+}
+
 export function DetalheModal({ consulta, intervalo, onClose }: {
   consulta: ConsultaDetalhe | null; intervalo: Intervalo; onClose: () => void;
 }) {
@@ -71,8 +88,10 @@ export function DetalheModal({ consulta, intervalo, onClose }: {
                     <tr>
                       <th className={th}>Entrega</th><th className={th}>Destinatário</th>
                       {dados.porNf && <th className={th}>NF / Embarcador</th>}
+                      {dados.tipo === "atrasadas" && <th className={th}>Motorista</th>}
                       <th className={th}>{consulta?.datas?.[0] ?? "De"}</th><th className={th}>{consulta?.datas?.[1] ?? "Até"}</th>
                       <th className={th}>Dias</th>
+                      {dados.tipo === "atrasadas" && <th className={th}>O que foi registrado</th>}
                     </tr>
                   )}
                 </thead>
@@ -103,9 +122,11 @@ export function DetalheModal({ consulta, intervalo, onClose }: {
                               <div className="text-[10px]" style={{ color: "var(--text3)" }}>{l.embarcador}</div>
                             </td>
                           )}
+                          {dados.tipo === "atrasadas" && <td className={td}>{l.motorista ?? "—"}</td>}
                           <td className={`${td} whitespace-nowrap`}>{dia(l.de)}</td>
                           <td className={`${td} whitespace-nowrap`}>{dia(l.ate)}</td>
                           <td className={`${td} font-bold tabular-nums`}>{l.dias}</td>
+                          {dados.tipo === "atrasadas" && <td className={`${td} min-w-[220px]`}><Registrado l={l} /></td>}
                         </>
                       )}
                     </tr>

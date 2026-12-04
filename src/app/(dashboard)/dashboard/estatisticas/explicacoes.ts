@@ -33,7 +33,7 @@ export const EXPLICA_GERAL = {
   semanas: [
     "Cada barra é uma semana. A altura é quantas entregas foram concluídas.",
     "Verde = no prazo. Vermelho = atrasadas. Cinza = não tinham data agendada, então não dá para dizer se atrasaram.",
-    "Barra com muito vermelho = semana com problema.",
+    "Barra com muito vermelho = semana com problema. Clique na semana para ver quais entregas atrasaram e o que foi registrado sobre elas.",
   ],
 };
 
