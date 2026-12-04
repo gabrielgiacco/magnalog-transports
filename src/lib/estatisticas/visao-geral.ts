@@ -55,11 +55,21 @@ async function serieSemanal(i: Intervalo) {
     GROUP BY 1 ORDER BY 1`);
 }
 
+/** Atrasadas do periodo por motivo do atraso (sem motivo = NAO_INFORMADO). */
+async function motivosAtraso(i: Intervalo) {
+  return consultar<{ motivo: string; n: number }>(Prisma.sql`
+    SELECT coalesce(e."motivoAtraso", 'NAO_INFORMADO') AS motivo, count(*) AS n
+    FROM "Entrega" e
+    WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)} AND ${naoArquivada}
+      AND ${diasEntre(`e."dataAgendada"`, `e."dataEntrega"`)} > 0
+    GROUP BY 1 ORDER BY 2 DESC`);
+}
+
 export async function visaoGeral(i: Intervalo) {
   const atual = await resumo(i);
   const anterior = await resumo(intervaloAnterior(i));
   const comparar = Object.fromEntries(
     (Object.keys(atual) as (keyof Resumo)[]).map((k) => [k, variacao(Number(atual[k]) || 0, Number(anterior[k]) || 0)]),
   );
-  return { atual, anterior, variacao: comparar, semanas: await serieSemanal(i) };
+  return { atual, anterior, variacao: comparar, semanas: await serieSemanal(i), motivosAtraso: await motivosAtraso(i) };
 }

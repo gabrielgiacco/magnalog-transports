@@ -175,7 +175,7 @@ export default function KanbanPage() {
   const [pendingFinalizar, setPendingFinalizar] = useState<{ id: string; status: string; previousStatus: string; isRota: boolean } | null>(null);
   const [dataEntregaInput, setDataEntregaInput] = useState("");
   // Entregue depois do agendado: pergunta se houve diária e, se sim, abre o lançamento.
-  const [diaria, setDiaria] = useState<{ entregaId: string; razaoSocial: string; sugestao: DiariaSugerida; lancar: boolean } | null>(null);
+  const [diaria, setDiaria] = useState<{ entregaId: string; razaoSocial: string; sugestao: DiariaSugerida; lancar: boolean; porque?: string } | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -448,10 +448,11 @@ export default function KanbanPage() {
       </Modal>
 
       <DiariaSugeridaModal
+        entregaId={diaria?.entregaId ?? ""}
         sugestao={diaria && !diaria.lancar ? diaria.sugestao : null}
         diariasExistentes={0}
         onNao={() => setDiaria(null)}
-        onSim={() => setDiaria((d) => (d ? { ...d, lancar: true } : d))}
+        onSim={(porque) => setDiaria((d) => (d ? { ...d, lancar: true, porque } : d))}
       />
       {diaria && (
         <GerarDiariaModal
@@ -459,7 +460,7 @@ export default function KanbanPage() {
           onClose={() => setDiaria(null)}
           entregaId={diaria.entregaId}
           razaoSocial={diaria.razaoSocial}
-          motivoInicial={motivoDoAtraso(diaria.sugestao)}
+          motivoInicial={motivoDoAtraso(diaria.sugestao, diaria.porque)}
         />
       )}
     </>

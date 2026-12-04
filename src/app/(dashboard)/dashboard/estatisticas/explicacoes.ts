@@ -28,12 +28,18 @@ export const EXPLICA_GERAL = {
     "Serve para ver quantas vezes algo deu errado na hora de entregar. Quanto menor, melhor.",
   ],
   avarias: ["Quantos registros de produto danificado ou faltando foram abertos no período (devoluções não entram).", "Quanto menor, melhor."],
+  motivos: [
+    "Por que as entregas atrasadas do período não saíram no dia agendado.",
+    "O motivo é escolhido no aviso que abre quando se marca uma entrega como entregue depois do dia agendado.",
+    "\"Não informado\" = entregas antigas (antes desse aviso existir) ou em que o aviso foi fechado sem escolher. Clique num motivo para ver as entregas.",
+  ],
   frete: ["Soma do frete das entregas concluídas no período — quanto essas entregas faturam.", SETA],
   peso: ["Total de toneladas entregues no período.", SETA],
   semanas: [
     "Cada barra é uma semana. A altura é quantas entregas foram concluídas.",
-    "Verde = no prazo. Vermelho = atrasadas. Cinza = não tinham data agendada, então não dá para dizer se atrasaram.",
-    "Barra com muito vermelho = semana com problema. Clique na semana para ver quais entregas atrasaram e o que foi registrado sobre elas.",
+    "Verde = no prazo. Vermelho = atrasadas.",
+    "Cinza = sem agendamento: o cliente recebe sem agenda marcada. Não é problema, só não entra na conta do \"no prazo\".",
+    "Barra com muito vermelho = semana com problema. Clique na semana para ver quais atrasaram (e por quê) e quais foram sem agendamento.",
   ],
 };
 

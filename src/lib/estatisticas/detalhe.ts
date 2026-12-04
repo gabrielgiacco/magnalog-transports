@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { concluida, consultar, diasEntre, naoArquivada, noIntervalo } from "./sql";
 import { TEMPOS_DEF, type ChaveTempo } from "./tempos";
 import { dataValida, type Intervalo } from "./periodo";
+import { motivoValido, SEM_MOTIVO } from "../motivo-atraso";
 
 // Detalhe de um numero das estatisticas: quais casos estao por tras dele.
 // Usa o mesmo recorte do numero (TEMPOS_DEF, mesmo filtro do ranking), para a
@@ -45,24 +46,33 @@ async function ocorrenciasDoMotorista(i: Intervalo, motoristaId: string | null) 
 }
 
 /**
- * Entregas atrasadas de uma semana do grafico semanal (mesmo recorte dele),
- * com o que foi registrado e pode explicar o atraso: ocorrencias, diaria e
- * observacao. Nao existe campo "motivo do atraso".
+ * Entregas concluidas fora do "no prazo", com o motivo do atraso e o mais que
+ * foi registrado (ocorrencias, diaria, observacao). Por semana do grafico
+ * semanal (atrasadas e sem agendamento, mesmo recorte dele) ou por motivo do
+ * atraso (so atrasadas).
  */
-async function atrasadasDaSemana(i: Intervalo, semana: string | null) {
-  if (!dataValida(semana)) throw new ParametroInvalido("Semana inválida");
+async function atrasadas(i: Intervalo, semana: string | null, motivo: string | null) {
+  if (semana !== null && !dataValida(semana)) throw new ParametroInvalido("Semana inválida");
+  if (motivo !== null && motivo !== SEM_MOTIVO && !motivoValido(motivo)) throw new ParametroInvalido("Motivo inválido");
   const atraso = diasEntre(`e."dataAgendada"`, `e."dataEntrega"`);
+  // Na semana entram tambem as sem agendamento (a parte cinza da barra)
+  const quais = semana
+    ? Prisma.sql`(${atraso} > 0 OR e."dataAgendada" IS NULL) AND date_trunc('week', e."dataEntrega"::date) = ${semana}::date`
+    : Prisma.sql`${atraso} > 0`;
+  const porMotivo = motivo === null ? Prisma.empty
+    : motivo === SEM_MOTIVO ? Prisma.sql`AND e."motivoAtraso" IS NULL` : Prisma.sql`AND e."motivoAtraso" = ${motivo}`;
   const linhas = await consultar(Prisma.sql`
     SELECT e.id AS "entregaId", e.codigo, e."razaoSocial", e.cidade, e.uf,
       e."dataAgendada" AS de, e."dataEntrega" AS ate, ${atraso} AS dias,
-      m.nome AS motorista, e.observacoes,
+      m.nome AS motorista, e.observacoes, e."motivoAtraso", e."motivoAtrasoTexto",
+      CASE WHEN e."dataAgendada" IS NULL THEN 'SEM_AGENDA' ELSE 'ATRASADA' END AS situacao,
       (SELECT string_agg(o.tipo || coalesce(': ' || o.descricao, ''), ' | ' ORDER BY o."createdAt")
          FROM "Ocorrencia" o WHERE o."entregaId" = e.id) AS ocorrencias,
       (SELECT string_agg(d.motivo, ' | ') FROM "Diaria" d WHERE d."entregaId" = e.id AND d.motivo IS NOT NULL) AS diaria
     FROM "Entrega" e LEFT JOIN "Motorista" m ON m.id = e."motoristaId"
     WHERE ${concluida} AND ${noIntervalo(`e."dataEntrega"`, i)} AND ${naoArquivada}
-      AND date_trunc('week', e."dataEntrega"::date) = ${semana}::date AND ${atraso} > 0
-    ORDER BY dias DESC, e."dataEntrega"
+      AND ${quais} ${porMotivo}
+    ORDER BY situacao, dias DESC NULLS LAST, e."dataEntrega"
     LIMIT ${LIMITE}`);
   return { tipo: "atrasadas", linhas };
 }
@@ -71,7 +81,7 @@ export async function detalhe(i: Intervalo, sp: URLSearchParams) {
   switch (sp.get("tipo")) {
     case "tempo": return casosDoTempo(i, sp.get("chave") ?? "", sp.get("dias"));
     case "ocorrencias": return ocorrenciasDoMotorista(i, sp.get("motoristaId"));
-    case "atrasadas": return atrasadasDaSemana(i, sp.get("semana"));
+    case "atrasadas": return atrasadas(i, sp.get("semana"), sp.get("motivo"));
     default: throw new ParametroInvalido("Tipo de detalhe desconhecido");
   }
 }

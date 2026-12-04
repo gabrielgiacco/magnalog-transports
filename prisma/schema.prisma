@@ -394,6 +394,10 @@ model Entrega {
   dataChegada       DateTime?
   dataAgendada      DateTime?
   dataEntrega       DateTime?
+  // Por que nao saiu no dia agendado (pop-up ao entregar depois da agenda).
+  // Codigos em src/lib/motivo-atraso.ts; o texto so em OUTROS.
+  motivoAtraso      String?
+  motivoAtrasoTexto String?
   motoristaId       String?
   veiculoId         String?
   motoristaComplId  String?

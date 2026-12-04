@@ -64,7 +64,7 @@ export function SerieSemanal({ dados, onSemana }: {
       <BarChart data={linhas} margin={{ top: 4, right: 4, left: -18, bottom: 0 }} style={onSemana ? { cursor: "pointer" } : undefined}
         onClick={onSemana ? (st: any) => {
           const p = st?.activePayload?.[0]?.payload;
-          if (p?.atrasadas) onSemana(p.semana, p.semRotulo);
+          if (p?.atrasadas || p?.semAgenda) onSemana(p.semana, p.semRotulo);
         } : undefined}>
         <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis dataKey="semRotulo" {...EIXO} />

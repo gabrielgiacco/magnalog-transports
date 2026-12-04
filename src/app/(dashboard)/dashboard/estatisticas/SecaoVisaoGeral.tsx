@@ -4,6 +4,7 @@ import { KpiTile, Panel } from "@/components/dashboard/DashboardWidgets";
 import { fmtBRL, fmtDias, fmtNum, SerieSemanal } from "./graficos";
 import { Dica } from "./Dica";
 import { DetalheModal, type ConsultaDetalhe } from "./DetalheModal";
+import { MotivosAtraso } from "./MotivosAtraso";
 import { EXPLICA_GERAL as X } from "./explicacoes";
 
 /** "+12% vs período anterior". `melhorSobe` diz se subir e bom. */
@@ -44,10 +45,18 @@ export function SecaoVisaoGeral({ dados }: { dados: any }) {
       <Panel title={<>Entregas concluídas por semana<Dica texto={X.semanas} /></>} subtitle="no prazo × atrasadas">
         {dados.semanas.length ? (
           <SerieSemanal dados={dados.semanas} onSemana={(semana, rotulo) => setConsulta({
-            titulo: `Atrasadas na semana de ${rotulo}`, datas: ["Agendada", "Entregue"],
+            titulo: `Semana de ${rotulo} — atrasadas e sem agendamento`, datas: ["Agendada", "Entregue"],
             params: { tipo: "atrasadas", semana },
           })} />
         ) : <Vazio />}
+      </Panel>
+      <Panel title={<>Por que atrasou<Dica texto={X.motivos} /></>} subtitle="entregas atrasadas por motivo">
+        {dados.motivosAtraso.length ? (
+          <MotivosAtraso dados={dados.motivosAtraso} onMotivo={(motivo, rotulo) => setConsulta({
+            titulo: `Atrasadas — ${rotulo}`, datas: ["Agendada", "Entregue"],
+            params: { tipo: "atrasadas", motivo },
+          })} />
+        ) : <Vazio texto="Nenhuma entrega atrasada no período." />}
       </Panel>
       <DetalheModal consulta={consulta} intervalo={dados.intervalo} onClose={() => setConsulta(null)} />
     </div>

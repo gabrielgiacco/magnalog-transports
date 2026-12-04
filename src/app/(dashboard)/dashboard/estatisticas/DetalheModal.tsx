@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Modal } from "@/components/ui";
 import type { Intervalo } from "@/lib/estatisticas/periodo";
 import { fmtNum } from "./graficos";
+import { rotuloMotivoAtraso } from "@/lib/motivo-atraso";
 
 /** O que abrir: titulo, filtros do detalhe e, no tempo, o nome das duas datas. */
 export type ConsultaDetalhe = { titulo: string; params: Record<string, string>; datas?: [string, string] };
@@ -31,12 +32,13 @@ function Entrega({ l }: { l: any }) {
 
 /** O que ficou registrado na entrega atrasada e pode explicar o atraso. */
 function Registrado({ l }: { l: any }) {
+  if (l.situacao === "SEM_AGENDA") return <span style={{ color: "var(--text3)" }}>cliente recebe sem agendamento</span>;
   const itens = [
+    ["Motivo", rotuloMotivoAtraso(l.motivoAtraso, l.motivoAtrasoTexto)],
     l.ocorrencias && ["Ocorrência", l.ocorrencias],
     l.diaria && ["Diária", l.diaria],
     l.observacoes && ["Obs.", l.observacoes],
   ].filter(Boolean) as [string, string][];
-  if (!itens.length) return <span style={{ color: "var(--text3)" }}>nada registrado</span>;
   return (
     <>
       {itens.map(([k, v]) => (
@@ -125,7 +127,10 @@ export function DetalheModal({ consulta, intervalo, onClose }: {
                           {dados.tipo === "atrasadas" && <td className={td}>{l.motorista ?? "—"}</td>}
                           <td className={`${td} whitespace-nowrap`}>{dia(l.de)}</td>
                           <td className={`${td} whitespace-nowrap`}>{dia(l.ate)}</td>
-                          <td className={`${td} font-bold tabular-nums`}>{l.dias}</td>
+                          <td className={`${td} font-bold tabular-nums whitespace-nowrap`}>
+                            {l.situacao === "SEM_AGENDA" ? <span className="font-normal" style={{ color: "var(--text3)" }}>sem agendamento</span>
+                              : l.situacao === "ATRASADA" ? <span style={{ color: "#ff4d4f" }}>+{l.dias} atrasada</span> : l.dias}
+                          </td>
                           {dados.tipo === "atrasadas" && <td className={`${td} min-w-[220px]`}><Registrado l={l} /></td>}
                         </>
                       )}

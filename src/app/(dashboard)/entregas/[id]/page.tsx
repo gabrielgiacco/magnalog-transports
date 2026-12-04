@@ -1782,11 +1782,12 @@ export default function EntregaDetailPage() {
       />
 
       <DiariaSugeridaModal
+        entregaId={String(id)}
         sugestao={diariaSugerida}
         diariasExistentes={entrega.diarias?.length || 0}
         onNao={() => { setDiariaSugerida(null); liberarAvisoPendente(); }}
-        onSim={() => {
-          setMotivoDiaria(diariaSugerida ? motivoDoAtraso(diariaSugerida) : "");
+        onSim={(porque) => {
+          setMotivoDiaria(diariaSugerida ? motivoDoAtraso(diariaSugerida, porque) : "");
           setDiariaSugerida(null);
           setShowDiaria(true);
         }}
