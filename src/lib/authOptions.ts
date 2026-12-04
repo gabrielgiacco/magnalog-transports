@@ -123,6 +123,8 @@ export const authOptions: NextAuthOptions = {
         // JWT ja emitido (maxAge padrao de 30 dias) seguia abrindo a API.
         token.ativo = dbUser.ativo;
         token.userId = dbUser.id;
+        // Vira session.user.image: a foto trocada aparece sem precisar relogar.
+        token.picture = dbUser.image;
       } else {
         // Usuario apagado do banco: o token que ele ainda tem na mao nao pode
         // continuar valendo.

@@ -6,6 +6,7 @@ import { useLayoutStore } from "@/hooks/useLayoutStore";
 import { useTheme } from "@/hooks/useTheme";
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import { navGroups, type NavItem } from "./nav-items";
+import { FotoPerfil } from "./FotoPerfil";
 import { X, ChevronLeft, ChevronRight as ChevronRightIcon, Sun, Moon, LogOut } from "lucide-react";
 
 export function Sidebar() {
@@ -60,16 +61,7 @@ export function Sidebar() {
           style={{ borderBottom: "1px solid var(--sidebar-border)" }}
         >
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
-            <div
-              className="relative flex items-center justify-center w-9 h-9 min-w-[36px] rounded-full font-head text-[13px] font-black text-white"
-              style={{ background: "linear-gradient(140deg,#f97316,#c2410c)", boxShadow: "0 0 16px rgba(249,115,22,.35)" }}
-            >
-              {session?.user?.name?.[0]?.toUpperCase() || "?"}
-              <span
-                className="absolute -right-px -bottom-px w-[9px] h-[9px] rounded-full bg-emerald-500"
-                style={{ border: "2px solid var(--sidebar-bg)" }}
-              />
-            </div>
+            <FotoPerfil />
             <div className={`min-w-0 overflow-hidden ${soDesktop}`}>
               <div className="font-head text-[13px] font-extrabold tracking-tight text-white truncate">
                 {session?.user?.name || "Usuário"}

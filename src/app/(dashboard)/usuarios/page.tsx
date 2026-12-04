@@ -139,7 +139,7 @@ export default function UsuariosPage() {
                     <Td>
                       <div className="flex items-center gap-3">
                         {u.image ? (
-                          <img src={u.image} alt="" className="w-8 h-8 rounded-full" />
+                          <img src={u.image} alt="" className="w-8 h-8 rounded-full object-cover" />
                         ) : (
                           <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black text-white flex-shrink-0"
                             style={{ background: "linear-gradient(135deg,var(--accent),#8b5cf6)" }}>

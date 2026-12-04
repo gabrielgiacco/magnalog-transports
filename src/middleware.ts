@@ -19,6 +19,7 @@ const GRAVACAO_CONFERENTE: RegExp[] = [
   /^\/api\/presenca$/,                       // sinal de presenca, enviado por toda tela
   /^\/api\/danfe$/,                          // gerar o PDF do DANFE (leitura)
   /^\/api\/usuarios$/,                       // trocar a propria senha (o handler barra o resto)
+  /^\/api\/perfil\/foto$/,                   // trocar a propria foto de perfil
 ];
 
 /**

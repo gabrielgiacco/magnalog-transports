@@ -315,7 +315,7 @@ export default function ConfiguracoesPage() {
           <Section icon={User} title="Perfil do Usuário">
             <div className="flex items-center gap-4 mb-5">
               {user?.image ? (
-                <img src={user.image} alt="" className="w-14 h-14 rounded-full" />
+                <img src={user.image} alt="" className="w-14 h-14 rounded-full object-cover" />
               ) : (
                 <div
                   className="w-14 h-14 rounded-full flex items-center justify-center text-xl font-black text-white"
