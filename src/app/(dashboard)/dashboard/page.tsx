@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Topbar } from "@/components/layout/Topbar";
 import {
   HeroBanner, KpiTile, AlertPill, Panel, StatusBar, TH, TD, StatusChip,
 } from "@/components/dashboard/DashboardWidgets";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertTriangle, ArrowUpRight, Truck, DollarSign, Weight } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Truck, DollarSign, Weight, LayoutDashboard, BarChart3 } from "lucide-react";
+
+// Estatisticas carregam o recharts e muitas consultas: so baixam ao abrir a aba
+const EstatisticasTab = dynamic(() => import("./estatisticas/EstatisticasTab").then((m) => m.EstatisticasTab), {
+  ssr: false,
+  loading: () => <div className="py-20 text-center text-sm" style={{ color: "var(--text3)" }}>Carregando estatísticas...</div>,
+});
+
+const ABAS = [
+  { key: "geral", label: "Visão geral", icon: LayoutDashboard },
+  { key: "estatisticas", label: "Estatísticas", icon: BarChart3 },
+] as const;
 
 const STATUS_LABELS: Record<string, string> = {
   PROGRAMADO: "Programado", EM_SEPARACAO: "Em Separação", CARREGADO: "Carregado",
@@ -46,6 +58,12 @@ function resumoDoDia(k: any) {
 export default function DashboardPage() {
   const { data: session } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [aba, setAba] = useState(searchParams.get("tab") === "estatisticas" ? "estatisticas" : "geral");
+  const trocarAba = (a: string) => {
+    setAba(a);
+    router.replace(a === "geral" ? "/dashboard" : `/dashboard?tab=${a}`, { scroll: false });
+  };
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -80,6 +98,20 @@ export default function DashboardPage() {
   return (
     <>
       <Topbar title="Dashboard" subtitle={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })} />
+      <div className="border-b" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+        <div className="abas-rolagem">
+          {ABAS.map((t) => (
+            <button key={t.key} onClick={() => trocarAba(t.key)}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-bold transition-all border-b-2 whitespace-nowrap
+                ${aba === t.key ? "border-[var(--accent)] text-[var(--accent)]" : "border-transparent text-slate-400 hover:text-slate-600"}`}>
+              <t.icon size={16} /> {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {aba === "estatisticas" ? (
+        <div className="flex-1 overflow-y-auto"><EstatisticasTab /></div>
+      ) : (
       <div className="flex-1 overflow-y-auto ml-glow">
         <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-11 space-y-4 animate-fadeIn">
           {loading ? (
@@ -249,6 +281,7 @@ export default function DashboardPage() {
           )}
         </main>
       </div>
+      )}
     </>
   );
 }
