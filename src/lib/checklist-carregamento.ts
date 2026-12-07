@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { parseNFProducts, carregarNormasPorDestinatario } from "@/lib/nf-produtos";
 import { paletesPorNF } from "@/lib/paletes-por-nf";
 import { getCapacidadeVeiculo, TIPO_LABEL } from "@/lib/veiculo-capacidades";
+import { resumirPaletizacao, type ItemPaletizacao } from "@/lib/paletizacao-resumo";
 
 /**
  * Checklist de carregamento do dia — fonte unica da pagina de impressao
@@ -19,6 +20,8 @@ export interface FiltrosChecklist {
   motoristas: string[]; // motoristaId ou SEM_MOTORISTA
   clientes: string[]; // razaoSocial da entrega
   cidades: string[];
+  /** Junta a paletizacao resumida (produto, norma, paletes) embaixo de cada carga */
+  paletizacao: boolean;
 }
 
 export type OrigemPaletes = "informado" | "norma" | "parcial" | "sem norma";
@@ -36,6 +39,8 @@ export interface CargaChecklist {
   origemPaletes: OrigemPaletes;
   status: StatusEntrega;
   observacoes: string;
+  /** So quando pedida a paletizacao */
+  itens?: ItemPaletizacao[];
 }
 
 export interface BlocoVeiculo {
@@ -64,6 +69,7 @@ export function lerFiltrosChecklist(sp: URLSearchParams): FiltrosChecklist {
     motoristas: lista("motorista"),
     clientes: lista("cliente"),
     cidades: lista("cidade"),
+    paletizacao: sp.get("paletizacao") === "1",
   };
 }
 
@@ -104,7 +110,7 @@ function contar(itens: { valor: string; rotulo: string }[]): Contagem[] {
 /** Opcoes dos filtros do modal: o que existe nas cargas da data, com contagem. */
 export async function opcoesDoDia(data: string) {
   const entregas = await prisma.entrega.findMany({
-    where: whereDoDia({ data, fornecedores: [], motoristas: [], clientes: [], cidades: [] }, false),
+    where: whereDoDia({ data, fornecedores: [], motoristas: [], clientes: [], cidades: [], paletizacao: false }, false),
     select: {
       razaoSocial: true, cidade: true, uf: true,
       motorista: { select: { id: true, nome: true } },
@@ -125,28 +131,35 @@ export async function opcoesDoDia(data: string) {
   };
 }
 
-/** Paletes da carga: o informado na entrega vale; sem ele, soma por NF pela norma. */
+/**
+ * Paletes da carga: o informado na entrega vale; sem ele, soma por NF pela
+ * norma. Com `comItens`, devolve tambem a paletizacao resumida por produto.
+ */
 async function paletesDaCarga(e: {
   cnpj: string;
   quantidadePaletes: number;
   notas: { id: string; numero: string; emitenteCnpj: string; pesoBruto: number; volumes: number; xmlOriginal: string | null }[];
-}): Promise<{ paletes: number; origem: OrigemPaletes }> {
-  if (e.quantidadePaletes > 0) return { paletes: e.quantidadePaletes, origem: "informado" };
+}, comItens: boolean): Promise<{ paletes: number; origem: OrigemPaletes; itens?: ItemPaletizacao[] }> {
+  const informado = e.quantidadePaletes > 0;
+  if (informado && !comItens) return { paletes: e.quantidadePaletes, origem: "informado" };
   const normas = await carregarNormasPorDestinatario(e.cnpj, e.notas.map((n) => n.emitenteCnpj));
-  const porNF = paletesPorNF(e.notas.map((n) => {
+  const notas = e.notas.map((n) => {
     const fornecedor = String(n.emitenteCnpj || "").replace(/\D/g, "");
     return {
       id: n.id, numero: n.numero, pesoBruto: n.pesoBruto, volumes: n.volumes,
       produtos: parseNFProducts(n.xmlOriginal).produtos.map((p) => ({
-        quantidade: p.quantidade,
+        codigo: p.codigo, descricao: p.descricao, quantidade: p.quantidade,
         norma: normas.get(`${fornecedor}_${p.codigo}`) || null,
       })),
     };
-  }));
+  });
+  const itens = comItens ? resumirPaletizacao(notas) : undefined;
+  if (informado) return { paletes: e.quantidadePaletes, origem: "informado", itens };
+  const porNF = paletesPorNF(notas);
   const paletes = porNF.reduce((s, n) => s + n.paletes, 0);
   const semNorma = porNF.reduce((s, n) => s + n.itensSemNorma, 0);
-  if (semNorma === 0) return { paletes, origem: "norma" };
-  return { paletes, origem: paletes > 0 ? "parcial" : "sem norma" };
+  if (semNorma === 0) return { paletes, origem: "norma", itens };
+  return { paletes, origem: paletes > 0 ? "parcial" : "sem norma", itens };
 }
 
 /** Cargas do dia agrupadas por veiculo (placa + motorista); sem veiculo por ultimo. */
@@ -182,7 +195,7 @@ export async function montarChecklist(f: FiltrosChecklist): Promise<BlocoVeiculo
       };
       blocos.set(chave, bloco);
     }
-    const { paletes, origem } = await paletesDaCarga(e);
+    const { paletes, origem, itens } = await paletesDaCarga(e, f.paletizacao);
     bloco.cargas.push({
       id: e.id,
       nfs: e.notas.map((n) => n.numero),
@@ -196,6 +209,7 @@ export async function montarChecklist(f: FiltrosChecklist): Promise<BlocoVeiculo
       origemPaletes: origem,
       status: e.status,
       observacoes: e.observacoes || "",
+      itens,
     });
     bloco.paletes += paletes;
     bloco.volumes += e.volumeTotal;

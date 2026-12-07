@@ -34,6 +34,7 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState(false);
   const [sel, setSel] = useState<Record<Chave, string[]>>(SEM_SELECAO);
+  const [paletizacao, setPaletizacao] = useState(false);
 
   // Ao abrir, volta para a data sugerida
   useEffect(() => {
@@ -64,6 +65,7 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
   const gerar = () => {
     const qs = new URLSearchParams({ data });
     SECOES.forEach(({ chave }) => sel[chave].forEach((v) => qs.append(chave, v)));
+    if (paletizacao) qs.set("paletizacao", "1");
     window.open("/imprimir/checklist-carregamento?" + qs.toString(), "_blank");
   };
 
@@ -121,6 +123,16 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
             })}
           </div>
         )}
+
+        <label className="flex items-start gap-2 text-sm cursor-pointer rounded-lg p-2" style={{ border: "1px solid var(--border)", color: "var(--text)" }}>
+          <input type="checkbox" className="mt-1" checked={paletizacao} onChange={(e) => setPaletizacao(e.target.checked)} />
+          <span>
+            <b>Com paletização</b>
+            <span className="block text-xs" style={{ color: "var(--text-muted)" }}>
+              Embaixo de cada carga: produto, caixas, norma e paletes (inteiros + ponta), por NF — para conferir o carregamento.
+            </span>
+          </span>
+        </label>
 
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
           Abre em nova aba — Imprimir › Salvar como PDF ou imprimir direto.

@@ -3,6 +3,7 @@ import {
   lerFiltrosChecklist, montarChecklist, opcoesDoDia, SEM_MOTORISTA,
   type CargaChecklist,
 } from "@/lib/checklist-carregamento";
+import { textoPaletes } from "@/lib/paletizacao-resumo";
 
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const isoParaBR = (iso: string) => iso.split("-").reverse().join("/");
@@ -20,6 +21,34 @@ function Paletes({ c }: { c: CargaChecklist }) {
       {semDado ? "—" : num(c.paletes)}
       {c.origemPaletes !== "informado" && <div className="nota">{NOTA_PALETES[c.origemPaletes]}</div>}
     </>
+  );
+}
+
+/** Paletizacao resumida da carga: uma linha por produto de cada NF. */
+function Paletizacao({ c }: { c: CargaChecklist }) {
+  if (!c.itens?.length) return null;
+  return (
+    <tr className="pal">
+      <td colSpan={3} />
+      <td colSpan={8}>
+        <table>
+          <thead>
+            <tr><th>NF</th><th>Produto</th><th className="r">Caixas</th><th>Norma</th><th>Paletes</th></tr>
+          </thead>
+          <tbody>
+            {c.itens.map((i, k) => (
+              <tr key={k}>
+                <td className="nf">{i.nf}</td>
+                <td>{i.descricao}</td>
+                <td className="r">{num(i.caixas)}</td>
+                <td>{i.norma ?? "—"}</td>
+                <td className={i.norma ? "b" : "sem"}>{textoPaletes(i)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </td>
+    </tr>
   );
 }
 
@@ -47,6 +76,7 @@ export default async function ChecklistCarregamentoPage({
     filtros.clientes.length ? `Cliente: ${filtros.clientes.join(", ")}` : "",
     filtros.cidades.length ? `Cidade: ${filtros.cidades.join(", ")}` : "",
   ].filter(Boolean);
+  const comPaletizacao = filtros.paletizacao ? "  |  Com paletização" : "";
 
   // Data da agenda (meia-noite UTC) e momento da emissao no fuso do CD
   const [a, m, d] = filtros.data.split("-").map(Number);
@@ -100,6 +130,12 @@ export default async function ChecklistCarregamentoPage({
         .nota { font-size: 7.5px; color: #444; white-space: normal; line-height: 1.1; }
         .obs { min-width: 110px; height: 26px; }
         .obs span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 9px; }
+        tr.pal > td { border-top: none; padding: 0 4px 6px; background: #fafafa; }
+        tr.pal table { width: 100%; }
+        tr.pal th { background: #f3f4f6; font-size: 8px; padding: 2px 4px; border: 1px solid #bbb; }
+        tr.pal td { font-size: 9px; padding: 2px 4px; border: 1px solid #ccc; }
+        tr.pal td.b { font-weight: bold; white-space: nowrap; }
+        tr.pal td.sem { color: #b45309; }
         tr.total td { background: #f3f4f6; font-weight: bold; border-top: 2px solid #000; }
         .rodape-bloco { display: flex; flex-direction: column; gap: 14px; padding: 8px 8px 6px; }
         .assinaturas { display: flex; gap: 30px; margin-top: 8px; }
@@ -138,7 +174,7 @@ export default async function ChecklistCarregamentoPage({
       </div>
 
       <div className="filtros">
-        <b>Filtros:</b> {partesFiltro.length ? partesFiltro.join("  |  ") : "Todas as cargas do dia"}
+        <b>Filtros:</b> {partesFiltro.length ? partesFiltro.join("  |  ") : "Todas as cargas do dia"}{comPaletizacao}
       </div>
 
       <div className="resumo">
@@ -171,7 +207,7 @@ export default async function ChecklistCarregamentoPage({
                 </tr>
               </thead>
               <tbody>
-                {b.cargas.map((c) => (
+                {b.cargas.map((c) => [
                   <tr key={c.id}>
                     <td className="c"><span className="box" /></td>
                     <td className="c"><span className="box" /></td>
@@ -184,8 +220,9 @@ export default async function ChecklistCarregamentoPage({
                     <td className="r">{num(c.pesoKg)}</td>
                     <td className="r"><Paletes c={c} /></td>
                     <td className="obs"><span>{c.observacoes.slice(0, 80)}</span></td>
-                  </tr>
-                ))}
+                  </tr>,
+                  <Paletizacao key={`${c.id}-pal`} c={c} />,
+                ])}
                 <tr className="total">
                   <td colSpan={7}>Total do veículo</td>
                   <td className="r">{num(b.volumes)}</td>
