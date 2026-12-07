@@ -6,7 +6,7 @@ import { compararItem, criarAvariaDaConferencia, temDivergencia } from "@/lib/co
 export const dynamic = "force-dynamic";
 
 // Encerra a conferencia: revela o esperado e abre a avaria se houver divergencia
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireApi();
   if (!auth.ok) return auth.response;
 
@@ -23,6 +23,14 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
   if (!conf) return NextResponse.json({ error: "Conferência não encontrada" }, { status: 404 });
   if (conf.status !== "EM_ANDAMENTO") return NextResponse.json({ error: "Conferência já finalizada" }, { status: 400 });
 
+  // Foto do caminhao carregado (opcional): tem que ser anexo de uma entrega desta rota
+  const body = await req.json().catch(() => ({}));
+  const fotoAnexoId = typeof body.fotoAnexoId === "string" && body.fotoAnexoId ? body.fotoAnexoId : null;
+  if (fotoAnexoId) {
+    const foto = await prisma.anexoEntrega.findUnique({ where: { id: fotoAnexoId }, select: { entrega: { select: { rotaId: true } } } });
+    if (foto?.entrega.rotaId !== conf.rotaId) return NextResponse.json({ error: "Foto não pertence a esta rota" }, { status: 400 });
+  }
+
   const itens = conf.itens.map((i) => ({ ...i, resultado: compararItem(i) }));
   const divergente = itens.some((i) => temDivergencia(i.resultado));
   const status = divergente ? "COM_DIVERGENCIA" : "CONCLUIDA";
@@ -35,7 +43,7 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
         : null;
       const upd = await tx.conferencia.updateMany({
         where: { id: params.id, status: "EM_ANDAMENTO" },
-        data: { status, concluidaEm: new Date(), ...(a ? { avariaId: a.id } : {}) },
+        data: { status, concluidaEm: new Date(), fotoAnexoId, ...(a ? { avariaId: a.id } : {}) },
       });
       if (upd.count === 0) throw new Error("JA_FINALIZADA");
       return a;

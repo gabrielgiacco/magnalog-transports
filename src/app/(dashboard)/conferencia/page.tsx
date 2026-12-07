@@ -62,21 +62,22 @@ function ConferenciaRotas() {
 
   useEffect(() => { if (!rotaParam) carregar(); }, [carregar, rotaParam]);
 
-  const criar = useCallback(async (rotaId: string) => {
+  // modo: PALETE (rapido, padrao) ou CAIXA (bipar). Se ja houver uma em andamento, retoma ela.
+  const criar = useCallback(async (rotaId: string, modo: "PALETE" | "CAIXA" = "PALETE") => {
     const r = await fetch("/api/conferencias", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rotaId }),
+      body: JSON.stringify({ rotaId, modo }),
     });
     const j = await r.json();
     if (!r.ok || !j.id) throw new Error(j.error || "Não foi possível abrir a conferência");
     router.push(`/conferencia/${j.id}`);
   }, [router]);
 
-  const abrir = useCallback(async (rotaId: string) => {
+  const abrir = useCallback(async (rotaId: string, modo: "PALETE" | "CAIXA" = "PALETE") => {
     setAbrindo(rotaId);
     try {
-      await criar(rotaId);
+      await criar(rotaId, modo);
     } catch (e: any) {
       toast.error(e.message);
       setAbrindo(null);
@@ -119,6 +120,13 @@ function ConferenciaRotas() {
                     {r.entregas} entregas · {r.nfs} NFs
                   </div>
                 </button>
+                {!concluida && conf?.status !== "EM_ANDAMENTO" && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button size="lg" loading={abrindo === r.id} onClick={() => abrir(r.id, "PALETE")}>Conferir por palete</Button>
+                    <button type="button" className="text-sm underline" style={{ color: "var(--text2)" }} disabled={!!abrindo}
+                      onClick={() => abrir(r.id, "CAIXA")}>ou por código de barras</button>
+                  </div>
+                )}
                 {concluida && (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button size="lg" onClick={() => router.push(`/conferencia/${conf.id}`)}>Ver resultado</Button>

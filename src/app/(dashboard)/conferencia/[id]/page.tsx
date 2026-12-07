@@ -9,6 +9,7 @@ import { ItemSheet } from "../ItemSheet";
 import { ListaItens } from "../ListaItens";
 import { ResultadoView } from "../ResultadoView";
 import { QuantidadeModal } from "../QuantidadeModal";
+import { ModoPalete } from "../ModoPalete";
 import { chamar, itensDoCodigo, type Conferencia, type ItemConf, type Leitura } from "../tipos";
 
 export default function ConferenciaDetalhePage() {
@@ -126,7 +127,10 @@ export default function ConferenciaDetalhePage() {
       {/* O layout do painel nao rola: a pagina tem a propria area de rolagem */}
       <div className="flex-1 overflow-y-auto">
       <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-4">
-        {emAndamento ? (
+        {emAndamento && conf.modo === "PALETE" ? (
+          <ModoPalete conf={conf} base={base} onTrocarItem={trocarItem}
+            onFinalizado={(a) => { if (a) setAvaria(a); carregar(); }} />
+        ) : emAndamento ? (
           <>
             <div className="sticky top-0 z-20 -mx-4 px-4 py-2 md:mx-0 md:px-0" style={{ background: "var(--bg, var(--surface))" }}>
               <LeitorCodigo onLer={ler} pausado={!!editando || confirmando || !!lido} />

@@ -5,7 +5,7 @@ import { montarItensDaRota } from "@/lib/conferencia";
 
 export const dynamic = "force-dynamic";
 
-const resumo = { id: true, status: true, concluidaEm: true, avariaId: true } as const;
+const resumo = { id: true, status: true, concluidaEm: true, avariaId: true, modo: true } as const;
 
 // Lista as rotas do dia com a ultima conferencia (ou so a da rota, com ?rotaId=)
 export async function GET(req: NextRequest) {
@@ -52,7 +52,8 @@ export async function GET(req: NextRequest) {
   );
 }
 
-// Inicia a conferencia da rota (ou retoma a que esta em andamento)
+// Inicia a conferencia da rota (ou retoma a que esta em andamento).
+// modo PALETE (padrao): confere por palete vendo o esperado; CAIXA: bipa caixa a caixa.
 export async function POST(req: NextRequest) {
   const auth = await requireApi();
   if (!auth.ok) return auth.response;
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const rotaId = typeof body.rotaId === "string" ? body.rotaId : "";
   if (!rotaId) return NextResponse.json({ error: "rotaId obrigatório" }, { status: 400 });
+  const modo = body.modo === "CAIXA" ? "CAIXA" : "PALETE";
 
   const rota = await prisma.rota.findUnique({ where: { id: rotaId }, select: { id: true, status: true } });
   if (!rota) return NextResponse.json({ error: "Rota não encontrada" }, { status: 404 });
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
     return tx.conferencia.create({
       data: {
         rotaId,
+        modo,
         conferenteId: user.id || user.userId || null,
         conferenteNome: user.name || null,
         itens: { create: itens },

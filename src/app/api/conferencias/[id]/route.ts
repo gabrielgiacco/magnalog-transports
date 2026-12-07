@@ -13,6 +13,15 @@ function semEsperado<T extends { qtdEsperada: number; valorUnitario: number }>(i
   return resto;
 }
 
+// No modo por palete o esperado aparece (e o que deixa rapido); so o valor fica de fora
+function semValor<T extends { valorUnitario: number }>(item: T) {
+  const { valorUnitario, ...resto } = item;
+  return resto;
+}
+
+const visivel = (modo: string) =>
+  <T extends { qtdEsperada: number; valorUnitario: number }>(i: T) => (modo === "PALETE" ? semValor(i) : semEsperado(i));
+
 const erro = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
@@ -35,13 +44,16 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const entregasMap: Record<string, string> = {};
   for (const e of entregas) entregasMap[e.id] = e.razaoSocial;
 
-  const cega = conf.status === "EM_ANDAMENTO";
+  const emAndamento = conf.status === "EM_ANDAMENTO";
   const { itens, rota, ...base } = conf;
+  // Entrega onde a foto do caminhao carregado fica anexada
+  const primeiraEntregaId = entregaIds[0] ?? null;
   return NextResponse.json({
     ...base,
     rota: { codigo: rota.codigo, motorista: rota.motorista?.nome ?? null, placa: rota.veiculo?.placa ?? null },
     entregas: entregasMap,
-    itens: itens.map((i) => (cega ? semEsperado(i) : { ...i, resultado: compararItem(i) })),
+    primeiraEntregaId,
+    itens: itens.map((i) => (emAndamento ? visivel(conf.modo)(i) : { ...i, resultado: compararItem(i) })),
   });
 }
 
@@ -97,14 +109,15 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const itemId = typeof body.itemId === "string" ? body.itemId : "";
   if (!itemId) return erro("itemId obrigatório", 400);
 
-  const conf = await prisma.conferencia.findUnique({ where: { id: params.id }, select: { status: true } });
+  const conf = await prisma.conferencia.findUnique({ where: { id: params.id }, select: { status: true, modo: true } });
   if (!conf) return erro("Conferência não encontrada", 404);
   if (conf.status !== "EM_ANDAMENTO") return erro("Conferência já finalizada", 400);
 
   const atual = await prisma.conferenciaItem.findFirst({ where: { id: itemId, conferenciaId: params.id } });
   if (!atual) return erro("Item não encontrado", 404);
 
-  const data: { qtdConferida?: number; qtdAvaria?: number; observacao?: string | null } = {};
+  const data: { qtdConferida?: number; qtdAvaria?: number; observacao?: string | null; conferido?: boolean } = {};
+  if (typeof body.conferido === "boolean") data.conferido = body.conferido;
   for (const campo of ["qtdConferida", "qtdAvaria"] as const) {
     if (body[campo] === undefined) continue;
     const n = Number(body[campo]);
@@ -118,7 +131,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
 
   const item = await prisma.conferenciaItem.update({ where: { id: itemId }, data });
-  return NextResponse.json(semEsperado(item));
+  return NextResponse.json(visivel(conf.modo)(item));
 }
 
 // Desfaz uma leitura errada: so item fora da carga

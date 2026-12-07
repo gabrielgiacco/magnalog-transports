@@ -12,7 +12,10 @@ export interface ItemConf {
   qtdAvaria: number;
   foraDaCarga?: boolean;
   observacao?: string | null;
-  // so vem depois de finalizar
+  // modo PALETE: caixas por palete da norma e se o conferente ja confirmou
+  porPalete?: number | null;
+  conferido?: boolean;
+  // no modo CAIXA so vem depois de finalizar; no PALETE vem sempre
   qtdEsperada?: number;
   resultado?: { situacao: "OK" | "FALTA" | "SOBRA" | "FORA_DA_CARGA"; falta?: number; sobra?: number; avaria?: number };
 }
@@ -20,6 +23,8 @@ export interface ItemConf {
 export interface Conferencia {
   id: string;
   status: "EM_ANDAMENTO" | "CONCLUIDA" | "COM_DIVERGENCIA";
+  modo?: "PALETE" | "CAIXA";
+  primeiraEntregaId?: string | null;
   rota: { codigo: string; motorista?: string | null; placa?: string | null };
   entregas: Record<string, string>;
   itens: ItemConf[];

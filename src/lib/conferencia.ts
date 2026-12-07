@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient, TipoAvaria } from "@prisma/client";
-import { parseNFProducts } from "@/lib/nf-produtos";
+import { carregarNormasPorDestinatario, parseNFProducts } from "@/lib/nf-produtos";
 import { calcularPrejuizo } from "@/lib/avaria-prejuizo";
 
 /**
@@ -29,6 +29,8 @@ export interface ItemMontado {
   eanUnidade: string | null;
   valorUnitario: number;
   qtdEsperada: number;
+  /** Caixas por palete pela norma do destinatario (null = sem norma) */
+  porPalete: number | null;
 }
 
 /** Itens a conferir de uma rota, a partir do XML das NFs das entregas dela. */
@@ -36,11 +38,17 @@ export async function montarItensDaRota(db: Db, rotaId: string): Promise<ItemMon
   const entregas = await db.entrega.findMany({
     where: { rotaId },
     orderBy: { razaoSocial: "asc" },
-    select: { id: true, notas: { orderBy: { numero: "asc" }, select: { id: true, numero: true, xmlOriginal: true } } },
+    select: {
+      id: true, cnpj: true,
+      notas: { orderBy: { numero: "asc" }, select: { id: true, numero: true, emitenteCnpj: true, xmlOriginal: true } },
+    },
   });
   const itens: ItemMontado[] = [];
   for (const e of entregas) {
+    // Norma do destinatario: usada no modo por palete (mesma chave da Ficha de Conferencia)
+    const normas = await carregarNormasPorDestinatario(e.cnpj, e.notas.map((n) => n.emitenteCnpj));
     for (const nf of e.notas) {
+      const fornecedor = String(nf.emitenteCnpj || "").replace(/\D/g, "");
       // Mesmo produto repetido na NF vira uma linha so
       const porCodigo = new Map<string, ItemMontado>();
       for (const p of parseNFProducts(nf.xmlOriginal).produtos) {
@@ -57,6 +65,7 @@ export async function montarItensDaRota(db: Db, rotaId: string): Promise<ItemMon
           eanUnidade: gtin14(p.eanTrib),
           valorUnitario: p.valorUnitario,
           qtdEsperada: p.quantidade,
+          porPalete: normas.get(`${fornecedor}_${p.codigo}`)?.quantidadeCaixasPalete || null,
         });
       }
       itens.push(...Array.from(porCodigo.values()));

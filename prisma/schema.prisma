@@ -330,6 +330,10 @@ model Conferencia {
   status         StatusConferencia @default(EM_ANDAMENTO)
   conferenteId   String?
   conferenteNome String?
+  // PALETE: confere por palete vendo o esperado (rapido); CAIXA: bipa caixa a caixa, cega
+  modo           String            @default("CAIXA")
+  // Foto do caminhao carregado (AnexoEntrega tipo FOTO numa entrega da rota)
+  fotoAnexoId    String?
   iniciadaEm     DateTime          @default(now())
   concluidaEm    DateTime?
   avariaId       String?
@@ -358,6 +362,8 @@ model ConferenciaItem {
   qtdConferida  Float    @default(0)
   qtdAvaria     Float    @default(0)
   foraDaCarga   Boolean  @default(false) // código lido que não é de nenhuma NF da rota
+  porPalete     Int?     // caixas por palete pela norma, na hora de abrir (modo PALETE)
+  conferido     Boolean  @default(false) // modo PALETE: o conferente confirmou o item
   observacao    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
