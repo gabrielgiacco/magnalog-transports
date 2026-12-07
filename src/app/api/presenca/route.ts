@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // pathname vem do navegador: limita o tamanho e exige forma de rota.
 const MAX_TELA = 200;
-const usuario = { select: { name: true, email: true, role: true } };
+const usuario = { select: { name: true, email: true, role: true, image: true } };
 
 /** Sinal do navegador: atualiza a visita aberta do usuario ou abre uma nova. */
 export async function POST(req: NextRequest) {

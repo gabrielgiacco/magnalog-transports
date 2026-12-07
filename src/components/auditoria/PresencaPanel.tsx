@@ -10,7 +10,7 @@ interface Visita {
   inicio: string;
   ultimoSinal: string;
   tela: string;
-  user: { name: string | null; email: string | null; role: string };
+  user: { name: string | null; email: string | null; role: string; image?: string | null };
   status?: StatusPresenca; // so no retrato de agora
   aberta?: boolean;        // so no historico
 }
@@ -161,7 +161,10 @@ function AbaBtn({ ativa, onClick, children }: { ativa: boolean; onClick: () => v
   );
 }
 
-function Avatar({ nome }: { nome: string | null }) {
+function Avatar({ nome, image }: { nome: string | null; image?: string | null }) {
+  if (image) {
+    return <img src={image} alt="" className="w-8 h-8 min-w-[32px] rounded-full object-cover" />;
+  }
   return (
     <div
       className="w-8 h-8 min-w-[32px] rounded-full flex items-center justify-center font-head text-[12px] font-black text-white"
@@ -181,7 +184,7 @@ function ListaAgora({ online, agora }: { online: Visita[] | null; agora: number 
         const isOnline = v.status === "online";
         return (
           <div key={v.id} className="flex items-center gap-3 py-2.5 border-b last:border-b-0" style={{ borderColor: "var(--border)" }}>
-            <Avatar nome={v.user.name} />
+            <Avatar nome={v.user.name} image={v.user.image} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-semibold truncate">{v.user.name || v.user.email || "—"}</span>
@@ -220,7 +223,7 @@ function ListaHistorico({ dia, onDia, visitas }: { dia: string; onDia: (d: strin
         <div>
           {visitas.map((v) => (
             <div key={v.id} className="flex items-center gap-3 py-2.5 border-b last:border-b-0" style={{ borderColor: "var(--border)" }}>
-              <Avatar nome={v.user.name} />
+              <Avatar nome={v.user.name} image={v.user.image} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-semibold truncate">{v.user.name || v.user.email || "—"}</span>
