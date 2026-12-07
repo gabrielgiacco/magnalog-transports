@@ -3,7 +3,7 @@ import {
   lerFiltrosChecklist, montarChecklist, opcoesDoDia, SEM_MOTORISTA,
   type CargaChecklist,
 } from "@/lib/checklist-carregamento";
-import { textoPaletes } from "@/lib/paletizacao-resumo";
+import { textoPaletes, type ItemPaletizacao } from "@/lib/paletizacao-resumo";
 
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const isoParaBR = (iso: string) => iso.split("-").reverse().join("/");
@@ -24,6 +24,21 @@ function Paletes({ c }: { c: CargaChecklist }) {
   );
 }
 
+/**
+ * Onde o conferente marca: um quadrinho por palete cheio (risca quando sobe no
+ * caminhao, ou na doca se a carga vai batida) e, na ponta, as caixas contadas.
+ * Sem norma, conta as caixas.
+ */
+function Marcar({ i }: { i: ItemPaletizacao }) {
+  if (!i.norma) return <span className="ponta">___ cx</span>;
+  return (
+    <>
+      {Array.from({ length: i.inteiros }, (_, k) => <span key={k} className="q" />)}
+      {i.pontaCaixas > 0 && <span className="ponta">ponta ___/{i.pontaCaixas} cx</span>}
+    </>
+  );
+}
+
 /** Paletizacao resumida da carga: uma linha por produto de cada NF. */
 function Paletizacao({ c }: { c: CargaChecklist }) {
   if (!c.itens?.length) return null;
@@ -33,7 +48,7 @@ function Paletizacao({ c }: { c: CargaChecklist }) {
       <td colSpan={8}>
         <table>
           <thead>
-            <tr><th>NF</th><th>Produto</th><th className="r">Caixas</th><th>Norma</th><th>Paletes</th></tr>
+            <tr><th>NF</th><th>Produto</th><th className="r">Caixas</th><th>Norma</th><th>Paletes</th><th>Conferido (1 ☐ por palete)</th></tr>
           </thead>
           <tbody>
             {c.itens.map((i, k) => (
@@ -43,6 +58,7 @@ function Paletizacao({ c }: { c: CargaChecklist }) {
                 <td className="r">{num(i.caixas)}</td>
                 <td>{i.norma ?? "—"}</td>
                 <td className={i.norma ? "b" : "sem"}>{textoPaletes(i)}</td>
+                <td className="marcar"><Marcar i={i} /></td>
               </tr>
             ))}
           </tbody>
@@ -138,6 +154,9 @@ export default async function ChecklistCarregamentoPage({
         tr.pal td { font-size: 9.5px; padding: 1px 4px; border: 1px solid #ccc; }
         tr.pal td.b { font-weight: bold; white-space: nowrap; }
         tr.pal td.sem { color: #b45309; }
+        tr.pal td.marcar { width: 34%; line-height: 1; }
+        .q { display: inline-block; width: 11px; height: 11px; border: 1px solid #000; margin: 1px 2px 1px 0; vertical-align: middle; }
+        .ponta { display: inline-block; margin-left: 4px; font-weight: bold; white-space: nowrap; vertical-align: middle; }
         tr.total td { background: #f3f4f6; font-weight: bold; border-top: 2px solid #000; }
         /* Campos e assinaturas na mesma faixa; o espaco acima da linha e para assinar */
         .rodape-bloco { display: flex; align-items: flex-end; gap: 28px; padding: 4px 8px 5px; break-inside: avoid; page-break-inside: avoid; }
