@@ -104,50 +104,59 @@ export default async function ChecklistCarregamentoPage({
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `
-        body { font-family: Arial, Helvetica, sans-serif; color: #000; padding: 20px 24px; margin: 0; background: #fff; font-size: 10.5px; line-height: 1.35; }
-        .header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #000; padding-bottom: 8px; margin-bottom: 6px; }
-        .logo { width: 110px; height: auto; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; padding: 16px 20px; margin: 0; background: #fff; font-size: 10.5px; line-height: 1.3; }
+        .header { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #000; padding-bottom: 4px; margin-bottom: 4px; }
+        .logo { width: 80px; height: auto; }
         .company { flex: 1; text-align: center; }
         .company-name { font-weight: bold; font-size: 14px; margin-bottom: 2px; }
         .doc-title { font-weight: bold; font-size: 13px; letter-spacing: .5px; }
-        .doc-info { text-align: right; font-size: 10.5px; line-height: 1.5; }
-        .filtros { font-size: 10.5px; margin-bottom: 6px; }
-        .resumo { display: flex; flex-wrap: wrap; gap: 4px 28px; border: 1px solid #000; padding: 5px 10px; margin-bottom: 10px; font-size: 11px; }
+        .doc-info { text-align: right; font-size: 10px; line-height: 1.35; }
+        .filtros { font-size: 10px; margin-bottom: 4px; }
+        .resumo { display: flex; flex-wrap: wrap; gap: 2px 28px; border: 1px solid #000; padding: 3px 8px; margin-bottom: 6px; font-size: 11px; }
         .vazio { text-align: center; margin: 60px 0; font-size: 13px; color: #444; }
-        .bloco { border: 1px solid #000; margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; }
-        .bloco-head { display: flex; flex-wrap: wrap; gap: 2px 24px; align-items: baseline; background: #d1d5db; border-bottom: 1px solid #000; padding: 4px 8px; font-size: 11px; }
+        /* O veiculo pode continuar na pagina seguinte (sem empurrar o bloco inteiro e deixar meia folha em branco);
+           o cabecalho da tabela repete e a linha da carga nunca se parte. */
+        .bloco { border: 1px solid #000; margin-bottom: 8px; }
+        .bloco-head { display: flex; flex-wrap: wrap; gap: 2px 24px; align-items: baseline; background: #d1d5db; border-bottom: 1px solid #000; padding: 3px 8px; font-size: 11px; break-after: avoid; page-break-after: avoid; }
         .bloco-head .grow { flex: 1; }
         .alerta { color: #b91c1c; font-weight: bold; }
         table { width: 100%; border-collapse: collapse; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; }
         th { background: #e5e7eb; border: 1px solid #666; padding: 3px 4px; text-align: left; font-size: 9.5px; }
-        td { border: 1px solid #999; padding: 4px; vertical-align: top; word-wrap: break-word; }
+        td { border: 1px solid #999; padding: 3px 4px; vertical-align: top; word-wrap: break-word; }
         .r { text-align: right; white-space: nowrap; }
         .c { text-align: center; width: 30px; }
         .box { display: inline-block; width: 12px; height: 12px; border: 1px solid #000; vertical-align: middle; }
         .nf { word-break: break-word; min-width: 70px; }
         .nota { font-size: 7.5px; color: #444; white-space: normal; line-height: 1.1; }
-        .obs { min-width: 110px; height: 26px; }
+        .obs { min-width: 110px; height: 20px; }
         .obs span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 9px; }
-        tr.pal > td { border-top: none; padding: 0 4px 6px; background: #fafafa; }
+        tr.pal > td { border-top: none; padding: 0 4px 4px; background: #fafafa; }
         tr.pal table { width: 100%; }
         tr.pal th { background: #f3f4f6; font-size: 8px; padding: 2px 4px; border: 1px solid #bbb; }
-        tr.pal td { font-size: 9px; padding: 2px 4px; border: 1px solid #ccc; }
+        tr.pal td { font-size: 9.5px; padding: 1px 4px; border: 1px solid #ccc; }
         tr.pal td.b { font-weight: bold; white-space: nowrap; }
         tr.pal td.sem { color: #b45309; }
         tr.total td { background: #f3f4f6; font-weight: bold; border-top: 2px solid #000; }
-        .rodape-bloco { display: flex; flex-direction: column; gap: 14px; padding: 8px 8px 6px; }
-        .assinaturas { display: flex; gap: 30px; margin-top: 8px; }
+        /* Campos e assinaturas na mesma faixa; o espaco acima da linha e para assinar */
+        .rodape-bloco { display: flex; align-items: flex-end; gap: 28px; padding: 4px 8px 5px; break-inside: avoid; page-break-inside: avoid; }
+        .campos { white-space: nowrap; }
+        .assinaturas { display: flex; flex: 1; gap: 24px; padding-top: 20px; }
         .assinatura { flex: 1; border-top: 1px solid #000; text-align: center; padding-top: 2px; font-size: 9.5px; }
-        .doc-rodape { margin-top: 8px; font-size: 9px; color: #333; border-top: 1px solid #999; padding-top: 4px; }
+        .doc-rodape { margin-top: 4px; font-size: 9px; color: #333; border-top: 1px solid #999; padding-top: 3px; }
 
         .btn-print-wrap { position: fixed; top: 12px; right: 12px; z-index: 999; }
         .btn-print { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.15); font-family: Arial, sans-serif; }
         .btn-print:hover { background: #1d4ed8; }
+        .aviso-paginas { position: fixed; top: 56px; right: 12px; z-index: 999; max-width: 230px; background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 6px; padding: 6px 8px; font-size: 11px; box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+        .aviso-paginas:empty { display: none; }
 
         @media print {
-          @page { size: A4 landscape; margin: 10mm; }
+          @page {
+            size: A4 landscape; margin: 8mm 8mm 10mm;
+            @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 9px Arial, sans-serif; color: #333; }
+          }
           body { padding: 0; }
           .no-print { display: none !important; }
           .header, .resumo, .bloco-head, .rodape-bloco, .assinaturas { display: flex !important; }
@@ -233,7 +242,7 @@ export default async function ChecklistCarregamentoPage({
               </tbody>
             </table>
             <div className="rodape-bloco">
-              <div>Início ___:___ &nbsp;&nbsp; Fim ___:___ &nbsp;&nbsp; Doca ______ &nbsp;&nbsp; Lacre __________</div>
+              <div className="campos">Início ___:___ &nbsp;&nbsp; Fim ___:___ &nbsp;&nbsp; Doca ______ &nbsp;&nbsp; Lacre __________</div>
               <div className="assinaturas">
                 <div className="assinatura">Encarregado</div>
                 <div className="assinatura">Conferente</div>
@@ -249,6 +258,32 @@ export default async function ChecklistCarregamentoPage({
       <script dangerouslySetInnerHTML={{ __html: `
         const btn = document.getElementById("btn-print-checklist");
         if (btn) btn.onclick = function() { window.print(); };
+
+        // Mede o conteudo na largura da folha (A4 deitada menos as margens). Se passar
+        // pouco de 1 pagina, reduz a impressao para caber; se passar muito, nao reduz
+        // (a letra ficaria pequena) e avisa para imprimir frente e verso.
+        // Elementos criados aqui (fora do React) para a hidratacao nao apagar o texto.
+        function ajustarPagina() {
+          var mm = 96 / 25.4, largura = 281 * mm, altura = 192 * mm, minimo = 0.85;
+          var b = document.body, antes = b.style.cssText;
+          b.style.width = largura + "px"; b.style.padding = "0";
+          var h = b.getBoundingClientRect().height;
+          b.style.cssText = antes;
+          var r = h / altura, zoom = r > 1 && 1 / r >= minimo ? Math.floor(100 / r) / 100 : 1;
+          var estilo = document.getElementById("ajuste-pagina") || document.head.appendChild(document.createElement("style"));
+          estilo.id = "ajuste-pagina";
+          estilo.textContent = zoom < 1 ? "@media print { body { zoom: " + zoom + "; } }" : "";
+          var paginas = zoom < 1 ? 1 : Math.ceil(r);
+          var aviso = document.getElementById("aviso-paginas") || document.body.appendChild(document.createElement("div"));
+          aviso.id = "aviso-paginas";
+          aviso.className = "no-print aviso-paginas";
+          aviso.textContent = paginas > 1
+            ? "Cerca de " + paginas + " páginas. Na impressão, marque Frente e verso (virar na borda curta) para usar " + Math.ceil(paginas / 2) + " folha(s)."
+            : "";
+        }
+        // Depois de carregar tudo (o logo muda a altura do cabecalho)
+        if (document.readyState === "complete") ajustarPagina();
+        else window.addEventListener("load", ajustarPagina);
       ` }} />
     </>
   );
