@@ -13,6 +13,7 @@ interface Selecionavel {
   referencia: string;
   descricao: string;
   detalhe?: string;
+  busca?: string; // NF, placa, motorista e transportadora: só para a pesquisa
   valor: number;
   saida?: { transportadora: string | null; motorista: string | null; placa: string | null }; // devolvida: quem retirou
 }
@@ -110,7 +111,7 @@ export function DeclaracaoSaidaTab() {
     const q = filtro.trim().toLowerCase();
     if (!q) return itens;
     return itens.filter((i) =>
-      i.referencia.toLowerCase().includes(q) || i.descricao.toLowerCase().includes(q) || (i.detalhe || "").toLowerCase().includes(q)
+      [i.referencia, i.descricao, i.detalhe, i.busca].some((t) => (t || "").toLowerCase().includes(q))
     );
   };
 
@@ -137,7 +138,7 @@ export function DeclaracaoSaidaTab() {
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar por código, motorista, placa ou transportadora..."
+          placeholder="Buscar por código, NF, motorista, placa ou transportadora..."
           className="w-full pl-9 pr-3 py-2 rounded-lg text-sm outline-none"
           style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
         />
@@ -225,7 +226,7 @@ export function DeclaracaoSaidaTab() {
               <input
                 value={filtro}
                 onChange={(e) => setFiltro(e.target.value)}
-                placeholder="Filtrar itens..."
+                placeholder="Filtrar por NF, placa, motorista, transportadora..."
                 className="w-full pl-9 pr-3 py-2 rounded-lg text-sm outline-none"
                 style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
               />

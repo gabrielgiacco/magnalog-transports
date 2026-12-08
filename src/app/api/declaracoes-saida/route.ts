@@ -21,6 +21,8 @@ export async function GET(req: NextRequest) {
       { motoristaNome: { contains: q, mode: "insensitive" } },
       { placa: { contains: q, mode: "insensitive" } },
       { transportadora: { contains: q, mode: "insensitive" } },
+      // NF / código do que saiu, gravado no item ("NF 12345", "AVR-00025", código da entrega)
+      { itens: { some: { referencia: { contains: q, mode: "insensitive" } } } },
     ];
   }
 

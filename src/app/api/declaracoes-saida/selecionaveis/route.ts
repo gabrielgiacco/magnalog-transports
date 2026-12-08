@@ -4,6 +4,28 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+// O que a busca da tela precisa achar alem da referencia: NF, placa,
+// motorista e transportadora — da chegada (nas NFs), da entrega e da devolucao.
+const ENTREGA_BUSCA = {
+  codigo: true,
+  razaoSocial: true,
+  notas: { select: { numero: true, transportadoraChegada: true, motoristaChegada: true, placaChegada: true } },
+  motorista: { select: { nome: true } },
+  veiculo: { select: { placa: true } },
+} as const;
+
+const juntar = (...v: (string | null | undefined)[]) => v.filter(Boolean).join(" ");
+
+function buscaDaEntrega(e: any): string {
+  if (!e) return "";
+  return juntar(
+    e.codigo,
+    ...(e.notas || []).flatMap((n: any) => [n.numero, n.transportadoraChegada, n.motoristaChegada, n.placaChegada]),
+    e.motorista?.nome,
+    e.veiculo?.placa,
+  );
+}
+
 /**
  * Itens que ainda podem sair: avarias não resolvidas, notas de devolução
  * pendentes e ocorrências em aberto ou devolvidas à fábrica (ainda não
@@ -21,14 +43,25 @@ export async function GET(_req: NextRequest) {
       take: 300,
       select: {
         id: true, codigo: true, descricao: true, valorPrejuizo: true, tipo: true,
-        entrega: { select: { razaoSocial: true } },
+        transportadoraChegada: true, motoristaChegada: true, placaChegada: true,
+        notaFiscal: { select: { numero: true } },
+        motorista: { select: { nome: true } },
+        entrega: { select: ENTREGA_BUSCA },
       },
     }),
     prisma.notaDevolucao.findMany({
       where: { status: "PENDENTE" },
       orderBy: { createdAt: "desc" },
       take: 300,
-      select: { id: true, numero: true, emitenteRazao: true, valorNota: true },
+      select: {
+        id: true, numero: true, emitenteRazao: true, valorNota: true,
+        avaria: {
+          select: {
+            codigo: true, transportadoraChegada: true, motoristaChegada: true, placaChegada: true,
+            notaFiscal: { select: { numero: true } },
+          },
+        },
+      },
     }),
     // Em aberto, ou resolvida como "Devolvido à Fábrica": a devolução fecha a
     // ocorrência justamente quando a carga sai, e é aí que a declaração é
@@ -49,7 +82,7 @@ export async function GET(_req: NextRequest) {
         id: true, tipo: true, descricao: true, resolvida: true,
         entrega: {
           select: {
-            codigo: true, razaoSocial: true,
+            ...ENTREGA_BUSCA,
             transportadoraDevolucao: true, motoristaDevolucao: true, placaDevolucao: true,
           },
         },
@@ -64,6 +97,10 @@ export async function GET(_req: NextRequest) {
       descricao: a.descricao,
       detalhe: a.entrega?.razaoSocial || a.tipo,
       valor: a.valorPrejuizo || 0,
+      busca: juntar(
+        a.notaFiscal?.numero, a.transportadoraChegada, a.motoristaChegada, a.placaChegada,
+        a.motorista?.nome, buscaDaEntrega(a.entrega),
+      ),
     })),
     DEVOLUCAO: devolucoes.map((d) => ({
       id: d.id,
@@ -71,6 +108,10 @@ export async function GET(_req: NextRequest) {
       descricao: d.emitenteRazao,
       detalhe: "",
       valor: d.valorNota || 0,
+      busca: juntar(
+        d.avaria?.codigo, d.avaria?.notaFiscal?.numero,
+        d.avaria?.transportadoraChegada, d.avaria?.motoristaChegada, d.avaria?.placaChegada,
+      ),
     })),
     OCORRENCIA: ocorrencias.map((o) => {
       const e = o.entrega;
@@ -83,6 +124,7 @@ export async function GET(_req: NextRequest) {
           ? `Devolvida à fábrica · ${e!.transportadoraDevolucao} · ${e!.placaDevolucao || ""}`
           : e?.razaoSocial || "",
         valor: 0,
+        busca: juntar(buscaDaEntrega(e), e?.transportadoraDevolucao, e?.motoristaDevolucao, e?.placaDevolucao),
         // Quem retirou, já informado na devolução: a tela usa para preencher a declaração.
         ...(devolvida
           ? { saida: { transportadora: e!.transportadoraDevolucao, motorista: e!.motoristaDevolucao, placa: e!.placaDevolucao } }
