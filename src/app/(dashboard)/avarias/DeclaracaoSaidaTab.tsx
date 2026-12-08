@@ -14,12 +14,13 @@ interface Selecionavel {
   descricao: string;
   detalhe?: string;
   valor: number;
+  saida?: { transportadora: string | null; motorista: string | null; placa: string | null }; // devolvida: quem retirou
 }
 
 const SECOES: { origem: Origem; titulo: string; vazio: string }[] = [
   { origem: "AVARIA", titulo: "Avarias / Registros", vazio: "Nenhuma avaria em aberto." },
   { origem: "DEVOLUCAO", titulo: "Notas de Devolução", vazio: "Nenhuma nota de devolução pendente." },
-  { origem: "OCORRENCIA", titulo: "Ocorrências", vazio: "Nenhuma ocorrência em aberto." },
+  { origem: "OCORRENCIA", titulo: "Ocorrências", vazio: "Nenhuma ocorrência em aberto ou devolvida aguardando declaração." },
 ];
 
 export function DeclaracaoSaidaTab() {
@@ -67,6 +68,9 @@ export function DeclaracaoSaidaTab() {
     selecionados.some((s) => s.origem === origem && s.refId === id);
 
   function alternar(origem: Origem, id: string) {
+    // Marcar uma devolvida já traz quem retirou, sem apagar o que foi digitado.
+    const s = !estaSelecionado(origem, id) ? fontes[origem]?.find((i) => i.id === id)?.saida : undefined;
+    if (s) setForm((f) => ({ ...f, transportadora: f.transportadora || s.transportadora || "", motoristaNome: f.motoristaNome || s.motorista || "", placa: f.placa || s.placa || "" }));
     setSelecionados((prev) =>
       estaSelecionado(origem, id)
         ? prev.filter((s) => !(s.origem === origem && s.refId === id))
