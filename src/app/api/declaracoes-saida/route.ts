@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { baixarPorReferencias } from "@/lib/deposito";
+import { resolverRegistrosDasNfds } from "@/lib/declaracao-saida";
 
 export const dynamic = "force-dynamic";
 
@@ -149,8 +150,9 @@ export async function POST(req: NextRequest) {
         include: { itens: true },
       });
 
-      // Só devolução tem status de saída. Avaria e ocorrência não mudam:
-      // sair do CD não significa que a pendência foi resolvida.
+      // Só devolução tem status de saída. Avaria e ocorrência selecionadas
+      // direto não mudam: sair do CD não significa que a pendência foi
+      // resolvida. A exceção é o registro que fica sem nenhuma NFD pendente.
       if (devolucaoIds.length) {
         await tx.notaDevolucao.updateMany({
           where: { id: { in: devolucaoIds } },
@@ -159,6 +161,10 @@ export async function POST(req: NextRequest) {
             dataRetirada: new Date(),
             responsavel: motoristaNome,
           },
+        });
+        // Registro com todas as NFDs fora do CD: a pendencia foi embora junto.
+        await resolverRegistrosDasNfds(tx, devolucaoIds, {
+          codigo: declaracao.codigo, transportadora, motorista: motoristaNome, placa, userId,
         });
       }
 
