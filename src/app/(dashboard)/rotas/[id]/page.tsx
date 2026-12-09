@@ -281,7 +281,7 @@ export default function RotaDetailPage() {
                 <div className="text-[10px] font-mono uppercase tracking-widest mb-4" style={{ color: "var(--text3)" }}>Indicadores da Rota</div>
                 <div className="grid grid-cols-4 gap-3">
                   {[
-                    { label: "Entregas", value: new Set((rota.entregas || []).map((e: any) => e.razaoSocial)).size, color: "#f97316", icon: "📦" },
+                    { label: "Entregas", value: new Set((rota.entregas || []).map((e: any) => e.razaoSocial)).size, color: "var(--accent)", icon: "📦" },
                     { label: "NFs", value: nfsTotal, color: "#3b82f6", icon: "📄" },
                     { label: "Peso", value: formatWeight(rota.pesoTotal), color: "#8b5cf6", icon: "⚖️" },
                     { label: "Receita", value: formatCurrency(totalFrete), color: "#10b981", icon: "💰" },
@@ -355,8 +355,8 @@ export default function RotaDetailPage() {
 
       {/* Quality Prompt Modal */}
       <Modal open={showQualityPrompt} onClose={() => setShowQualityPrompt(false)} title="Avaliação de Qualidade Operacional" size="lg">
-        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-          <ShieldCheck size={20} className="text-orange-500 flex-shrink-0" />
+        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+          <ShieldCheck size={20} className="text-blue-600 flex-shrink-0" />
           <p className="text-sm" style={{ color: "var(--text2)" }}>
             Rota concluída! Registre a avaliação de qualidade operacional antes de continuar.
           </p>
@@ -378,7 +378,7 @@ export default function RotaDetailPage() {
                   return (
                     <div key={e.id} onClick={() => toggleEntrega(e.id)}
                       className="flex items-center gap-4 p-4 cursor-pointer transition-all hover:opacity-90"
-                      style={{ borderBottom: "1px solid var(--border)", background: sel ? "rgba(249,115,22,.06)" : "transparent" }}>
+                      style={{ borderBottom: "1px solid var(--border)", background: sel ? "rgba(26,92,219,.06)" : "transparent" }}>
                        <div className="w-5 h-5 rounded-md border flex items-center justify-center"
                          style={{ background: sel ? "var(--accent)" : "transparent", borderColor: sel ? "var(--accent)" : "var(--border)" }}>
                           {sel && <CheckCircle2 size={12} className="text-white" />}

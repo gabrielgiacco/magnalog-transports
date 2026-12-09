@@ -336,7 +336,7 @@ export default function PlanejadorRotasPage() {
               >
                 <Package size={14} className="text-slate-500 shrink-0" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Fornecedores</span>
-                <span className="flex-1 min-w-0 truncate text-xs font-semibold text-orange-600 text-right">
+                <span className="flex-1 min-w-0 truncate text-xs font-semibold text-blue-700 text-right">
                   {selectedFornecedores.length === 0
                     ? "todos"
                     : selectedFornecedores.length === 1
@@ -355,10 +355,10 @@ export default function PlanejadorRotasPage() {
                         <button
                           key={nome}
                           onClick={() => toggleFornecedor(nome)}
-                          className="w-full min-h-[44px] flex items-center gap-3 px-3 text-left border-b border-slate-100 last:border-b-0 active:bg-orange-50"
+                          className="w-full min-h-[44px] flex items-center gap-3 px-3 text-left border-b border-slate-100 last:border-b-0 active:bg-blue-50"
                         >
                           <span className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-                            isActive ? "bg-orange-500 border-orange-500 text-white" : "border-slate-300 bg-white"
+                            isActive ? "bg-blue-600 border-blue-600 text-white" : "border-slate-300 bg-white"
                           }`}>
                             {isActive && <Check size={14} />}
                           </span>
@@ -397,13 +397,13 @@ export default function PlanejadorRotasPage() {
                     title={nome}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all duration-200 border ${
                       isActive
-                        ? "bg-orange-500 text-white border-orange-500 shadow-sm shadow-orange-500/25"
-                        : "bg-slate-50 text-slate-600 border-slate-200 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
+                        ? "bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/25"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
                     }`}
                   >
                     {displayName}
                     <span className={`text-[9px] font-mono px-1 py-0.5 rounded ${
-                      isActive ? "bg-orange-600/30 text-orange-100" : "bg-slate-200/80 text-slate-500"
+                      isActive ? "bg-blue-700/30 text-blue-100" : "bg-slate-200/80 text-slate-500"
                     }`}>{count}</span>
                     {isActive && <X size={10} className="ml-0.5" />}
                   </button>
@@ -478,9 +478,9 @@ export default function PlanejadorRotasPage() {
               </div>
               
               <div className="grid grid-cols-3 gap-3">
-                <div className="bg-orange-50 border border-orange-100 rounded-lg p-3 text-center">
-                  <div className="text-2xl font-black text-orange-600">{selectedIds.length}</div>
-                  <div className="text-[10px] font-mono text-orange-600/70 uppercase">Entregas</div>
+                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-center">
+                  <div className="text-2xl font-black text-blue-700">{selectedIds.length}</div>
+                  <div className="text-[10px] font-mono text-blue-700/70 uppercase">Entregas</div>
                 </div>
                 <div className="bg-slate-50 border border-slate-100 rounded-lg p-3 text-center">
                   <div className="text-xl font-black text-slate-700">{formatWeight(totalPeso)}</div>
@@ -568,7 +568,7 @@ export default function PlanejadorRotasPage() {
                   placeholder="NF ou Razão Social..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none border border-slate-200 focus:border-orange-500 transition-colors"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg text-xs outline-none border border-slate-200 focus:border-blue-600 transition-colors"
                   style={{ background: "var(--surface2)" }}
                 />
               </div>
@@ -580,7 +580,7 @@ export default function PlanejadorRotasPage() {
                   </div>
                 ) : (
                   filteredDisponiveis.map(e => (
-                    <div key={e.id} className="bg-white p-2.5 rounded border border-slate-200 shadow-sm flex items-center justify-between gap-2 group hover:border-orange-200 transition-colors">
+                    <div key={e.id} className="bg-white p-2.5 rounded border border-slate-200 shadow-sm flex items-center justify-between gap-2 group hover:border-blue-200 transition-colors">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
                           <div className="text-xs font-bold text-slate-800 truncate">{e.razaoSocial}</div>
@@ -596,7 +596,7 @@ export default function PlanejadorRotasPage() {
                         <button onClick={() => focusOnMap(e)} className="p-1.5 rounded hover:bg-slate-100 text-slate-400" title="Ver no mapa">
                           <Navigation2 size={14} />
                         </button>
-                        <button onClick={() => toggleEntrega(e.id)} className="p-1.5 rounded bg-orange-100 text-orange-600 hover:bg-orange-200" title="Adicionar à rota">
+                        <button onClick={() => toggleEntrega(e.id)} className="p-1.5 rounded bg-blue-100 text-blue-700 hover:bg-blue-200" title="Adicionar à rota">
                           <Plus size={14} />
                         </button>
                       </div>
@@ -609,25 +609,25 @@ export default function PlanejadorRotasPage() {
             {/* Lista de Selecionados */}
             <div className="flex flex-col min-h-0 h-[200px]">
               <div className="text-[10px] font-bold uppercase tracking-wider mb-2 text-slate-500">Selecionadas ({selectedIds.length})</div>
-              <div className="flex-1 overflow-y-auto bg-orange-50/30 border border-orange-100 rounded-lg p-2 space-y-1">
+              <div className="flex-1 overflow-y-auto bg-blue-50/30 border border-blue-100 rounded-lg p-2 space-y-1">
                 {selectedEntregas.length === 0 ? (
                   <div className="h-full flex items-center justify-center text-xs text-slate-400 italic text-center p-4">
                     Nenhuma selecionada.
                   </div>
                 ) : (
                   selectedEntregas.map((e, i) => (
-                    <div key={e.id} className="bg-white p-2.5 rounded border border-orange-200 shadow-sm flex items-center justify-between gap-2 group">
+                    <div key={e.id} className="bg-white p-2.5 rounded border border-blue-200 shadow-sm flex items-center justify-between gap-2 group">
                       <div className="flex flex-col -my-1">
-                        <button onClick={() => mover(i, -1)} disabled={i === 0} className="text-slate-300 hover:text-orange-500 disabled:opacity-20 p-0.5" title="Subir">
+                        <button onClick={() => mover(i, -1)} disabled={i === 0} className="text-slate-300 hover:text-blue-600 disabled:opacity-20 p-0.5" title="Subir">
                           <ChevronUp size={12} />
                         </button>
-                        <button onClick={() => mover(i, 1)} disabled={i === selectedEntregas.length - 1} className="text-slate-300 hover:text-orange-500 disabled:opacity-20 p-0.5" title="Descer">
+                        <button onClick={() => mover(i, 1)} disabled={i === selectedEntregas.length - 1} className="text-slate-300 hover:text-blue-600 disabled:opacity-20 p-0.5" title="Descer">
                           <ChevronDown size={12} />
                         </button>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-bold text-slate-800 truncate">
-                          <span className="font-mono text-orange-500 mr-1">#{i + 1}</span>{e.razaoSocial}
+                          <span className="font-mono text-blue-600 mr-1">#{i + 1}</span>{e.razaoSocial}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500 truncate">{e.cidade} - {e.notas?.map((n:any)=>n.numero).join(", ") || e.codigo}</div>
                       </div>
@@ -664,7 +664,7 @@ export default function PlanejadorRotasPage() {
               </Select>
 
               <Button 
-                className="w-full h-12 text-sm font-bold shadow-lg shadow-orange-500/20" 
+                className="w-full h-12 text-sm font-bold shadow-lg shadow-blue-600/20" 
                 disabled={selectedIds.length === 0} 
                 loading={saving}
                 onClick={handleCreateRoute}

@@ -61,7 +61,7 @@ export function FotoPerfil() {
       onClick={() => !enviando && inputRef.current?.click()}
       title="Trocar foto do perfil"
       className="group relative flex items-center justify-center w-9 h-9 min-w-[36px] rounded-full font-head text-[13px] font-black text-white"
-      style={{ background: "linear-gradient(140deg,#f97316,#c2410c)", boxShadow: "0 0 16px rgba(249,115,22,.35)" }}
+      style={{ background: "linear-gradient(140deg,#1a5cdb,#0b3a99)", boxShadow: "0 0 16px rgba(26,92,219,.35)" }}
     >
       {mostraFoto ? (
         <img src={image!} alt="" onError={() => setSrcComErro(image)} className="w-full h-full rounded-full object-cover" />

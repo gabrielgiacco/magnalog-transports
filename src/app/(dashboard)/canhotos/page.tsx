@@ -271,7 +271,7 @@ export default function CanhotosPage() {
                     const sel = selecionados.has(c.id);
                     return (
                       <Tr key={c.id} onClick={() => toggle(c.id)}
-                        style={{ background: sel ? "rgba(249,115,22,.06)" : undefined, cursor: "pointer" }}>
+                        style={{ background: sel ? "rgba(26,92,219,.06)" : undefined, cursor: "pointer" }}>
                         <Td onClick={(e) => { e.stopPropagation(); toggle(c.id); }}>
                           {sel ? <CheckSquare size={14} style={{ color: "var(--accent)" }} /> : <Square size={14} />}
                         </Td>

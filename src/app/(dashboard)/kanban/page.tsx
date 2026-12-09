@@ -410,8 +410,8 @@ export default function KanbanPage() {
 
       {/* Quality Prompt Modal */}
       <Modal open={!!qualityEntregaId} onClose={() => setQualityEntregaId(null)} title="Avaliação de Qualidade Operacional" size="lg">
-        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-          <ShieldCheck size={20} className="text-orange-500 flex-shrink-0" />
+        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+          <ShieldCheck size={20} className="text-blue-600 flex-shrink-0" />
           <p className="text-sm" style={{ color: "var(--text2)" }}>
             Finalizado! Registre a avaliação de qualidade operacional antes de continuar.
           </p>
@@ -475,8 +475,8 @@ function ColDropZone({ col, entregas, colKey, children }: {
   return (
     <div className="flex flex-col rounded-xl transition-all w-[240px] min-w-[240px] sm:w-[260px] sm:min-w-[260px]"
       style={{
-        background: isOver ? "rgba(249,115,22,.03)" : "var(--surface)",
-        border: `1px solid ${isOver ? "rgba(249,115,22,.3)" : "var(--border)"}`,
+        background: isOver ? "rgba(26,92,219,.03)" : "var(--surface)",
+        border: `1px solid ${isOver ? "rgba(26,92,219,.3)" : "var(--border)"}`,
       }}>
       {/* Header */}
       <div className="px-4 py-3 flex items-center justify-between flex-shrink-0"

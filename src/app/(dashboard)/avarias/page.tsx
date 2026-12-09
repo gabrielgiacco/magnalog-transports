@@ -798,7 +798,7 @@ export default function AvariasPage() {
             { key: "declaracao-saida", label: "Declaração Saída", icon: LogOut },
           ] as const).map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${tab === t.key ? "bg-orange-500/10 text-orange-500 shadow-sm" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}>
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${tab === t.key ? "bg-blue-600/10 text-blue-600 shadow-sm" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}>
               <t.icon size={14} /> {t.label}
             </button>
           ))}
@@ -1010,7 +1010,7 @@ export default function AvariasPage() {
               {allDevolucoes.some(d => d.status === "PENDENTE") && (
                 <button onClick={toggleAllDevs} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:bg-[var(--surface2)]" style={{ color: "var(--text2)" }}>
                   {allDevolucoes.filter(d => d.status === "PENDENTE").every(d => selectedDevIds.includes(d.id))
-                    ? <CheckSquare size={14} className="text-orange-500" />
+                    ? <CheckSquare size={14} className="text-blue-600" />
                     : <Square size={14} className="text-slate-400" />
                   }
                   Selecionar Todas
@@ -1062,7 +1062,7 @@ export default function AvariasPage() {
                               setSelectedDevIds(prev => Array.from(new Set([...prev, ...pendenteIds])));
                             }
                           }}>
-                            {allGroupSelected ? <CheckSquare size={18} className="text-orange-500" /> : <Square size={18} className="text-slate-400" />}
+                            {allGroupSelected ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} className="text-slate-400" />}
                           </button>
                         )}
 
@@ -1184,7 +1184,7 @@ export default function AvariasPage() {
                               <div className="flex-shrink-0">
                                 {d.status === "PENDENTE" ? (
                                   <button onClick={ev => { ev.stopPropagation(); toggleDevId(d.id); }}>
-                                    {selectedDevIds.includes(d.id) ? <CheckSquare size={16} className="text-orange-500" /> : <Square size={16} className="text-slate-400" />}
+                                    {selectedDevIds.includes(d.id) ? <CheckSquare size={16} className="text-blue-600" /> : <Square size={16} className="text-slate-400" />}
                                   </button>
                                 ) : <div className="w-4" />}
                               </div>
@@ -1442,7 +1442,7 @@ export default function AvariasPage() {
             <Card className="p-4">
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div className="flex items-start gap-3">
-                  <ClipboardCheck size={20} className="text-orange-500 flex-shrink-0 mt-0.5" />
+                  <ClipboardCheck size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
                   <div>
                     <div className="text-sm font-semibold">Declaração de Recebimento</div>
                     <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>
@@ -1515,8 +1515,8 @@ export default function AvariasPage() {
       {/* BULK SAÍDA MODAL */}
       <Modal open={showBulkSaida} onClose={() => setShowBulkSaida(false)} title={`Dar Saída — ${selectedDevIds.length} NF(s)`} size="md">
         <div className="space-y-4">
-          <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-            <LogOut size={18} className="text-orange-500 flex-shrink-0" />
+          <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+            <LogOut size={18} className="text-blue-600 flex-shrink-0" />
             <p className="text-sm" style={{ color: "var(--text2)" }}>
               Registre os dados de quem retirou a mercadoria. Todas as NFs selecionadas serão atualizadas.
             </p>
@@ -1563,7 +1563,7 @@ export default function AvariasPage() {
             Selecione os arquivos XML das notas fiscais de devolução. Cada NF será registrada automaticamente como uma devolução para controle interno.
           </p>
           <div
-            className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors hover:border-orange-500/50"
+            className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors hover:border-blue-600/50"
             style={{ borderColor: "var(--border)", background: "var(--surface2)" }}
             onClick={() => document.getElementById("nfd-file-input")?.click()}
           >
@@ -1649,7 +1649,7 @@ export default function AvariasPage() {
                 <div className="flex flex-wrap gap-2">
                   {selectedEntrega.notas.map((nf: any) => (
                     <button key={nf.id} onClick={() => selectNF(nf)}
-                      className={`px-3 py-2 rounded-lg text-xs font-medium transition-all border ${selectedNF?.id === nf.id ? "border-orange-500/50 bg-orange-500/10 text-orange-500" : "border-[var(--border)] text-[var(--text2)] hover:bg-[var(--surface2)]"}`}>
+                      className={`px-3 py-2 rounded-lg text-xs font-medium transition-all border ${selectedNF?.id === nf.id ? "border-blue-600/50 bg-blue-600/10 text-blue-600" : "border-[var(--border)] text-[var(--text2)] hover:bg-[var(--surface2)]"}`}>
                       NF {nf.numero}
                     </button>
                   ))}
@@ -1699,11 +1699,11 @@ export default function AvariasPage() {
                     {nfProdutos.map((p, idx) => {
                       const sel = produtosSelecionados.find(s => s._idx === idx);
                       return (
-                        <tr key={idx} className={`cursor-pointer transition-colors ${sel ? "bg-orange-50" : "hover:bg-slate-50/50"}`}
+                        <tr key={idx} className={`cursor-pointer transition-colors ${sel ? "bg-blue-50" : "hover:bg-slate-50/50"}`}
                           style={{ borderTop: idx > 0 ? "1px solid var(--border)" : "none" }}
                           onClick={() => toggleProduto(idx)}>
                           <td className="px-2 py-2">
-                            <input type="checkbox" checked={!!sel} readOnly className="accent-orange-500 w-4 h-4 pointer-events-none" />
+                            <input type="checkbox" checked={!!sel} readOnly className="accent-blue-600 w-4 h-4 pointer-events-none" />
                           </td>
                           <td className="px-2 py-2">
                             <div className="font-medium">{p.descricao}</div>
@@ -1887,7 +1887,7 @@ export default function AvariasPage() {
                 <div className="mt-3 space-y-1">
                   {declXmlNfs.map((nf) => (
                     <div key={nf.id} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs"
-                      style={{ background: "rgba(249,115,22,.06)", border: "1px solid rgba(249,115,22,.25)" }}>
+                      style={{ background: "rgba(26,92,219,.06)", border: "1px solid rgba(26,92,219,.25)" }}>
                       <FileText size={13} style={{ color: "var(--accent)" }} />
                       <div className="flex-1">
                         <div className="font-mono font-bold">NF {nf.numero}</div>
@@ -1996,7 +1996,7 @@ export default function AvariasPage() {
                                 <td className="px-2 py-1.5">
                                   <input type="checkbox" checked={false}
                                     onChange={() => toggleDeclLinha(nf.id, nf.numero, idx, p)}
-                                    className="accent-orange-500 w-4 h-4" />
+                                    className="accent-blue-600 w-4 h-4" />
                                 </td>
                                 <td className="px-2 py-1.5">
                                   <div className="font-medium">{p.descricao}</div>
@@ -2015,13 +2015,13 @@ export default function AvariasPage() {
                             return (
                               <Fragment key={linha.key}>
                               <tr
-                                className="bg-orange-500/10 transition-colors"
+                                className="bg-blue-600/10 transition-colors"
                                 style={{ borderTop: "1px solid var(--border)" }}>
                                 <td className="px-2 py-1.5">
                                   {isFirst ? (
                                     <input type="checkbox" checked={true}
                                       onChange={() => toggleDeclLinha(nf.id, nf.numero, idx, p)}
-                                      className="accent-orange-500 w-4 h-4" title="Desmarcar produto (remove todas as divergências)" />
+                                      className="accent-blue-600 w-4 h-4" title="Desmarcar produto (remove todas as divergências)" />
                                   ) : (
                                     <button onClick={() => removeDeclLinhaSub(linha.key)}
                                       title="Remover esta linha de divergência"
@@ -2080,7 +2080,7 @@ export default function AvariasPage() {
                                 </td>
                               </tr>
                               {linha.tipoDivergencia === "INVERSAO" && (
-                                <tr className="bg-orange-500/10">
+                                <tr className="bg-blue-600/10">
                                   <td></td>
                                   <td colSpan={4} className="px-2 pb-2">
                                     <InversaoCampos
@@ -2138,7 +2138,7 @@ export default function AvariasPage() {
                     const ativo = declDados.motoristaNome === (c.motoristaChegada || "") && declDados.placa === (c.placaChegada || "");
                     return (
                       <button key={c.numeros.join(",")} type="button" onClick={() => aplicarCaminhaoDecl(c)}
-                        className={`px-2.5 py-1.5 rounded-lg text-left border transition-colors ${ativo ? "border-orange-500/60 bg-orange-500/10 text-orange-500" : "border-[var(--border)] bg-[var(--surface2)] hover:border-orange-500/40"}`}>
+                        className={`px-2.5 py-1.5 rounded-lg text-left border transition-colors ${ativo ? "border-blue-600/60 bg-blue-600/10 text-blue-600" : "border-[var(--border)] bg-[var(--surface2)] hover:border-blue-600/40"}`}>
                         <div className="font-semibold">{c.motoristaChegada || c.transportadoraChegada || "Sem motorista"}{c.placaChegada ? ` · ${c.placaChegada}` : ""}</div>
                         <div className="font-mono text-[10px]" style={{ color: "var(--text3)" }}>NF {c.numeros.join(", ")}</div>
                       </button>

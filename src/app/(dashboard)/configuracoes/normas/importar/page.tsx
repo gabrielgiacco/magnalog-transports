@@ -141,7 +141,7 @@ function Assistente() {
       <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-5">
         <div className="flex flex-wrap gap-2 text-xs">
           {PASSOS.map((p, i) => (
-            <span key={p} className={`px-3 py-1 rounded-full border ${i === passo ? "border-orange-400 text-orange-300" : i < passo ? "border-emerald-600 text-emerald-400" : ""}`}
+            <span key={p} className={`px-3 py-1 rounded-full border ${i === passo ? "border-blue-400 text-blue-300" : i < passo ? "border-emerald-600 text-emerald-400" : ""}`}
               style={i > passo ? { borderColor: "var(--border)", color: "var(--text3)" } : undefined}>{i + 1}. {p}</span>
           ))}
         </div>
@@ -166,7 +166,7 @@ function Assistente() {
               </div>
             )}
             {entregaId && (
-              <div className="text-xs text-orange-300">Carga {cargaNome || ""}: a revisão abre mostrando só os itens dela, mas a planilha é casada com todos os produtos do fornecedor.</div>
+              <div className="text-xs text-blue-300">Carga {cargaNome || ""}: a revisão abre mostrando só os itens dela, mas a planilha é casada com todos os produtos do fornecedor.</div>
             )}
             <div className="flex justify-end">
               <Button disabled={fornecedor.length !== 14 || cliente.length !== 14} onClick={() => setPasso(1)}>Próximo <ArrowRight size={15} /></Button>

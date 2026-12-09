@@ -121,7 +121,7 @@ export function Sidebar() {
                     `}
                     style={
                       active
-                        ? { background: "rgba(249,115,22,.12)", color: "var(--accent)", border: "1px solid rgba(249,115,22,.32)" }
+                        ? { background: "rgba(26,92,219,.12)", color: "var(--accent)", border: "1px solid rgba(26,92,219,.32)" }
                         : { color: "var(--sidebar-muted)", border: "1px solid transparent" }
                     }
                   >

@@ -424,12 +424,12 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-4">
           <Card className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: "rgba(249,115,22,.1)", border: "1px solid rgba(249,115,22,.25)" }}>
-              <HandCoins size={16} style={{ color: "#f97316" }} />
+              style={{ background: "rgba(26,92,219,.1)", border: "1px solid rgba(26,92,219,.25)" }}>
+              <HandCoins size={16} style={{ color: "var(--accent)" }} />
             </div>
             <div className="min-w-0">
               <div className="text-[9px] sm:text-[10px] font-mono uppercase truncate" style={{ color: "var(--text3)" }}>Combinado</div>
-              <div className="font-head text-xs sm:text-sm font-black truncate" style={{ color: "#f97316" }}>{formatCurrency(filteredTotais.valorMotorista ?? 0)}</div>
+              <div className="font-head text-xs sm:text-sm font-black truncate" style={{ color: "var(--accent)" }}>{formatCurrency(filteredTotais.valorMotorista ?? 0)}</div>
             </div>
           </Card>
           <Card className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4">
@@ -674,7 +674,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
                     if (d) setFilterDataFrete(new Date(d).toISOString().slice(0, 10));
                   }} className="text-[10px] text-gray-400 dark:text-neutral-500 font-mono truncate cursor-pointer hover:underline">Para: {e.cidade} - {formatDate(e.dataEntrega || e.dataAgendada) || "-"}</div>
                   <div className="grid grid-cols-2 gap-1.5 mt-2 text-[11px]">
-                    <div onClick={() => setFilterFreteCombinado(e.valorMotorista)} className="cursor-pointer hover:underline"><span className="text-gray-400 dark:text-neutral-500">Combinado: </span><span className="font-mono font-bold text-orange-500">{formatCurrency(e.valorMotorista)}</span></div>
+                    <div onClick={() => setFilterFreteCombinado(e.valorMotorista)} className="cursor-pointer hover:underline"><span className="text-gray-400 dark:text-neutral-500">Combinado: </span><span className="font-mono font-bold text-blue-600">{formatCurrency(e.valorMotorista)}</span></div>
                     <div onClick={() => setFilterValesSaida(e.valorSaida)} className="cursor-pointer hover:underline"><span className="text-gray-400 dark:text-neutral-500">Vales: </span><span className="font-mono text-gray-600">{formatCurrency(e.valorSaida)}</span></div>
                     <div onClick={() => setFilterAdiantamento(e.adiantamentoMotorista)} className="cursor-pointer hover:underline"><span className="text-gray-400 dark:text-neutral-500">Adiant.: </span><span className="font-mono text-blue-500 font-bold">{formatCurrency(e.adiantamentoMotorista)}</span></div>
                     <div onClick={() => setFilterDesconto(e.descontosMotorista)} className="cursor-pointer hover:underline"><span className="text-gray-400 dark:text-neutral-500">Desc.: </span><span className="font-mono text-red-500 font-bold">{formatCurrency(e.descontosMotorista)}</span></div>
@@ -1235,7 +1235,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
                       <StatusBadge status={e.statusCanhoto || "PENDENTE"} />
                     </Td>
                     <Td onClick={() => setFilterFreteCombinado(e.valorMotorista)} className="cursor-pointer hover:bg-rose-50/50 dark:hover:bg-rose-950/40 transition-colors text-right">
-                      <span className={`font-mono text-sm font-bold hover:underline ${e.isDiariaExtra ? "text-gray-300" : "text-orange-500"}`}>{formatCurrency(e.valorMotorista)}</span>
+                      <span className={`font-mono text-sm font-bold hover:underline ${e.isDiariaExtra ? "text-gray-300" : "text-blue-600"}`}>{formatCurrency(e.valorMotorista)}</span>
                     </Td>
                     <Td onClick={() => setFilterValesSaida(e.valorSaida)} className="cursor-pointer hover:bg-rose-50/50 dark:hover:bg-rose-950/40 transition-colors text-right">
                       <span className="font-mono text-xs text-gray-500 dark:text-neutral-400 hover:underline">{formatCurrency(e.valorSaida)}</span>

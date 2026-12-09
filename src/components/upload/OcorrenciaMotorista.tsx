@@ -80,8 +80,8 @@ export function OcorrenciaMotorista({ token, onRegistrada }: { token: string; on
           return (
             <button key={chave} type="button" onClick={() => setMotivo(chave)} disabled={enviando}
               style={{
-                textAlign: "left", background: sel ? "rgba(249,115,22,.15)" : "#1a1a1a", color: "#fff",
-                padding: "12px 14px", borderRadius: 10, border: `2px solid ${sel ? "#f97316" : "#333"}`,
+                textAlign: "left", background: sel ? "rgba(26,92,219,.15)" : "#1a1a1a", color: "#fff",
+                padding: "12px 14px", borderRadius: 10, border: `2px solid ${sel ? "#1a5cdb" : "#333"}`,
                 fontSize: 14, fontWeight: sel ? 700 : 500, cursor: "pointer",
               }}>
               {rotulo}
@@ -111,7 +111,7 @@ export function OcorrenciaMotorista({ token, onRegistrada }: { token: string; on
         </button>
         <button type="button" onClick={enviar} disabled={bloqueado}
           style={{
-            background: "#f97316", color: "#fff", padding: "14px", borderRadius: 12, border: "none", fontSize: 15, fontWeight: 700,
+            background: "#1a5cdb", color: "#fff", padding: "14px", borderRadius: 12, border: "none", fontSize: 15, fontWeight: 700,
             cursor: "pointer", opacity: bloqueado ? 0.5 : 1,
           }}>
           {enviando ? "Registrando…" : "Registrar"}

@@ -123,7 +123,7 @@ export function WhatsAppAtendimentoSection({
                 checked={config.atendimentoAtivo}
                 disabled={salvando || !config.ativo}
                 onChange={(e) => onSalvar({ atendimentoAtivo: e.target.checked })}
-                className="mt-0.5 accent-orange-500 w-4 h-4"
+                className="mt-0.5 accent-blue-600 w-4 h-4"
               />
               <div>
                 <div className="text-sm font-medium">Responder automaticamente</div>

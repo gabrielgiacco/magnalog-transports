@@ -166,7 +166,7 @@ export function NfseTab() {
           <div className="text-sm font-bold font-head">Importar Notas de Serviço (NFS-e)</div>
         </div>
         <div
-          className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors hover:border-orange-500/50"
+          className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors hover:border-blue-600/50"
           style={{ borderColor: "var(--border)", background: "var(--surface2)" }}
           onClick={() => document.getElementById("nfse-file-input")?.click()}
         >
@@ -237,7 +237,7 @@ export function NfseTab() {
           </div>
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input type="checkbox" checked={semVinculo} onChange={(e) => { setSemVinculo(e.target.checked); setPage(1); }}
-              className="accent-orange-500" />
+              className="accent-blue-600" />
             <span style={{ color: "var(--text2)" }}>Só sem vínculo</span>
           </label>
           <Button variant="ghost" size="sm" onClick={fetchList}><RefreshCw size={14} /> Atualizar</Button>
@@ -358,7 +358,7 @@ export function NfseTab() {
                   onClick={() => handleLinkEntrega(e.id)}
                   disabled={linkSaving}
                   className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors border"
-                  style={{ borderColor: "var(--border)", background: linkModal.nfse?.entregaId === e.id ? "rgba(249,115,22,.08)" : "transparent" }}
+                  style={{ borderColor: "var(--border)", background: linkModal.nfse?.entregaId === e.id ? "rgba(26,92,219,.08)" : "transparent" }}
                 >
                   <div className="text-sm font-bold">{e.razaoSocial}</div>
                   <div className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>

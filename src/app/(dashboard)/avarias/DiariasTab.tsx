@@ -129,7 +129,7 @@ export function DiariasTab({ isAdmin }: { isAdmin: boolean }) {
           </select>
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input type="checkbox" checked={soSemValor} onChange={(e) => { setSoSemValor(e.target.checked); setPage(1); }}
-              className="accent-orange-500" />
+              className="accent-blue-600" />
             <span style={{ color: "var(--text2)" }}>Só sem valor</span>
           </label>
           <Button variant="ghost" size="sm" onClick={fetchList}><RefreshCw size={14} /> Atualizar</Button>

@@ -213,7 +213,7 @@ export function AnexosCard({
           className="rounded-xl mb-4 cursor-pointer transition-all py-6 flex flex-col items-center justify-center gap-1 text-center"
           style={{
             border: `2px dashed ${dragging ? "var(--accent)" : "var(--border2)"}`,
-            background: dragging ? "rgba(249,115,22,.05)" : "var(--surface2)",
+            background: dragging ? "rgba(26,92,219,.05)" : "var(--surface2)",
           }}
         >
           <Upload size={22} style={{ color: "var(--text3)" }} />
@@ -251,7 +251,7 @@ export function AnexosCard({
                 </button>
                 <div className="p-2">
                   <div className="flex items-center gap-1 mb-1 flex-wrap">
-                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded" style={{ background: "rgba(249,115,22,.15)", color: "var(--accent)" }}>
+                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded" style={{ background: "rgba(26,92,219,.15)", color: "var(--accent)" }}>
                       {TIPO_LABEL[a.tipo] || a.tipo}
                     </span>
                     {temToggle && (rastreioToggle ? a.visivelRastreio : a.visivelPortal) && (

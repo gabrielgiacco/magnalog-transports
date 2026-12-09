@@ -378,7 +378,7 @@ export default function ImportacaoPage() {
                   onDragLeave={() => setDragging(false)}
                   onDrop={handleDrop}
                   className="relative rounded-2xl transition-all cursor-pointer"
-                  style={{ border: `2px dashed ${dragging ? "var(--accent)" : "var(--border2)"}`, background: dragging ? "rgba(249,115,22,.05)" : "var(--surface)", minHeight: "200px" }}
+                  style={{ border: `2px dashed ${dragging ? "var(--accent)" : "var(--border2)"}`, background: dragging ? "rgba(26,92,219,.05)" : "var(--surface)", minHeight: "200px" }}
                   onClick={() => document.getElementById("xml-input")?.click()}>
                   <input id="xml-input" type="file" multiple accept=".xml,text/xml" className="hidden" onChange={(e) => addFiles(e.target.files)} />
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -561,7 +561,7 @@ export default function ImportacaoPage() {
                       style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }} />
                   </div>
                   <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: "var(--text2)" }}>
-                    <input type="checkbox" checked={semEntrega} onChange={e => { setSemEntrega(e.target.checked); setNotasPage(1); }} className="accent-orange-500 w-3.5 h-3.5" />
+                    <input type="checkbox" checked={semEntrega} onChange={e => { setSemEntrega(e.target.checked); setNotasPage(1); }} className="accent-blue-600 w-3.5 h-3.5" />
                     Somente sem entrega vinculada
                   </label>
                   <Button variant="ghost" size="sm" onClick={fetchNotas}><RefreshCw size={13} /> Atualizar</Button>
@@ -578,7 +578,7 @@ export default function ImportacaoPage() {
                           <Th>
                             <input
                               type="checkbox"
-                              className="accent-orange-500 w-3.5 h-3.5 cursor-pointer align-middle"
+                              className="accent-blue-600 w-3.5 h-3.5 cursor-pointer align-middle"
                               checked={allVisibleSelected}
                               onChange={(e) => toggleSelectAllNfs(e.target.checked)}
                               title="Selecionar todas visíveis"
@@ -594,7 +594,7 @@ export default function ImportacaoPage() {
                             <Td onClick={(ev: any) => ev.stopPropagation()}>
                               <input
                                 type="checkbox"
-                                className="accent-orange-500 w-3.5 h-3.5 cursor-pointer align-middle"
+                                className="accent-blue-600 w-3.5 h-3.5 cursor-pointer align-middle"
                                 checked={selectedNfIdSet.has(nf.id)}
                                 onChange={() => toggleNfSelection(nf)}
                               />
@@ -659,7 +659,7 @@ export default function ImportacaoPage() {
                     {selectedNfIds.length} NF{selectedNfIds.length !== 1 ? "s" : ""} selecionada{selectedNfIds.length !== 1 ? "s" : ""}
                     <span className="text-slate-400 font-normal"> • {destinatariosSelecionados} destinatário{destinatariosSelecionados !== 1 ? "s" : ""} distinto{destinatariosSelecionados !== 1 ? "s" : ""}</span>
                   </span>
-                  <Button size="sm" onClick={handleImprimirFichaConferencia} className="bg-orange-500 hover:bg-orange-600 text-white border-none rounded-full px-4">
+                  <Button size="sm" onClick={handleImprimirFichaConferencia} className="bg-blue-600 hover:bg-blue-700 text-white border-none rounded-full px-4">
                     <Printer size={13} className="mr-1.5" /> Imprimir Ficha de Conferência
                   </Button>
                   <button onClick={() => setSelectedNfs([])} className="w-6 h-6 flex items-center justify-center hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors" title="Limpar seleção">
@@ -676,7 +676,7 @@ export default function ImportacaoPage() {
               {!danfeData && (
                 <div className="max-w-2xl mx-auto space-y-5">
                   <div className="text-center py-4">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style={{ background: "rgba(249,115,22,.1)" }}>
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style={{ background: "rgba(26,92,219,.1)" }}>
                       <Search size={32} style={{ color: "var(--accent)" }} />
                     </div>
                     <h2 className="font-head text-xl font-bold tracking-tight mb-2">Visualizador de DANFE</h2>
@@ -725,7 +725,7 @@ export default function ImportacaoPage() {
                   {danfeMode === "xml" && (
                     <div onDragOver={(e) => { e.preventDefault(); setDanfeDragging(true); }} onDragLeave={() => setDanfeDragging(false)} onDrop={handleDanfeDrop}
                       className="relative rounded-2xl transition-all cursor-pointer"
-                      style={{ border: `2px dashed ${danfeDragging ? "var(--accent)" : "var(--border2)"}`, background: danfeDragging ? "rgba(249,115,22,.05)" : "var(--surface)", minHeight: "220px" }}
+                      style={{ border: `2px dashed ${danfeDragging ? "var(--accent)" : "var(--border2)"}`, background: danfeDragging ? "rgba(26,92,219,.05)" : "var(--surface)", minHeight: "220px" }}
                       onClick={() => document.getElementById("danfe-xml-input")?.click()}>
                       <input id="danfe-xml-input" type="file" accept=".xml,text/xml" className="hidden" onChange={handleDanfeFileSelect} />
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">

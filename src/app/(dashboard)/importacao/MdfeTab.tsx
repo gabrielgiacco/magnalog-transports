@@ -118,7 +118,7 @@ export function MdfeTab() {
     <div className="space-y-4">
       <Card className="p-4">
         <div className="flex items-start gap-3 mb-3">
-          <Truck size={20} className="text-orange-500 flex-shrink-0 mt-0.5" />
+          <Truck size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
           <div>
             <div className="text-sm font-semibold">MDF-e — Manifesto de Documentos Fiscais</div>
             <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>
@@ -136,10 +136,10 @@ export function MdfeTab() {
           className="rounded-xl cursor-pointer transition-all py-6 flex flex-col items-center justify-center gap-1 text-center"
           style={{
             border: `2px dashed ${dragging ? "var(--accent)" : "var(--border2)"}`,
-            background: dragging ? "rgba(249,115,22,.05)" : "var(--surface2)",
+            background: dragging ? "rgba(26,92,219,.05)" : "var(--surface2)",
           }}
         >
-          {enviando ? <Loader2 size={22} className="animate-spin text-orange-500" /> : <Upload size={22} style={{ color: "var(--text3)" }} />}
+          {enviando ? <Loader2 size={22} className="animate-spin text-blue-600" /> : <Upload size={22} style={{ color: "var(--text3)" }} />}
           <p className="text-sm font-medium" style={{ color: "var(--text2)" }}>
             {enviando ? "Processando..." : "Arraste XMLs de MDF-e aqui ou clique para selecionar"}
           </p>
@@ -176,7 +176,7 @@ export function MdfeTab() {
         </div>
         {([["", "Todos"], ["AUTORIZADO", "Em aberto"], ["ENCERRADO", "Encerrados"]] as const).map(([v, label]) => (
           <button key={v} onClick={() => setFiltro(v as any)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${filtro === v ? "bg-orange-500/10 text-orange-500" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}
+            className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${filtro === v ? "bg-blue-600/10 text-blue-600" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}
             style={{ border: "1px solid var(--border)" }}>
             {label}
             {v === "AUTORIZADO" && emAberto.length > 0 && ` (${emAberto.length})`}

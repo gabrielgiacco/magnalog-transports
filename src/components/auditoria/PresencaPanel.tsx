@@ -152,7 +152,7 @@ function AbaBtn({ ativa, onClick, children }: { ativa: boolean; onClick: () => v
       className="px-3 py-1 rounded-lg text-xs font-semibold transition-colors"
       style={
         ativa
-          ? { background: "rgba(249,115,22,.12)", color: "var(--accent)", border: "1px solid rgba(249,115,22,.32)" }
+          ? { background: "rgba(26,92,219,.12)", color: "var(--accent)", border: "1px solid rgba(26,92,219,.32)" }
           : { color: "var(--text2)", border: "1px solid transparent" }
       }
     >
@@ -168,7 +168,7 @@ function Avatar({ nome, image }: { nome: string | null; image?: string | null })
   return (
     <div
       className="w-8 h-8 min-w-[32px] rounded-full flex items-center justify-center font-head text-[12px] font-black text-white"
-      style={{ background: "linear-gradient(140deg,#f97316,#c2410c)" }}
+      style={{ background: "linear-gradient(140deg,#1a5cdb,#0b3a99)" }}
     >
       {nome?.[0]?.toUpperCase() || "?"}
     </div>

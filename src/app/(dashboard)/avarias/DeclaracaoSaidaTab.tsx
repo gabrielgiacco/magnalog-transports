@@ -120,7 +120,7 @@ export function DeclaracaoSaidaTab() {
       <Card className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="flex items-start gap-3">
-            <LogOut size={20} className="text-orange-500 flex-shrink-0 mt-0.5" />
+            <LogOut size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <div className="text-sm font-semibold">Declaração de Saída</div>
               <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>
@@ -257,10 +257,10 @@ export function DeclaracaoSaidaTab() {
                                 className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors"
                                 style={{
                                   borderTop: idx > 0 ? "1px solid var(--border)" : "none",
-                                  background: marcado ? "rgba(249,115,22,.08)" : "transparent",
+                                  background: marcado ? "rgba(26,92,219,.08)" : "transparent",
                                 }}
                               >
-                                <input type="checkbox" readOnly checked={marcado} className="accent-orange-500" />
+                                <input type="checkbox" readOnly checked={marcado} className="accent-blue-600" />
                                 <span className="font-mono text-xs font-bold" style={{ color: "var(--accent)" }}>{i.referencia}</span>
                                 <span className="text-xs flex-1 truncate" style={{ color: "var(--text)" }}>{i.descricao}</span>
                                 {i.detalhe && <span className="text-[10px]" style={{ color: "var(--text3)" }}>{i.detalhe}</span>}
@@ -290,8 +290,8 @@ export function DeclaracaoSaidaTab() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-              <LogOut size={18} className="text-orange-500 flex-shrink-0" />
+            <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+              <LogOut size={18} className="text-blue-600 flex-shrink-0" />
               <p className="text-sm" style={{ color: "var(--text2)" }}>
                 {selecionados.length} item(ns) · {formatCurrency(totalSelecionado)}. As notas de devolução
                 serão marcadas como retiradas ao emitir.

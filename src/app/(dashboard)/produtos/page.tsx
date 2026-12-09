@@ -35,7 +35,7 @@ function highlight(texto: string, tokens: string[]) {
   const parts = out.split(rx);
   return parts.map((p, i) =>
     rx.test(p) ? (
-      <mark key={i} style={{ background: "rgba(249,115,22,.3)", color: "inherit", padding: "0 2px", borderRadius: 2 }}>
+      <mark key={i} style={{ background: "rgba(26,92,219,.3)", color: "inherit", padding: "0 2px", borderRadius: 2 }}>
         {p}
       </mark>
     ) : (
@@ -190,7 +190,7 @@ export default function ProdutosPage() {
               <button
                 key={t.key}
                 onClick={() => setAba(t.key)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${aba === t.key ? "bg-orange-500/10 text-orange-500 shadow-sm" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${aba === t.key ? "bg-blue-600/10 text-blue-600 shadow-sm" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}
               >
                 <t.icon size={14} /> {t.label}
                 {t.key === "catalogo" && carrinho.length > 0 && (
@@ -227,7 +227,7 @@ export default function ProdutosPage() {
                   </div>
                 </Card>
 
-                {loading && <div className="text-center py-8"><Loader2 size={20} className="animate-spin inline-block text-orange-500" /></div>}
+                {loading && <div className="text-center py-8"><Loader2 size={20} className="animate-spin inline-block text-blue-600" /></div>}
 
                 {!loading && debounced && resultados.length === 0 && (
                   <Empty icon="📦" text="Nenhum produto encontrado. Se ainda não indexou, clique em 'Reprocessar Histórico' no topo." />
@@ -254,13 +254,13 @@ export default function ProdutosPage() {
                                 type="checkbox"
                                 checked={noCarrinho(r.id)}
                                 onChange={() => alternar(r)}
-                                className="accent-orange-500 cursor-pointer"
+                                className="accent-blue-600 cursor-pointer"
                                 title="Adicionar ao orçamento"
                               />
                             </Td>
                             <Td>
                               <button
-                                className="text-xs font-mono font-bold hover:text-orange-500 transition-colors inline-flex items-center gap-1"
+                                className="text-xs font-mono font-bold hover:text-blue-600 transition-colors inline-flex items-center gap-1"
                                 onClick={() => { navigator.clipboard.writeText(r.codigo); toast.success("Código copiado"); }}
                                 title="Clique para copiar"
                               >
@@ -293,7 +293,7 @@ export default function ProdutosPage() {
                               )}
                             </Td>
                             <Td className="text-right">
-                              <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: "rgba(249,115,22,.15)", color: "var(--accent)" }}>
+                              <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: "rgba(26,92,219,.15)", color: "var(--accent)" }}>
                                 {r.contagemUso}×
                               </span>
                             </Td>
@@ -393,7 +393,7 @@ export default function ProdutosPage() {
           ) : (
             <Card className="p-0 overflow-hidden">
               {loadingOrc ? (
-                <div className="text-center py-8"><Loader2 size={20} className="animate-spin inline-block text-orange-500" /></div>
+                <div className="text-center py-8"><Loader2 size={20} className="animate-spin inline-block text-blue-600" /></div>
               ) : orcamentos.length === 0 ? (
                 <Empty icon="📄" text="Nenhum orçamento ainda. Monte um na aba Catálogo." />
               ) : (

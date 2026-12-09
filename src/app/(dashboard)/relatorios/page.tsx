@@ -23,7 +23,7 @@ const STATUS_LABELS: Record<string,string> = {
 
 const TOOLTIP_STYLE = {
   contentStyle: { background:"#162030", border:"1px solid #273d58", borderRadius:8, color:"#f1f5f9", fontSize:12 },
-  cursor: { fill:"rgba(249,115,22,0.05)" },
+  cursor: { fill:"rgba(26,92,219,0.05)" },
 };
 
 export default function RelatoriosPage() {
@@ -215,7 +215,7 @@ export default function RelatoriosPage() {
                 {/* KPIs */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">
                   {[
-                    { label:"Entregas", value: data.entregas, icon:"📦", color:"#f97316", desc: "Total de entregas registradas no período" },
+                    { label:"Entregas", value: data.entregas, icon:"📦", color:"var(--accent)", desc: "Total de entregas registradas no período" },
                     { label:"Notas Fiscais", value: data.notas, icon:"📄", color:"#3b82f6", desc: "Total de notas fiscais emitidas no período" },
                     { label:"Receita Frete", value: formatCurrency(data.financeiro?._sum?.valorFrete??0), icon:"💰", color:"#10b981", desc: "Soma total dos valores de frete cobrados" },
                     { label:"Custo Motorista", value: formatCurrency(data.financeiro?._sum?.custoMotorista??0), icon:"🚛", color:"#ef4444", desc: "Soma total dos custos pagos aos motoristas" },
@@ -282,7 +282,7 @@ export default function RelatoriosPage() {
                     {[
                       { l:"Peso Total", v: formatWeight(data.financeiro?.pesoTotal??0), c:"#3b82f6" },
                       { l:"Volumes", v: String(data.financeiro?.volumeTotal??0), c:"#8b5cf6" },
-                      { l:"Ticket Médio", v: formatCurrency(data.financeiro?._avg?.valorFrete??0), c:"#f97316", sub:"Receita média por entrega" },
+                      { l:"Ticket Médio", v: formatCurrency(data.financeiro?._avg?.valorFrete??0), c:"var(--accent)", sub:"Receita média por entrega" },
                       { l:"Ticket Líquido", v: formatCurrency(data.entregas > 0 ? (data.financeiro?.margem ?? 0) / data.entregas : 0), c:"#10b981", sub:"Lucro médio por entrega" },
                     ].map((item) => (
                       <div key={item.l} className="text-center p-3 sm:p-4 rounded-xl" title={item.sub} style={{ background:"var(--surface2)" }}>
@@ -346,7 +346,7 @@ export default function RelatoriosPage() {
                 {/* Totais */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                   {[
-                    { l:"Total Entregas", v: data.totalAnual?._count??0, c:"#f97316", suffix:"" },
+                    { l:"Total Entregas", v: data.totalAnual?._count??0, c:"var(--accent)", suffix:"" },
                     { l:"Receita Anual", v: formatCurrency(data.totalAnual?._sum?.valorFrete??0), c:"#10b981", suffix:"" },
                     { l:"Peso Transportado", v: formatWeight(data.totalAnual?._sum?.pesoTotal??0), c:"#3b82f6", suffix:"" },
                   ].map((k) => (
@@ -392,7 +392,7 @@ export default function RelatoriosPage() {
                 {/* Gerador de Relatório de Acerto */}
                 <Card className="p-4 sm:p-5">
                   <div className="font-head text-sm font-bold mb-3 sm:mb-4 flex items-center gap-2">
-                    <Truck size={16} className="text-orange-500" />
+                    <Truck size={16} className="text-blue-600" />
                     <span>Geração de Relatório de Acerto para Assinatura</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4 items-end">
@@ -575,7 +575,7 @@ export default function RelatoriosPage() {
                         <XAxis type="number" tick={{ fontSize:10, fill:"var(--text3)" }} axisLine={false} tickLine={false} />
                         <YAxis type="category" dataKey="nome" tick={{ fontSize:11, fill:"var(--text2)" }} width={120} axisLine={false} tickLine={false} />
                         <Tooltip {...TOOLTIP_STYLE} />
-                        <Bar dataKey="totalEntregas" name="Total" fill="#f97316" radius={[0,4,4,0]} />
+                        <Bar dataKey="totalEntregas" name="Total" fill="#1a5cdb" radius={[0,4,4,0]} />
                         <Bar dataKey="entregues" name="Entregues" fill="#10b981" radius={[0,4,4,0]} />
                         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize:11 }} />
                       </BarChart>
@@ -600,8 +600,8 @@ export default function RelatoriosPage() {
             {/* Header */}
             <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b" style={{ borderColor: "var(--border)" }}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: "rgba(249,115,22,.1)" }}>
-                  <Truck size={18} className="text-orange-500" />
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: "rgba(26,92,219,.1)" }}>
+                  <Truck size={18} className="text-blue-600" />
                 </div>
                 <div>
                   <div className="font-bold text-sm" style={{ color: "var(--text)" }}>{motoristaDetail.nome}</div>
@@ -646,7 +646,7 @@ export default function RelatoriosPage() {
                       const diretas = items.filter((x: any) => x.tipo === "DIRETA").length;
                       const rotas = items.filter((x: any) => x.tipo === "ROTA").length;
                       return [
-                        { l: `${diretas} Diretas / ${rotas} Rotas`, v: String(items.length), c: "#f97316" },
+                        { l: `${diretas} Diretas / ${rotas} Rotas`, v: String(items.length), c: "var(--accent)" },
                         { l: "Frete Total", v: formatCurrency(totalFrete), c: "#10b981" },
                         { l: "Pago Motorista", v: formatCurrency(totalMotorista), c: "#3b82f6" },
                         { l: "Descargas", v: formatCurrency(totalDescarga), c: "#8b5cf6" },
@@ -680,8 +680,8 @@ export default function RelatoriosPage() {
                           }}>
                             <td className="px-3 py-2.5">
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{
-                                background: e.tipo === "ROTA" ? "rgba(139,92,246,.1)" : "rgba(249,115,22,.1)",
-                                color: e.tipo === "ROTA" ? "#8b5cf6" : "#f97316",
+                                background: e.tipo === "ROTA" ? "rgba(139,92,246,.1)" : "rgba(26,92,219,.1)",
+                                color: e.tipo === "ROTA" ? "#8b5cf6" : "#1a5cdb",
                               }}>{e.tipo === "ROTA" ? "Rota" : "Direta"}</span>
                             </td>
                             <td className="px-3 py-2.5 font-mono text-xs font-bold" style={{ color: "var(--accent)" }}>{e.codigo}</td>
@@ -916,7 +916,7 @@ function FornecedorTab() {
         .right { text-align: right; }
         .trunc { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .badge { font-size: 8px; font-weight: bold; padding: 1px 4px; border-radius: 3px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .print-btn { margin: 8px; padding: 8px 20px; background: #f97316; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .print-btn { margin: 8px; padding: 8px 20px; background: #1a5cdb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; }
         @media print { .print-btn { display: none; } }
       </style></head><body>
       <button class="print-btn" onclick="window.print()">Imprimir</button>
@@ -1094,7 +1094,7 @@ function FornecedorTab() {
 
           {/* KPIs */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-            <KpiF label="Total de NFs" value={String(data.kpis.totalNotas)} color="#f97316" />
+            <KpiF label="Total de NFs" value={String(data.kpis.totalNotas)} color="#1a5cdb" />
             <KpiF label="Entregues" value={String(data.kpis.entregues)} color="#059669" />
             <KpiF label="Reentregas" value={String(data.kpis.reentregas)} color="#2563eb" />
             <KpiF label="Armazenadas" value={String(data.kpis.armazenadas)} color="#d97706" />

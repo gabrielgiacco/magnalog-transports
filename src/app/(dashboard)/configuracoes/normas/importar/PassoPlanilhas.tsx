@@ -107,7 +107,7 @@ export function PassoPlanilhas({ abas, setAbas, salvos }: { abas: Aba[]; setAbas
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
                 <input type="checkbox" checked={a.usar} disabled={!completo} onChange={(e) => mudar(a.id, (x) => ({ ...x, usar: e.target.checked }))} />
-                {a.arquivo} · <span className="text-orange-400">{a.aba}</span>
+                {a.arquivo} · <span className="text-blue-400">{a.aba}</span>
               </label>
               {a.salvo
                 ? <span className="text-[11px] flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> layout já conhecido</span>

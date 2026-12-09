@@ -68,7 +68,7 @@ export default function NotasPage() {
                 type="checkbox"
                 checked={semEntrega}
                 onChange={e => { setSemEntrega(e.target.checked); setPage(1); }}
-                className="accent-orange-500 w-3.5 h-3.5"
+                className="accent-blue-600 w-3.5 h-3.5"
               />
               Somente sem entrega vinculada
             </label>

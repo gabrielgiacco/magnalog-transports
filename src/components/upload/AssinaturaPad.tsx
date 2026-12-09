@@ -115,7 +115,7 @@ export function AssinaturaPad({ onConfirmar, disabled }: { onConfirmar: (blob: B
           onClick={confirmar}
           disabled={disabled || !temTraco}
           style={{
-            background: "#f97316", color: "#fff", padding: "14px", borderRadius: 12, border: "none",
+            background: "#1a5cdb", color: "#fff", padding: "14px", borderRadius: 12, border: "none",
             fontSize: 16, fontWeight: 700, cursor: "pointer", opacity: disabled || !temTraco ? 0.5 : 1,
           }}
         >

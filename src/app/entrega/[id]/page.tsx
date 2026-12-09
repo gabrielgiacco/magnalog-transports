@@ -130,14 +130,14 @@ export default function EntregaTrackingPage() {
                   </div>
                   {entrega.motoristaCompl && (
                     <div className="flex items-center gap-2">
-                      <span style={{ color: "#f97316" }}>🚛 Motorista Complementar:</span>
+                      <span style={{ color: "var(--accent)" }}>🚛 Motorista Complementar:</span>
                       <span style={{ color: "var(--text2)" }} className="font-semibold">{entrega.motoristaCompl.nome}</span>
                       {entrega.veiculoCompl?.placa && (
-                        <span className="text-xs px-2 py-0.5 rounded font-mono bg-orange-50 text-orange-600 dark:bg-orange-950/20 dark:text-orange-400 border border-orange-100 dark:border-orange-900/35">
+                        <span className="text-xs px-2 py-0.5 rounded font-mono bg-blue-50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-400 border border-blue-100 dark:border-blue-900/35">
                           {entrega.veiculoCompl.placa}
                         </span>
                       )}
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 uppercase tracking-widest font-mono">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 uppercase tracking-widest font-mono">
                         Complemento
                       </span>
                     </div>

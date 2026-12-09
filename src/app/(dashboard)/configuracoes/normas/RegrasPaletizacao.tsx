@@ -87,7 +87,7 @@ export function RegrasPaletizacao({ open, onClose, clientes, fornecedores, podeE
             <div key={r.id} className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }}>
               <div className="flex-1">
                 <div className="font-semibold">{r.clienteNome || r.clienteCnpjRaiz} <span className="text-[10px] font-mono opacity-60">raiz {r.clienteCnpjRaiz}</span></div>
-                <div className="text-xs" style={{ color: "var(--text3)" }}>{nomeFornecedor(r.fornecedorCnpj)} · <b className="text-orange-300">{textoRegra(r)}</b></div>
+                <div className="text-xs" style={{ color: "var(--text3)" }}>{nomeFornecedor(r.fornecedorCnpj)} · <b className="text-blue-300">{textoRegra(r)}</b></div>
               </div>
               {podeEditar && <button className="text-red-400 hover:text-red-300" onClick={() => excluir(r.id)} title="Remover"><Trash2 size={15} /></button>}
             </div>

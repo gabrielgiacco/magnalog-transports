@@ -133,7 +133,7 @@ export function AvancarStatus({ token, status, codigo, temCanhoto, dataEntrega, 
           onClick={iniciarRota}
           disabled={enviando}
           style={{
-            width: "100%", background: "#f97316", color: "#fff", padding: "20px", borderRadius: 12, border: "none",
+            width: "100%", background: "#1a5cdb", color: "#fff", padding: "20px", borderRadius: 12, border: "none",
             fontSize: 18, fontWeight: 700, cursor: "pointer", opacity: enviando ? 0.6 : 1,
           }}
         >
@@ -145,8 +145,8 @@ export function AvancarStatus({ token, status, codigo, temCanhoto, dataEntrega, 
 
   // EM_ROTA
   return (
-    <div style={card("#111", "#f97316")}>
-      <div style={{ fontSize: 12, color: "#f97316", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700, marginBottom: 10 }}>
+    <div style={card("#111", "#1a5cdb")}>
+      <div style={{ fontSize: 12, color: "#3d7bf0", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700, marginBottom: 10 }}>
         Confirmar entrega
       </div>
       {erro && aviso(erro)}

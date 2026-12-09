@@ -40,7 +40,7 @@ function Section({ icon: Icon, title, children }: { icon: any; title: string; ch
       <div className="flex items-center gap-3 mb-5" style={{ borderBottom: "1px solid var(--border)", paddingBottom: "14px" }}>
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ background: "rgba(249,115,22,.1)", border: "1px solid rgba(249,115,22,.2)" }}
+          style={{ background: "rgba(26,92,219,.1)", border: "1px solid rgba(26,92,219,.2)" }}
         >
           <Icon size={15} style={{ color: "var(--accent)" }} />
         </div>
@@ -715,7 +715,7 @@ export default function ConfiguracoesPage() {
                         checked={whats.config.ativo}
                         disabled={savingWhats}
                         onChange={(e) => handleSaveWhats({ ativo: e.target.checked })}
-                        className="mt-0.5 accent-orange-500 w-4 h-4"
+                        className="mt-0.5 accent-blue-600 w-4 h-4"
                       />
                       <div>
                         <div className="text-sm font-medium">Envio pelo sistema ativo</div>

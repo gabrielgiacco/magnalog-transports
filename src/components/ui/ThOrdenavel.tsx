@@ -14,7 +14,7 @@ export function ThOrdenavel({ col, label, ordem, onOrdenar }: {
   return (
     <th onClick={() => onOrdenar(col)}
       className="text-left px-4 py-3 text-[10px] uppercase tracking-widest font-normal font-mono cursor-pointer select-none group hover:bg-[var(--surface2)] transition-colors"
-      style={{ color: ativa ? "#f97316" : "var(--text3)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}
+      style={{ color: ativa ? "#1a5cdb" : "var(--text3)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}
       title="Clique para ordenar">
       <span className="inline-flex items-center gap-1">
         {label}

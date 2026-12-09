@@ -81,7 +81,7 @@ function BotaoIniciar({ token, carregadas, onFeito }: { token: string; carregada
       {carregadas > 0 && (
         <button onClick={iniciar} disabled={enviando}
           style={{
-            width: "100%", background: "#f97316", color: "#fff", padding: "20px", borderRadius: 12, border: "none",
+            width: "100%", background: "#1a5cdb", color: "#fff", padding: "20px", borderRadius: 12, border: "none",
             fontSize: 18, fontWeight: 700, cursor: "pointer", opacity: enviando ? 0.6 : 1,
           }}>
           🚚 {enviando ? "Iniciando…" : "Iniciar rota"}
@@ -139,10 +139,11 @@ export default function RotaPublicPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0a0a0a", color: "#fff", fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      <div style={{ background: "#f97316", padding: "16px 20px", textAlign: "center" }}>
-        <div style={{ fontSize: 12, opacity: 0.9, fontWeight: 700, letterSpacing: 1 }}>MAGNA LOG</div>
-        <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>Minha Rota</div>
+      <div style={{ background: "#fff", padding: "12px 20px", textAlign: "center" }}>
+        <img src="/logo.png" alt="MAGNA LOG" style={{ height: 30, width: "auto", display: "block", margin: "0 auto" }} />
+        <div style={{ fontSize: 15, fontWeight: 700, marginTop: 8, color: "#0a0a0a" }}>Minha Rota</div>
       </div>
+      <div style={{ height: 3, background: "linear-gradient(90deg,#1a5cdb,#d92027)" }} />
 
       <div style={{ maxWidth: 500, margin: "0 auto", padding: "20px 16px 60px" }}>
         <Resumo info={info} agora={agora} />

@@ -248,7 +248,7 @@ export function SincronizacaoTab() {
       <Card className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="flex items-start gap-3">
-            <DownloadCloud size={20} className="text-orange-500 flex-shrink-0 mt-0.5" />
+            <DownloadCloud size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <div className="text-sm font-semibold">Sincronizar com o Meu Danfe</div>
               <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>

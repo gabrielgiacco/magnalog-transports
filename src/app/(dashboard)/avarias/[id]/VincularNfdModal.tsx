@@ -100,7 +100,7 @@ export function VincularNfdModal({ avariaId, nfd, produtos, onClose, onSalvo, av
               <button key={p.id} onClick={() => alternar(p.id)}
                 className="w-full text-left px-3 py-2 text-xs flex items-center gap-3 hover:bg-slate-50/5"
                 style={{ borderTop: "1px solid var(--border)" }}>
-                {marcado ? <CheckSquare size={16} className="text-orange-500 shrink-0" /> : <Square size={16} className="text-slate-400 shrink-0" />}
+                {marcado ? <CheckSquare size={16} className="text-blue-600 shrink-0" /> : <Square size={16} className="text-slate-400 shrink-0" />}
                 <span className="flex-1 min-w-0">
                   <span className="font-medium block truncate">{p.descricao}</span>
                   <span className="text-[10px] font-mono text-slate-400">Cód: {p.codigoProduto} · {p.quantidadeAvaria} cx</span>

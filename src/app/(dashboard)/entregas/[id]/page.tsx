@@ -753,7 +753,7 @@ export default function EntregaDetailPage() {
                         onClick={() => !isReadOnly && next && handleStatusChange(s.key)}
                         disabled={isReadOnly || saving || (!next && !current)}
                         className={`w-7 h-7 sm:w-9 sm:h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg transition-all
-                          ${current ? "ring-2 ring-orange-400 scale-110" : ""}
+                          ${current ? "ring-2 ring-blue-400 scale-110" : ""}
                           ${!isReadOnly && next ? "cursor-pointer hover:scale-110" : done ? "" : "opacity-30 cursor-not-allowed"}
                         `}
                         style={{
@@ -763,7 +763,7 @@ export default function EntregaDetailPage() {
                         title={next ? `Avançar para ${s.label}` : ""}>
                         {done ? <CheckCircle2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" color="#fff" /> : <span className="text-xs sm:text-[14px] leading-none">{s.icon}</span>}
                       </button>
-                      <span className={`text-[8px] sm:text-[9px] font-mono text-center leading-tight ${current ? "text-orange-600 font-bold" : done ? "text-slate-400 dark:text-neutral-500" : "text-slate-300 dark:text-neutral-600"}`}>
+                      <span className={`text-[8px] sm:text-[9px] font-mono text-center leading-tight ${current ? "text-blue-700 font-bold" : done ? "text-slate-400 dark:text-neutral-500" : "text-slate-300 dark:text-neutral-600"}`}>
                         {s.label}
                       </span>
                     </div>
@@ -862,8 +862,8 @@ export default function EntregaDetailPage() {
                   )}
                   {entrega.motoristaCompl && (
                     <>
-                      <Field label="Motorista Complementar" value={entrega.motoristaCompl.nome} color="#f97316" />
-                      <Field label="Veículo Complementar" value={entrega.veiculoCompl ? `${entrega.veiculoCompl.placa} — ${entrega.veiculoCompl.tipo}` : "—"} color="#f97316" />
+                      <Field label="Motorista Complementar" value={entrega.motoristaCompl.nome} color="var(--accent)" />
+                      <Field label="Veículo Complementar" value={entrega.veiculoCompl ? `${entrega.veiculoCompl.placa} — ${entrega.veiculoCompl.tipo}` : "—"} color="var(--accent)" />
                       {entrega.veiculoCompl?.dono && entrega.veiculoCompl.dono.id !== entrega.motoristaCompl?.id && (
                         <Field
                           label="👑 Dono do Veículo Complementar"
@@ -929,7 +929,7 @@ export default function EntregaDetailPage() {
                   <div className="text-[10px] font-bold text-slate-400 dark:text-neutral-500 uppercase mt-4">
                     {entrega.motoristaCompl ? "Custo Motorista Principal" : "Custo Motorista (Terceiro)"}
                   </div>
-                  <Field label="Valor Combinado" value={formatCurrency(entrega.valorMotorista)} color="#f97316" />
+                  <Field label="Valor Combinado" value={formatCurrency(entrega.valorMotorista)} color="var(--accent)" />
                   <Field label="Saldo a Pagar" value={formatCurrency(entrega.saldoMotorista)} color={entrega.saldoMotorista > 0 ? "#f97316" : "#10b981"} />
                   <div className="mt-1">
                     <StatusBadge status={entrega.statusCanhoto} />
@@ -937,8 +937,8 @@ export default function EntregaDetailPage() {
 
                   {entrega.motoristaCompl && (
                     <>
-                      <div className="text-[10px] font-bold text-orange-500 uppercase mt-4">Custo Motorista Complementar</div>
-                      <Field label="Valor Combinado Complementar" value={formatCurrency(entrega.valorMotoristaCompl)} color="#f97316" />
+                      <div className="text-[10px] font-bold text-blue-600 uppercase mt-4">Custo Motorista Complementar</div>
+                      <Field label="Valor Combinado Complementar" value={formatCurrency(entrega.valorMotoristaCompl)} color="var(--accent)" />
                       <Field label="Saldo a Pagar Complementar" value={formatCurrency(entrega.saldoMotoristaCompl)} color={entrega.saldoMotoristaCompl > 0 ? "#f97316" : "#10b981"} />
                       <div className="mt-1">
                         <StatusBadge status={entrega.statusCanhotoCompl} />
@@ -999,12 +999,12 @@ export default function EntregaDetailPage() {
                           onClick={() => !isReadOnly && entrega.notas.length > 1 && toggleNota(nf.id)}
                           className={`flex items-center gap-3 p-2.5 rounded-lg border transition-all ${
                             selected
-                              ? "bg-orange-50 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800 ring-1 ring-orange-200 dark:ring-orange-900/50"
+                              ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-800 ring-1 ring-blue-200 dark:ring-blue-900/50"
                               : "bg-slate-50 dark:bg-neutral-900 border-slate-100 dark:border-neutral-800"
-                          } ${!isReadOnly && entrega.notas.length > 1 ? "cursor-pointer hover:border-orange-200 dark:hover:border-orange-800/50" : ""}`}>
+                          } ${!isReadOnly && entrega.notas.length > 1 ? "cursor-pointer hover:border-blue-200 dark:hover:border-blue-800/50" : ""}`}>
                           {!isReadOnly && entrega.notas.length > 1 && (
                             <input type="checkbox" checked={selected} readOnly
-                              className="accent-orange-500 w-4 h-4 flex-shrink-0 pointer-events-none" />
+                              className="accent-blue-600 w-4 h-4 flex-shrink-0 pointer-events-none" />
                           )}
                           <FileText size={13} className="text-slate-400 dark:text-neutral-500 flex-shrink-0" />
                           <div className="flex-1 min-w-0">
@@ -1425,8 +1425,8 @@ export default function EntregaDetailPage() {
         title="Avaliação de Qualidade Operacional"
         size="lg"
       >
-        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-          <ShieldCheck size={20} className="text-orange-500 flex-shrink-0" />
+        <div className="mb-4 p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+          <ShieldCheck size={20} className="text-blue-600 flex-shrink-0" />
           <p className="text-sm" style={{ color: "var(--text2)" }}>
             Entrega finalizada! Registre a avaliação de qualidade operacional antes de continuar.
           </p>
@@ -1567,7 +1567,7 @@ export default function EntregaDetailPage() {
                   type="checkbox"
                   checked={filteredNotasDisp.length > 0 && filteredNotasDisp.every(n => selectedNFIds.includes(n.id))}
                   onChange={toggleAllNFs}
-                  className="accent-orange-500 w-4 h-4"
+                  className="accent-blue-600 w-4 h-4"
                 />
                 Selecionar todos ({filteredNotasDisp.length})
               </label>
@@ -1591,14 +1591,14 @@ export default function EntregaDetailPage() {
                       key={nf.id}
                       onClick={() => toggleNF(nf.id)}
                       className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${
-                        selected ? "bg-orange-50 dark:bg-orange-950/30" : "hover:bg-slate-50 dark:hover:bg-neutral-900"
+                        selected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-neutral-900"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={selected}
                         readOnly
-                        className="accent-orange-500 w-4 h-4 flex-shrink-0 pointer-events-none"
+                        className="accent-blue-600 w-4 h-4 flex-shrink-0 pointer-events-none"
                       />
                       <FileText size={14} className="text-slate-400 dark:text-neutral-500 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
@@ -1721,7 +1721,7 @@ export default function EntregaDetailPage() {
           </Select>
 
           {statusFinalEntrega === "DEVOLVIDO_FABRICA" && (
-            <div className="p-3 rounded-xl space-y-3" style={{ background: "rgba(249,115,22,.06)", border: "1px solid rgba(249,115,22,.25)" }}>
+            <div className="p-3 rounded-xl space-y-3" style={{ background: "rgba(26,92,219,.06)", border: "1px solid rgba(26,92,219,.25)" }}>
               <div className="text-xs font-mono uppercase" style={{ color: "var(--accent)" }}>
                 🏭 Dados do carregamento de retorno à fábrica
               </div>
@@ -2038,7 +2038,7 @@ function NFDetailCard({ nf, onViewDanfe }: { nf: any; onViewDanfe: (notaId: stri
                 <Info size={13} className="text-slate-400 dark:text-neutral-500" />
                 <span className="text-[10px] font-mono uppercase tracking-widest font-bold text-slate-400 dark:text-neutral-500">Informações ao Fisco</span>
               </div>
-              <div className="p-3 rounded-lg text-xs leading-relaxed whitespace-pre-wrap" style={{ background: "rgba(249,115,22,.04)", color: "var(--text2)", border: "1px solid rgba(249,115,22,.12)" }}>
+              <div className="p-3 rounded-lg text-xs leading-relaxed whitespace-pre-wrap" style={{ background: "rgba(26,92,219,.04)", color: "var(--text2)", border: "1px solid rgba(26,92,219,.12)" }}>
                 {nf.infFisco}
               </div>
             </div>
@@ -2307,7 +2307,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
             .title-area p { font-size: 11px; color: #64748b; margin: 0; }
             .title-area p.recebido-de { margin-top: 6px; font-size: 12px; color: #0f172a; }
             .meta-carga { text-align: right; }
-            .meta-carga h2 { font-size: 20px; margin: 0; font-weight: 700; color: #f97316; font-family: monospace; }
+            .meta-carga h2 { font-size: 20px; margin: 0; font-weight: 700; color: #1a5cdb; font-family: monospace; }
             .meta-carga p { font-size: 10px; color: #64748b; margin: 2px 0 0 0; text-transform: uppercase; }
             
             .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; }
@@ -2418,7 +2418,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
         <Card className="flex items-center justify-between p-5 relative overflow-hidden">
           <div>
             <div className="text-[10px] uppercase tracking-widest font-mono text-slate-500 dark:text-neutral-400 mb-1">Paletes Físicos</div>
-            <div className="font-head text-3xl font-black text-orange-400">
+            <div className="font-head text-3xl font-black text-blue-400">
               {totalPaletesFisicosCarga}
             </div>
             <div className="text-xs text-slate-400 dark:text-neutral-500 mt-1">
@@ -2558,7 +2558,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
                   return (
                     <Tr key={idx}>
                       <Td className="font-mono text-xs font-semibold">NF {p.nfNumero}</Td>
-                      <Td className="font-mono text-xs font-semibold text-orange-400">{p.codigo}</Td>
+                      <Td className="font-mono text-xs font-semibold text-blue-400">{p.codigo}</Td>
                       <Td className="max-w-xs truncate" title={p.descricao || ""}>
                         <div className="font-medium text-slate-200">{p.descricao || "—"}</div>
                         <div className="text-[9px] text-slate-500 dark:text-neutral-400">Fornecedor: {p.fornecedorRazao}</div>
@@ -2581,10 +2581,10 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
                           </button>
                         )}
                       </Td>
-                      <Td className="text-center font-mono text-orange-400 font-bold">
+                      <Td className="text-center font-mono text-blue-400 font-bold">
                         {hasNorma ? p.norma.quantidadeCaixasPalete : "—"}
                       </Td>
-                      <Td className="text-center font-mono font-bold text-orange-400">
+                      <Td className="text-center font-mono font-bold text-blue-400">
                         {hasNorma ? (
                           <div className="flex flex-col items-center">
                             <span>{p.paletesFisicos} palete{p.paletesFisicos !== 1 ? "s" : ""}</span>
@@ -2609,7 +2609,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
                             <Button
                               size="sm"
                               variant="primary"
-                              className="px-2.5 py-1 text-xs bg-orange-600 border-orange-600 hover:bg-orange-700"
+                              className="px-2.5 py-1 text-xs bg-blue-700 border-blue-700 hover:bg-blue-800"
                               onClick={() => router.push(`/configuracoes/normas?addManual=true&clienteCnpj=${entrega.cnpj}&fornecedorCnpj=${p.fornecedorCnpj}&codigoProduto=${p.codigo}&descricao=${encodeURIComponent(p.descricao || "")}`)}
                             >
                               Cadastrar Norma

@@ -12,7 +12,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({ variant = "primary", size = "md", loading, children, className, disabled, ...props }: ButtonProps) {
   const base = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all cursor-pointer border";
   const vars = {
-    primary: "bg-orange-500 text-white border-orange-500 hover:bg-orange-600 hover:border-orange-600 active:scale-95",
+    primary: "bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700 active:scale-95",
     ghost: "hover:bg-neutral-800 active:scale-95",
     danger: "bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20 active:scale-95",
     success: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20 active:scale-95",
@@ -199,13 +199,13 @@ export function Tr({ children, onClick, className, style, hrefNovaAba }: { child
 }
 
 // ─── KPI Card ────────────────────────────────────────────────────────────────
-export function KpiCard({ label, value, sub, icon, color = "#f97316", trend }: {
+export function KpiCard({ label, value, sub, icon, color = "#1a5cdb", trend }: {
   label: string; value: string | number; sub?: string; icon: string; color?: string; trend?: { value: string; up: boolean };
 }) {
   return (
     <div className="rounded-xl p-3 sm:p-5 relative overflow-hidden transition-transform hover:-translate-y-0.5 shadow-sm"
       style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-      <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: color === "#f97316" ? "var(--accent)" : color }} />
+      <div className="absolute top-0 left-0 right-0 h-[3px]" style={{ background: color === "#1a5cdb" ? "var(--accent)" : color }} />
       <div className="text-[8px] sm:text-[10px] uppercase tracking-widest font-mono mb-1 sm:mb-2 truncate" style={{ color: "var(--text3)" }}>{label}</div>
       <div className="font-head text-xl sm:text-3xl font-black tracking-tight truncate" style={{ color }}>{value}</div>
       {sub && <div className="text-[10px] sm:text-xs mt-0.5 sm:mt-1 truncate" style={{ color: "var(--text3)" }}>{sub}</div>}

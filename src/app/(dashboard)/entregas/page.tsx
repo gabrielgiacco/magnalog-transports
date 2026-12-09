@@ -82,11 +82,11 @@ function SortTh({ col, label, sortBy, sortOrder, onSort }: {
   return (
     <th onClick={() => onSort(col)}
       className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-widest cursor-pointer select-none group transition-colors hover:bg-gray-50"
-      style={{ color: active ? "#f97316" : "var(--text3)", whiteSpace: "nowrap" }}>
+      style={{ color: active ? "#1a5cdb" : "var(--text3)", whiteSpace: "nowrap" }}>
       <span className="inline-flex items-center gap-1">
         {label}
-        {active && sortOrder === "asc" && <ArrowUp size={11} className="text-orange-500" />}
-        {active && sortOrder === "desc" && <ArrowDown size={11} className="text-orange-500" />}
+        {active && sortOrder === "asc" && <ArrowUp size={11} className="text-blue-600" />}
+        {active && sortOrder === "desc" && <ArrowDown size={11} className="text-blue-600" />}
         {!active && <ArrowUpDown size={10} className="opacity-0 group-hover:opacity-40 transition-opacity" />}
       </span>
     </th>
@@ -424,7 +424,7 @@ export default function EntregasPage() {
                 aria-pressed={mostrarFinalizados}
                 className="md:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold select-none"
                 style={mostrarFinalizados
-                  ? { background: "rgba(249,115,22,.12)", border: "1px solid rgba(249,115,22,.32)", color: "var(--accent)" }
+                  ? { background: "rgba(26,92,219,.12)", border: "1px solid rgba(26,92,219,.32)", color: "var(--accent)" }
                   : { background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text2)" }}
               >
                 {mostrarFinalizados ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -433,11 +433,11 @@ export default function EntregasPage() {
               {/* Desktop: checkbox original */}
               <label className="hidden md:flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: "var(--text2)" }}>
                 <input type="checkbox" checked={mostrarFinalizados} onChange={(e) => setMostrarFinalizados(e.target.checked)}
-                  className="accent-orange-500 w-3.5 h-3.5" />
+                  className="accent-blue-600 w-3.5 h-3.5" />
                 Mostrar finalizados
               </label>
               <Button variant="ghost" size="sm" onClick={() => setShowFiltros((v: boolean) => !v)}
-                className={(dynamicFilters.length > 0 || agendadaDe || agendadaAte) ? "bg-orange-50 text-orange-600" : ""}>
+                className={(dynamicFilters.length > 0 || agendadaDe || agendadaAte) ? "bg-blue-50 text-blue-700" : ""}>
                 <Filter size={13} /> Filtros {(() => {
                   const count = dynamicFilters.length + ((agendadaDe || agendadaAte) ? 1 : 0);
                   return count > 0 ? `(${count})` : "";
@@ -492,7 +492,7 @@ export default function EntregasPage() {
                   <button
                     onClick={addFilter}
                     className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all hover:scale-105"
-                    style={{ color: "#f97316", background: "rgba(249,115,22,0.08)" }}>
+                    style={{ color: "var(--accent)", background: "rgba(26,92,219,0.08)" }}>
                     <Plus size={11} className="inline -mt-px mr-0.5" /> Adicionar filtro
                   </button>
                   <button
@@ -529,7 +529,7 @@ export default function EntregasPage() {
 
                     {/* Operator label */}
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded flex-shrink-0 hidden sm:inline"
-                      style={{ background: "rgba(249,115,22,0.1)", color: "#f97316" }}>
+                      style={{ background: "rgba(26,92,219,0.1)", color: "var(--accent)" }}>
                       contém
                     </span>
 
@@ -727,14 +727,14 @@ export default function EntregasPage() {
                           {!isReadOnly ? (
                             <button
                               onClick={(ev) => { ev.stopPropagation(); editarDescarga(e.id, e.valorDescarga || 0); }}
-                              className="text-xs font-mono px-2 py-1 rounded hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors cursor-pointer"
-                              style={{ color: e.valorDescarga > 0 ? "#f97316" : "var(--text3)" }}
+                              className="text-xs font-mono px-2 py-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer"
+                              style={{ color: e.valorDescarga > 0 ? "#1a5cdb" : "var(--text3)" }}
                               title="Clique para editar descarga"
                             >
                               {formatCurrency(e.valorDescarga || 0)}
                             </button>
                           ) : (
-                            <span className="text-xs font-mono" style={{ color: e.valorDescarga > 0 ? "#f97316" : "var(--text3)" }}>{formatCurrency(e.valorDescarga || 0)}</span>
+                            <span className="text-xs font-mono" style={{ color: e.valorDescarga > 0 ? "#1a5cdb" : "var(--text3)" }}>{formatCurrency(e.valorDescarga || 0)}</span>
                           )}
                         </Td>
                         <Td>

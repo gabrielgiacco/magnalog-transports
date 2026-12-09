@@ -84,7 +84,7 @@ export function ConfirmarAlturaModal({ entregaId, produto, onClose, onSalvo }: {
     <Modal open={!!produto} onClose={onClose} title="Confirmar altura do palete" size="md">
       <div className="space-y-4">
         <div>
-          <div className="font-mono text-xs text-orange-400">{produto.codigo}</div>
+          <div className="font-mono text-xs text-blue-400">{produto.codigo}</div>
           <div className="text-sm font-semibold">{produto.descricao}</div>
         </div>
         <div className="rounded-xl p-3 text-sm flex gap-2 items-start bg-amber-500/10 text-amber-300">
@@ -120,7 +120,7 @@ export function ConfirmarAlturaModal({ entregaId, produto, onClose, onSalvo }: {
         <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 cursor-pointer" style={{ borderColor: foto ? "rgb(16 185 129)" : "var(--border)" }}>
           {previa
             ? <img src={previa} alt="Palete montado" className="max-h-48 rounded-lg" />
-            : <Camera size={28} className="text-orange-400" />}
+            : <Camera size={28} className="text-blue-400" />}
           <span className="text-sm font-semibold">{foto ? "Trocar foto" : "Foto do palete montado (obrigatória)"}</span>
           <span className="text-[11px]" style={{ color: "var(--text3)" }}>De preferência mostrando a faixa de altura na parede</span>
           <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => setFoto(e.target.files?.[0] || null)} />

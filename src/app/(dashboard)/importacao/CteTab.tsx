@@ -178,7 +178,7 @@ export function CteTab() {
           <div className="text-sm font-bold font-head">Importar CT-e</div>
         </div>
         <div
-          className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors hover:border-orange-500/50"
+          className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors hover:border-blue-600/50"
           style={{ borderColor: "var(--border)", background: "var(--surface2)" }}
           onClick={() => document.getElementById("cte-file-input")?.click()}
         >
@@ -246,12 +246,12 @@ export function CteTab() {
           </div>
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input type="checkbox" checked={semVinculo} onChange={(e) => { setSemVinculo(e.target.checked); setPage(1); }}
-              className="accent-orange-500" />
+              className="accent-blue-600" />
             <span style={{ color: "var(--text2)" }}>Só sem NFs</span>
           </label>
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input type="checkbox" checked={semFatura} onChange={(e) => { setSemFatura(e.target.checked); setPage(1); }}
-              className="accent-orange-500" />
+              className="accent-blue-600" />
             <span style={{ color: "var(--text2)" }}>Só sem fatura</span>
           </label>
           <Button variant="ghost" size="sm" onClick={fetchList}><RefreshCw size={14} /> Atualizar</Button>
@@ -402,15 +402,15 @@ export function CteTab() {
                     key={n.id}
                     className="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors"
                     style={{
-                      background: marcada ? "rgba(249,115,22,.06)" : "var(--surface)",
-                      border: `1px solid ${marcada ? "rgba(249,115,22,.3)" : "var(--border)"}`,
+                      background: marcada ? "rgba(26,92,219,.06)" : "var(--surface)",
+                      border: `1px solid ${marcada ? "rgba(26,92,219,.3)" : "var(--border)"}`,
                     }}
                   >
                     <input
                       type="checkbox"
                       checked={marcada}
                       onChange={() => toggleNota(n.id)}
-                      className="accent-orange-500 w-4 h-4"
+                      className="accent-blue-600 w-4 h-4"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-bold">NF {n.numero}{n.serie ? `/${n.serie}` : ""}</div>

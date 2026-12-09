@@ -371,7 +371,7 @@ export default function AgendamentosPage() {
             <Button variant="ghost" onClick={() => setShowChecklist(true)}>
               <ClipboardCheck size={14} /> <span className="hidden sm:inline">Checklist de carregamento</span><span className="sm:hidden">Checklist</span>
             </Button>
-            <Button onClick={() => setShowBulkModal(true)} className="bg-orange-500 hover:bg-orange-600 text-white">
+            <Button onClick={() => setShowBulkModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
               <CalendarDays size={14} className="mr-1.5" /> Agendar em Lote (Excel)
             </Button>
             <Button onClick={() => router.push("/entregas")} variant="ghost">
@@ -397,11 +397,11 @@ export default function AgendamentosPage() {
             {/* View mode toggle */}
             <div className="flex rounded-lg overflow-hidden mr-2" style={{ border: "1px solid var(--border)" }}>
               <button onClick={() => setViewMode("lista")}
-                className={`px-3 py-2 text-xs font-medium flex items-center gap-1.5 transition-colors ${viewMode === "lista" ? "bg-orange-500/10 text-orange-500" : "text-[var(--text2)] hover:bg-[var(--surface2)]"}`}>
+                className={`px-3 py-2 text-xs font-medium flex items-center gap-1.5 transition-colors ${viewMode === "lista" ? "bg-blue-600/10 text-blue-600" : "text-[var(--text2)] hover:bg-[var(--surface2)]"}`}>
                 <List size={13} /> Lista
               </button>
               <button onClick={() => setViewMode("calendario")}
-                className={`px-3 py-2 text-xs font-medium flex items-center gap-1.5 transition-colors ${viewMode === "calendario" ? "bg-orange-500/10 text-orange-500" : "text-[var(--text2)] hover:bg-[var(--surface2)]"}`}
+                className={`px-3 py-2 text-xs font-medium flex items-center gap-1.5 transition-colors ${viewMode === "calendario" ? "bg-blue-600/10 text-blue-600" : "text-[var(--text2)] hover:bg-[var(--surface2)]"}`}
                 style={{ borderLeft: "1px solid var(--border)" }}>
                 <LayoutGrid size={13} /> Calendário
               </button>
@@ -427,7 +427,7 @@ export default function AgendamentosPage() {
                 value={dataEscolhida}
                 onChange={(e) => { setDataEscolhida(e.target.value); setPage(1); }}
                 aria-label="Data do agendamento"
-                className="md:hidden flex-1 min-w-0 px-3 py-2 rounded-lg text-sm outline-none bg-[var(--surface2)] border border-orange-500/50 text-[var(--text)]"
+                className="md:hidden flex-1 min-w-0 px-3 py-2 rounded-lg text-sm outline-none bg-[var(--surface2)] border border-blue-600/50 text-[var(--text)]"
               />
             )}
 
@@ -437,7 +437,7 @@ export default function AgendamentosPage() {
                 onClick={() => { setFiltroData(f); setPage(1); }}
                 className={`hidden md:block px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
                   filtroData === f
-                    ? "border-orange-500/50 bg-orange-500/10 text-orange-500"
+                    ? "border-blue-600/50 bg-blue-600/10 text-blue-600"
                     : "border-transparent text-[var(--text2)] hover:bg-[var(--surface2)]"
                 }`}
               >
@@ -458,7 +458,7 @@ export default function AgendamentosPage() {
                 aria-label="Escolher data"
                 className={`hidden md:block px-3 py-2 rounded-lg text-sm font-medium transition-colors border outline-none ${
                   filtroData === "DATA"
-                    ? "border-orange-500/50 bg-orange-500/10 text-orange-500"
+                    ? "border-blue-600/50 bg-blue-600/10 text-blue-600"
                     : "border-transparent bg-transparent text-[var(--text2)] hover:bg-[var(--surface2)]"
                 }`}
               />
@@ -530,7 +530,7 @@ export default function AgendamentosPage() {
                           <Td><span className="text-xs text-[var(--text2)]">{e.cidade}{e.uf ? ` — ${e.uf}` : ""}</span></Td>
                           <Td><span className="text-xs font-mono text-[var(--text2)]">{formatWeight(e.pesoTotal)}</span></Td>
                           <Td>
-                            <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ background: "rgba(249,115,22,0.1)", color: "#f97316" }}>
+                            <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ background: "rgba(26,92,219,0.1)", color: "var(--accent)" }}>
                               {e.quantidadePaletes || 0}
                             </span>
                           </Td>
@@ -618,9 +618,9 @@ export default function AgendamentosPage() {
                         style={{
                           borderRight: i % 7 !== 6 ? "1px solid var(--border)" : "none",
                           borderBottom: "1px solid var(--border)",
-                          background: isToday ? "rgba(249,115,22,.04)" : "transparent",
+                          background: isToday ? "rgba(26,92,219,.04)" : "transparent",
                         }}>
-                        <div className={`text-xs font-mono mb-1 px-1 ${isToday ? "font-bold text-orange-500" : ""}`} style={{ color: isToday ? undefined : "var(--text2)" }}>
+                        <div className={`text-xs font-mono mb-1 px-1 ${isToday ? "font-bold text-blue-600" : ""}`} style={{ color: isToday ? undefined : "var(--text2)" }}>
                           {day}
                         </div>
                         <div className="flex-1 space-y-0.5 overflow-hidden">
@@ -741,14 +741,14 @@ export default function AgendamentosPage() {
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 placeholder="Exemplo:&#10;104452&#9;16/06/2026&#10;105843&#9;17/06/2026"
-                className="w-full h-64 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface2)] text-sm font-mono outline-none focus:border-orange-500/50"
+                className="w-full h-64 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface2)] text-sm font-mono outline-none focus:border-blue-600/50"
               />
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex justify-between items-center text-xs">
                 <span className="font-semibold text-gray-600">Pré-visualização dos Registros</span>
-                <button onClick={() => setHasProcessed(false)} className="text-orange-500 hover:underline">Voltar a colar texto</button>
+                <button onClick={() => setHasProcessed(false)} className="text-blue-600 hover:underline">Voltar a colar texto</button>
               </div>
 
               <div className="max-h-80 overflow-y-auto border border-[var(--border)] rounded-xl">
@@ -786,7 +786,7 @@ export default function AgendamentosPage() {
                 </Table>
               </div>
 
-              <div className="flex justify-between items-center p-3 rounded-xl bg-orange-500/5 text-sm font-semibold border border-orange-500/10">
+              <div className="flex justify-between items-center p-3 rounded-xl bg-blue-600/5 text-sm font-semibold border border-blue-600/10">
                 <span className="text-gray-600">
                   Total processado: {bulkItems.length} registro(s)
                 </span>
@@ -802,11 +802,11 @@ export default function AgendamentosPage() {
               Cancelar
             </Button>
             {!hasProcessed ? (
-              <Button onClick={handleProcessBulkText} disabled={validatingBulk || !bulkText.trim()} className="bg-orange-500 hover:bg-orange-600 text-white border-none">
+              <Button onClick={handleProcessBulkText} disabled={validatingBulk || !bulkText.trim()} className="bg-blue-600 hover:bg-blue-700 text-white border-none">
                 {validatingBulk ? "Processando..." : "Processar Dados"}
               </Button>
             ) : (
-              <Button onClick={handleSaveBulk} disabled={savingBulk || bulkItems.filter(i => i.status === "valido").length === 0} className="bg-orange-500 hover:bg-orange-600 text-white border-none">
+              <Button onClick={handleSaveBulk} disabled={savingBulk || bulkItems.filter(i => i.status === "valido").length === 0} className="bg-blue-600 hover:bg-blue-700 text-white border-none">
                 {savingBulk ? "Agendando..." : "Confirmar Agendamento"}
               </Button>
             )}

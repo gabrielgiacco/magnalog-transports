@@ -206,7 +206,7 @@ export default async function AcertoMotoristaPage({ searchParams }: { searchPara
         
         {/* Helper print button visible only on screen */}
         <div className="absolute -top-12 right-0 print:hidden">
-          <button id="btn-print-acerto" className="bg-orange-600 text-white px-4 py-2 rounded font-bold shadow hover:bg-orange-700">Imprimir Acerto</button>
+          <button id="btn-print-acerto" className="bg-blue-700 text-white px-4 py-2 rounded font-bold shadow hover:bg-blue-800">Imprimir Acerto</button>
         </div>
 
         {/* Global border */}

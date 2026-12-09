@@ -107,7 +107,7 @@ export default function PortalPage() {
       <header className="px-4 py-3 md:px-6 md:py-4 flex items-center justify-between"
         style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3 md:gap-4">
-          <img src="/logo.png" alt="MAGNALOG" className="h-6 md:h-8 w-auto object-contain" />
+          <img src="/logo.png" alt="MAGNALOG" className="h-9 md:h-11 w-auto object-contain" />
           <div className="hidden sm:block h-5 w-px" style={{ background: "var(--border2)" }} />
           <div>
             <div className="text-sm font-semibold">Portal do Cliente</div>
@@ -129,8 +129,21 @@ export default function PortalPage() {
           </button>
         </div>
       </header>
+      {/* Filete da marca: azul para vermelho. */}
+      <div className="h-1" aria-hidden style={{ background: "linear-gradient(90deg,#1a5cdb,#d92027)" }} />
 
       <main className="max-w-[1800px] mx-auto px-4 py-6">
+        {/* Faixa de boas-vindas com a identidade da marca */}
+        <section className="relative overflow-hidden rounded-2xl px-5 py-5 md:px-7 md:py-6 mb-6 text-white" style={{ background: "linear-gradient(120deg,#0b3a99 0%,#1a5cdb 70%)" }}>
+          <svg aria-hidden className="pointer-events-none absolute right-0 top-0 h-full w-[300px]" viewBox="0 0 300 160" preserveAspectRatio="xMaxYMid slice">
+            <path d="M300 -20 C 200 30, 200 130, 300 180" fill="none" stroke="#ffffff" strokeWidth="22" opacity=".12" />
+            <path d="M300 -10 C 230 40, 230 120, 300 170" fill="none" stroke="#d92027" strokeWidth="8" opacity=".55" />
+          </svg>
+          <div className="relative">
+            <div className="font-head text-lg md:text-2xl font-extrabold">Olá{(user?.name || "").split(" ")[0] ? `, ${(user?.name || "").split(" ")[0]}` : ""}. Suas cargas com a Magna Log.</div>
+            <div className="text-sm mt-1" style={{ opacity: 0.85 }}>Status de cada nota, canhotos e ocorrências, atualizados em tempo real.</div>
+          </div>
+        </section>
         {/* Stats / Dashboard */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-4 mb-6">
           <button

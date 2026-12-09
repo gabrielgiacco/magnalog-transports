@@ -118,7 +118,7 @@ export function LeitorCodigo({ onLer, desabilitado, pausado }: Props) {
         <button
           type="button"
           onClick={() => { setErroCamera(false); if (camera) fechar(); else setCamera(true); }}
-          className="h-12 px-4 rounded-lg font-semibold text-sm inline-flex items-center gap-2 bg-orange-500 text-white active:scale-95"
+          className="h-12 px-4 rounded-lg font-semibold text-sm inline-flex items-center gap-2 bg-blue-600 text-white active:scale-95"
         >
           <Camera size={18} /> Câmera
         </button>

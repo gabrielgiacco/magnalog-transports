@@ -44,10 +44,10 @@ export function AgendaListaMobile({ year, month, ultimoDia, getEntregasForDay, h
         return (
           <div key={day} className="py-3" style={{ borderTop: "1px solid var(--border)" }}>
             <div className="flex items-baseline gap-2 mb-2">
-              <span className={`font-mono text-[11px] tracking-widest ${hoje ? "text-orange-500 font-bold" : ""}`} style={hoje ? undefined : { color: "var(--text3)" }}>
+              <span className={`font-mono text-[11px] tracking-widest ${hoje ? "text-blue-600 font-bold" : ""}`} style={hoje ? undefined : { color: "var(--text3)" }}>
                 {semana} {String(day).padStart(2, "0")}/{String(month + 1).padStart(2, "0")}
               </span>
-              {hoje && <span className="text-[10px] font-bold text-orange-500">HOJE</span>}
+              {hoje && <span className="text-[10px] font-bold text-blue-600">HOJE</span>}
               <span className="ml-auto text-[10px] font-mono" style={{ color: "var(--text3)" }}>{entregas.length} entrega(s)</span>
             </div>
             <div className="space-y-1.5">

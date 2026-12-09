@@ -537,7 +537,7 @@ export default function NormasPaletizacaoPage() {
                         <Td className="text-center font-mono text-xs">{norma.embalagem || "-"}</Td>
                         <Td className="text-center font-semibold text-emerald-400">{norma.lastro}</Td>
                         <Td className="text-center font-semibold text-emerald-400">{norma.altura}</Td>
-                        <Td className="text-center font-bold text-orange-400">{norma.quantidadeCaixasPalete}</Td>
+                        <Td className="text-center font-bold text-blue-400">{norma.quantidadeCaixasPalete}</Td>
                         <Td className="text-right">
                           <div className="flex justify-end gap-1.5">
                             <button
@@ -845,7 +845,7 @@ export default function NormasPaletizacaoPage() {
                         <Td className="py-2 text-center font-mono text-[11px]">{item.embalagem || "-"}</Td>
                         <Td className="py-2 text-center font-semibold text-emerald-400">{item.lastro}</Td>
                         <Td className="py-2 text-center font-semibold text-emerald-400">{item.altura}</Td>
-                        <Td className="py-2 text-center font-bold text-orange-400">{item.quantidadeCaixasPalete}</Td>
+                        <Td className="py-2 text-center font-bold text-blue-400">{item.quantidadeCaixasPalete}</Td>
                       </tr>
                     ))}
                   </tbody>

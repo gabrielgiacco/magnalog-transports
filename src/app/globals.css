@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  /* Light theme (default) — Magna Log orange accent */
+  /* Light theme (default) — azul da marca Magna Log (#1a5cdb) */
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface2: #f1f5f9;
   --surface3: #e2e8f0;
   --border: #e2e8f0;
   --border2: #cbd5e1;
-  --accent: #f97316;
-  --accent2: #ea580c;
+  --accent: #1a5cdb;
+  --accent2: #0b3a99;
   --text: #0f172a;
   --text2: #475569;
   --text3: #94a3b8;
@@ -42,6 +42,9 @@ html.dark {
   --text2: #8b95a1;
   --text3: #5d6773;
   --cyan: #22d3ee;
+  /* Accent da marca no escuro: azul mais claro para ter contraste sobre #07080b. */
+  --accent: #3d7bf0;
+  --accent2: #1a5cdb;
 }
 
 * { box-sizing: border-box; }
@@ -109,7 +112,7 @@ html.dark .kanban-card-dragging { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); 
    cima do layout existente sem mexer no fluxo de nenhuma pagina.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Filete laranja→ciano que fecha o rodape da topbar. */
+/* Filete azul→ciano que fecha o rodape da topbar. */
 .ml-rule {
   position: absolute;
   left: 0;
@@ -117,7 +120,7 @@ html.dark .kanban-card-dragging { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); 
   bottom: -1px;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(249,115,22,.5), rgba(34,211,238,.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(26,92,219,.5), rgba(34,211,238,.35), transparent);
 }
 
 /* Mesma regua, na vertical: borda direita da sidebar. */
@@ -128,7 +131,16 @@ html.dark .kanban-card-dragging { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); 
   right: -1px;
   width: 1px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgba(249,115,22,.35), rgba(34,211,238,.25), transparent);
+  background: linear-gradient(180deg, transparent, rgba(26,92,219,.35), rgba(34,211,238,.25), transparent);
+}
+
+/* Fundo do banner do dashboard: gradiente levemente azulado (claro) e azul/vermelho escuro (escuro). */
+.ml-hero-bg {
+  background: linear-gradient(120deg,#eef4ff 0%,var(--surface) 55%,#fdf1f1 100%);
+}
+
+html.dark .ml-hero-bg {
+  background: linear-gradient(120deg,#0d1424 0%,var(--surface) 55%,#120d12 100%);
 }
 
 /* Malha discreta de fundo do banner do dashboard. */
@@ -152,7 +164,7 @@ html.dark .ml-bar-glow { box-shadow: 0 0 10px var(--bar); }
 html.dark .ml-glow {
   background:
     radial-gradient(1100px 420px at 78% -12%, rgba(34,211,238,.07), transparent 70%),
-    radial-gradient(900px 380px at 8% -8%, rgba(249,115,22,.08), transparent 70%),
+    radial-gradient(900px 380px at 8% -8%, rgba(26,92,219,.08), transparent 70%),
     var(--bg);
 }
 

@@ -175,7 +175,7 @@ export function TicketsTab() {
                 onClick={() => trocarPeriodo(p.key)}
                 className="text-xs font-bold px-3 py-2 rounded-lg transition-all"
                 style={{
-                  background: periodo === p.key ? "rgba(249,115,22,.12)" : "var(--surface2)",
+                  background: periodo === p.key ? "rgba(26,92,219,.12)" : "var(--surface2)",
                   border: `1px solid ${periodo === p.key ? "var(--accent)" : "var(--border)"}`,
                   color: periodo === p.key ? "var(--accent)" : "var(--text2)",
                 }}

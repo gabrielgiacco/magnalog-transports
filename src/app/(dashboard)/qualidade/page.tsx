@@ -128,7 +128,7 @@ export default function QualityDashboardPage() {
             </div>
 
             <div className="mt-8 p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-4">
-               <Award size={32} className="text-orange-400" />
+               <Award size={32} className="text-blue-400" />
                <div className="flex-1">
                   <h4 className="text-sm font-bold">Resumo de Bonificação</h4>
                   <p className="text-xs text-slate-500">A equipe atingiu <strong>{avgPerc.toFixed(1)}%</strong> da meta de qualidade este mês.</p>
@@ -188,7 +188,7 @@ export default function QualityDashboardPage() {
                           <Package size={12} /> <span className="text-[10px] font-bold uppercase">Entrega</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-orange-500">
+                        <div className="flex items-center gap-1.5 text-blue-600">
                           <Route size={12} /> <span className="text-[10px] font-bold uppercase">Rota</span>
                         </div>
                       )}

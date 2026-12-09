@@ -184,7 +184,7 @@ export default function RotasPage() {
                 aria-pressed={mostrarFinalizadas}
                 className="md:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold select-none"
                 style={mostrarFinalizadas
-                  ? { background: "rgba(249,115,22,.12)", border: "1px solid rgba(249,115,22,.32)", color: "var(--accent)" }
+                  ? { background: "rgba(26,92,219,.12)", border: "1px solid rgba(26,92,219,.32)", color: "var(--accent)" }
                   : { background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text2)" }}
               >
                 {mostrarFinalizadas ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -193,7 +193,7 @@ export default function RotasPage() {
               {/* Desktop: checkbox original */}
               <label className="hidden md:flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: "var(--text2)" }}>
                 <input type="checkbox" checked={mostrarFinalizadas} onChange={(e) => setMostrarFinalizadas(e.target.checked)}
-                  className="accent-orange-500 w-3.5 h-3.5" />
+                  className="accent-blue-600 w-3.5 h-3.5" />
                 Mostrar finalizadas
               </label>
               <Button variant="ghost" size="sm" className="ml-auto md:ml-0" onClick={fetchRotas}><RefreshCw size={13} /> <span className="hidden xs:inline">Atualizar</span></Button>
@@ -275,7 +275,7 @@ export default function RotasPage() {
                   const receita = entregas.reduce((s: number, e: any) => s + (e.valorFrete || 0), 0);
                   return (
                     <div className="flex items-center gap-3 mt-1.5 pt-1.5" style={{ borderTop: "1px solid var(--border)" }}>
-                      <span className="text-[10px] font-mono"><span style={{ color: "#f97316" }} className="font-bold">{clientes}</span> <span className="text-gray-400">ent.</span></span>
+                      <span className="text-[10px] font-mono"><span style={{ color: "var(--accent)" }} className="font-bold">{clientes}</span> <span className="text-gray-400">ent.</span></span>
                       <span className="text-[10px] font-mono"><span style={{ color: "#3b82f6" }} className="font-bold">{nfs}</span> <span className="text-gray-400">NFs</span></span>
                       <span className="text-[10px] font-mono"><span style={{ color: "#8b5cf6" }} className="font-bold">{formatWeight(peso)}</span></span>
                       {receita > 0 && <span className="text-[10px] font-mono"><span style={{ color: "#10b981" }} className="font-bold">{formatCurrency(receita)}</span></span>}
@@ -350,9 +350,9 @@ export default function RotasPage() {
             <button onClick={toggleAll}
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
               style={{
-                background: allFilteredSelected ? "rgba(249,115,22,.12)" : "var(--surface2)",
-                border: `1px solid ${allFilteredSelected ? "rgba(249,115,22,.3)" : "var(--border)"}`,
-                color: allFilteredSelected ? "#f97316" : "var(--text2)",
+                background: allFilteredSelected ? "rgba(26,92,219,.12)" : "var(--surface2)",
+                border: `1px solid ${allFilteredSelected ? "rgba(26,92,219,.3)" : "var(--border)"}`,
+                color: allFilteredSelected ? "#1a5cdb" : "var(--text2)",
               }}>
               <div className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
                 style={{ background: allFilteredSelected ? "var(--accent)" : "transparent", border: `1.5px solid ${allFilteredSelected ? "var(--accent)" : "var(--border)"}` }}>
@@ -364,8 +364,8 @@ export default function RotasPage() {
 
           {form.entregaIds.length > 0 && (
             <div className="flex items-center gap-4 px-3 py-2 rounded-lg mb-2"
-              style={{ background: "rgba(249,115,22,.06)", border: "1px solid rgba(249,115,22,.15)" }}>
-              <span className="text-xs font-bold" style={{ color: "#f97316" }}>{form.entregaIds.length} selecionada(s)</span>
+              style={{ background: "rgba(26,92,219,.06)", border: "1px solid rgba(26,92,219,.15)" }}>
+              <span className="text-xs font-bold" style={{ color: "var(--accent)" }}>{form.entregaIds.length} selecionada(s)</span>
               <span className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>{formatWeight(totalPeso)} · {totalVol} vol.</span>
             </div>
           )}
@@ -381,7 +381,7 @@ export default function RotasPage() {
                 return (
                   <div key={e.id} onClick={() => toggleEntrega(e.id)}
                     className="flex items-start sm:items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer transition-all hover:opacity-90"
-                    style={{ borderBottom: "1px solid var(--border)", background: sel ? "rgba(249,115,22,.06)" : "transparent" }}>
+                    style={{ borderBottom: "1px solid var(--border)", background: sel ? "rgba(26,92,219,.06)" : "transparent" }}>
                     <div className="w-4 h-4 mt-0.5 sm:mt-0 rounded flex items-center justify-center flex-shrink-0 transition-all"
                       style={{ background: sel ? "var(--accent)" : "transparent", border: `1.5px solid ${sel ? "var(--accent)" : "var(--border)"}` }}>
                       {sel && <span className="text-white text-[9px]">✓</span>}

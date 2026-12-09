@@ -139,7 +139,7 @@ export default async function ConferenciaPage({ searchParams }: { searchParams: 
         .title-area p { font-size: 11px; color: #64748b; margin: 0; }
         .title-area p.recebido-de { margin-top: 6px; font-size: 12px; color: #0f172a; }
         .meta-carga { text-align: right; }
-        .meta-carga h2 { font-size: 14px; margin: 0; font-weight: 700; color: #f97316; font-family: monospace; }
+        .meta-carga h2 { font-size: 14px; margin: 0; font-weight: 700; color: #1a5cdb; font-family: monospace; }
         .meta-carga p { font-size: 10px; color: #64748b; margin: 2px 0 0 0; text-transform: uppercase; }
 
         .kpis-print { display: flex; gap: 12px; margin-bottom: 20px; }

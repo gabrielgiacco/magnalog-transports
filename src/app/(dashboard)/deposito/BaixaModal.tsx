@@ -99,11 +99,11 @@ export function BaixaModal({ item, onClose, onBaixado }: {
                 onClick={() => setMotivo(m.value)}
                 className="text-left p-3 rounded-xl transition-all"
                 style={{
-                  background: selecionado ? "rgba(249,115,22,.12)" : "var(--surface2)",
-                  border: `1px solid ${selecionado ? "rgba(249,115,22,.32)" : "var(--border)"}`,
+                  background: selecionado ? "rgba(26,92,219,.12)" : "var(--surface2)",
+                  border: `1px solid ${selecionado ? "rgba(26,92,219,.32)" : "var(--border)"}`,
                 }}
               >
-                <Icone size={18} style={{ color: selecionado ? "#f97316" : "var(--text3)" }} />
+                <Icone size={18} style={{ color: selecionado ? "#1a5cdb" : "var(--text3)" }} />
                 <div className="text-sm font-semibold mt-1.5">{m.label}</div>
                 <div className="text-[11px] mt-0.5" style={{ color: "var(--text3)" }}>{m.hint}</div>
               </button>
@@ -147,7 +147,7 @@ export function BaixaModal({ item, onClose, onBaixado }: {
         {motivo === "RETIRADO_EMBARCADOR" && (
           <p className="text-xs" style={{ color: "var(--text3)" }}>
             Precisa do documento assinado? Emita uma{" "}
-            <a href="/avarias?tab=declaracao-saida" className="underline" style={{ color: "#f97316" }}>
+            <a href="/avarias?tab=declaracao-saida" className="underline" style={{ color: "var(--accent)" }}>
               Declaração de Saída
             </a>.
           </p>

@@ -28,7 +28,8 @@ export function Topbar({ title, subtitle, actions, acoesRapidas }: TopbarProps) 
       className="flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-2 px-3 py-2 md:px-5 md:py-0 md:h-[66px] flex-shrink-0 sticky top-0 z-30"
       style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
     >
-      {/* Filete laranja→ciano do design, puramente decorativo. */}
+      {/* Faixa da marca no topo (azul→vermelho) e filete azul→ciano, puramente decorativos. */}
+      <div className="absolute top-0 left-0 right-0 h-[3px]" aria-hidden style={{ background: "linear-gradient(90deg,#1a5cdb 0%,#1a5cdb 60%,#d92027 100%)" }} />
       <div className="ml-rule" />
       <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
         <button

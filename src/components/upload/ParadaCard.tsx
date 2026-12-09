@@ -64,7 +64,7 @@ function Endereco({ p }: { p: Parada }) {
       <div style={{ color: "#bbb" }}>{p.cidade}{p.uf ? ` — ${p.uf}` : ""}</div>
       {p.cep && <div style={{ color: "#888", fontFamily: "monospace", fontSize: 13 }}>CEP {p.cep}</div>}
       <a href={urlMapa(p)} target="_blank" rel="noopener noreferrer"
-        style={{ display: "inline-block", marginTop: 8, color: "#f97316", fontWeight: 700, fontSize: 14, textDecoration: "none" }}>
+        style={{ display: "inline-block", marginTop: 8, color: "#3d7bf0", fontWeight: 700, fontSize: 14, textDecoration: "none" }}>
         🗺 Abrir no mapa →
       </a>
     </div>
@@ -76,7 +76,7 @@ function Notas({ p }: { p: Parada }) {
     <div style={{ borderTop: "1px solid #222", paddingTop: 10, marginTop: 4 }}>
       {p.notas.map((n) => (
         <div key={n.numero} style={{ fontSize: 13, marginBottom: 3 }}>
-          <span style={{ fontFamily: "monospace", color: "#f97316", fontWeight: 700 }}>NF {n.numero}</span>
+          <span style={{ fontFamily: "monospace", color: "#3d7bf0", fontWeight: 700 }}>NF {n.numero}</span>
           <span style={{ color: "#888" }}> · {n.emitenteRazao}</span>
           {n.volumes > 0 && <span style={{ color: "#666" }}> · {n.volumes} vol</span>}
         </div>
@@ -102,7 +102,7 @@ function Acoes({ p, rotaToken, onAtualizado }: { p: Parada; rotaToken: string; o
       <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
         <a href={href}
           style={{
-            display: "block", textAlign: "center", background: "#f97316", color: "#fff", padding: "16px", borderRadius: 12,
+            display: "block", textAlign: "center", background: "#1a5cdb", color: "#fff", padding: "16px", borderRadius: 12,
             fontSize: 16, fontWeight: 700, textDecoration: "none",
           }}>
           📷 Abrir entrega →

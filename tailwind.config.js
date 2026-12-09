@@ -24,7 +24,7 @@ module.exports = {
         surface3: "#1c2840",
         border: "#1e2d42",
         border2: "#273d58",
-        accent: "#f97316",
+        accent: "#1a5cdb",
       },
     },
   },

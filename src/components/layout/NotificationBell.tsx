@@ -201,7 +201,7 @@ export function NotificationBell() {
                   {!a.lida && (
                     <div
                       className="w-2 h-2 rounded-full flex-shrink-0 mt-1"
-                      style={{ background: "#f97316" }}
+                      style={{ background: "#1a5cdb" }}
                     />
                   )}
                 </div>

@@ -90,7 +90,7 @@ export function ListaFaltantes({ itens, selecionadas, onToggle, onMarcarTodas, o
                 type="checkbox"
                 checked={selecionadas.has(item.chave)}
                 onChange={() => onToggle(item.chave)}
-                className="accent-orange-500 flex-shrink-0 mt-1"
+                className="accent-blue-600 flex-shrink-0 mt-1"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -128,7 +128,7 @@ export function ListaFaltantes({ itens, selecionadas, onToggle, onMarcarTodas, o
                       type="checkbox"
                       checked={selecionadas.has(item.chave)}
                       onChange={() => onToggle(item.chave)}
-                      className="accent-orange-500"
+                      className="accent-blue-600"
                     />
                   </Td>
                   <Td className="whitespace-nowrap">NF {item.numero}{item.serie ? `/${item.serie}` : ""}</Td>

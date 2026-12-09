@@ -101,8 +101,8 @@ export function LinkMotoristaModal({ open, onClose, modo = "entrega", id, codigo
   return (
     <Modal open={open} onClose={onClose} title={m.titulo} size="md">
       <div className="space-y-4">
-        <div className="flex items-start gap-3 p-3 rounded-xl" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-          <Smartphone size={18} className="text-orange-500 flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-3 rounded-xl" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+          <Smartphone size={18} className="text-blue-600 flex-shrink-0 mt-0.5" />
           <p className="text-sm" style={{ color: "var(--text2)" }}>{m.texto}</p>
         </div>
 

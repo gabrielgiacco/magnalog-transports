@@ -56,7 +56,7 @@ function Linha({ n, podeRevisar, onMudou, onFoto }: { n: Confirmada; podeRevisar
 
       <div className="flex-1 min-w-0 space-y-1 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-orange-400">{n.codigoProduto}</span>
+          <span className="font-mono text-xs text-blue-400">{n.codigoProduto}</span>
           {n.revisadaEm
             ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">aprovada por {n.revisadaPor}</span>
             : <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">aguardando revisão</span>}
@@ -142,7 +142,7 @@ export default function NormasConfirmadasPage() {
             className={`${entrada} w-72`} style={estilo} />
           {[["AGUARDANDO", "Aguardando revisão"], ["APROVADA", "Aprovadas"], ["", "Todas"]].map(([v, rotulo]) => (
             <button key={v} onClick={() => setStatus(v)}
-              className={`px-3 py-1.5 rounded-full text-xs border ${status === v ? "border-orange-400 text-orange-300" : ""}`}
+              className={`px-3 py-1.5 rounded-full text-xs border ${status === v ? "border-blue-400 text-blue-300" : ""}`}
               style={status === v ? undefined : { borderColor: "var(--border)", color: "var(--text3)" }}>{rotulo}</button>
           ))}
           <Link href="/configuracoes/normas" className="ml-auto text-xs text-sky-400 hover:underline">Voltar às normas</Link>

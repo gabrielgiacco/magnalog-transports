@@ -36,7 +36,7 @@ const depositoIcon = new L.Icon({
 function ordemIcon(n: number) {
   return L.divIcon({
     className: "",
-    html: `<div style="width:26px;height:26px;border-radius:50%;background:#f97316;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);color:#fff;font:700 12px/21px system-ui,sans-serif;text-align:center;">${n}</div>`,
+    html: `<div style="width:26px;height:26px;border-radius:50%;background:#1a5cdb;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);color:#fff;font:700 12px/21px system-ui,sans-serif;text-align:center;">${n}</div>`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
     popupAnchor: [0, -14],
@@ -207,7 +207,7 @@ export default function RouteMap({ entregas, selectedIds, onToggleEntrega, focus
               <div className="p-1 min-w-[200px]">
                 <div className="font-bold text-sm text-slate-800 mb-1">{entrega.razaoSocial}</div>
                 
-                <div className="text-[10px] uppercase font-bold text-orange-500 tracking-wider mb-2">
+                <div className="text-[10px] uppercase font-bold text-blue-600 tracking-wider mb-2">
                   {entrega.notas && entrega.notas.length > 0 
                     ? entrega.notas.map((n: any) => n.numero).join(", ") 
                     : entrega.codigo}

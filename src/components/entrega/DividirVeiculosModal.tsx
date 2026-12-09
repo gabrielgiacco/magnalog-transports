@@ -68,7 +68,7 @@ export function DividirVeiculosModal({ open, onClose, entrega, onDividido }: {
                     key={n}
                     type="button"
                     onClick={() => mudar(() => setQtd(n))}
-                    className={`flex-1 py-2 rounded-lg border text-sm font-bold transition-all ${qtd === n ? "bg-orange-500 text-white border-orange-500" : ""}`}
+                    className={`flex-1 py-2 rounded-lg border text-sm font-bold transition-all ${qtd === n ? "bg-blue-600 text-white border-blue-600" : ""}`}
                     style={qtd === n ? undefined : { background: "var(--surface2)", borderColor: "var(--border)", color: "var(--text2)" }}
                   >
                     {n}

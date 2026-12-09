@@ -127,7 +127,7 @@ export function ListaClassificada({
             className="w-full flex items-center gap-3 px-4 py-2"
             style={{
               borderTop: i > 0 ? "1px solid var(--border)" : "none",
-              background: selecionadas.has(item.chave) ? "rgba(249,115,22,.08)" : "transparent",
+              background: selecionadas.has(item.chave) ? "rgba(26,92,219,.08)" : "transparent",
               opacity: item.jaExiste ? 0.5 : 1,
             }}
           >
@@ -136,7 +136,7 @@ export function ListaClassificada({
               checked={selecionadas.has(item.chave)}
               disabled={item.jaExiste}
               onChange={() => onAlternar(item.chave)}
-              className="accent-orange-500 flex-shrink-0"
+              className="accent-blue-600 flex-shrink-0"
             />
             <div className="flex-1 flex items-center gap-3 min-w-0">
               <Colunas modo={modo} item={item} tiposCompra={tiposCompra} onAlterarTipo={onAlterarTipo} />

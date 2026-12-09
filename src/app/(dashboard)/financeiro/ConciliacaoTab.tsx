@@ -164,7 +164,7 @@ export function ConciliacaoTab() {
       <Card className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="flex items-start gap-3">
-            <Landmark size={20} className="text-orange-500 flex-shrink-0 mt-0.5" />
+            <Landmark size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <div className="text-sm font-semibold">Conciliação bancária</div>
               <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>
@@ -268,7 +268,7 @@ export function ConciliacaoTab() {
 
                   {d?.acao === "criar" && (
                     <label className="flex items-center gap-2 mt-2 text-[11px] cursor-pointer" style={{ color: "var(--text2)" }}>
-                      <input type="checkbox" checked={d.foraDoDre} className="accent-orange-500"
+                      <input type="checkbox" checked={d.foraDoDre} className="accent-blue-600"
                         onChange={(e) => marcar(t.id, { acao: "criar", foraDoDre: e.target.checked })} />
                       Ignorar nos totais do DRE (mantém no caixa)
                     </label>
@@ -325,7 +325,7 @@ export function ConciliacaoTab() {
       <Modal open={showConta} onClose={() => { setShowConta(false); setArquivoPendente(null); }} title="Conta bancária" size="sm">
         <div className="space-y-3">
           {arquivoPendente && (
-            <div className="p-3 rounded-xl text-xs" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)", color: "var(--text2)" }}>
+            <div className="p-3 rounded-xl text-xs" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)", color: "var(--text2)" }}>
               O extrato traz a conta <b>{novaConta.identificadorOfx || "sem identificador"}</b>, que ainda não está
               cadastrada. Cadastre e o import continua sozinho — nos próximos arquivos ela é reconhecida automaticamente.
             </div>

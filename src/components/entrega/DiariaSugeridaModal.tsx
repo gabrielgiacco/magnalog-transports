@@ -92,7 +92,7 @@ function Pergunta({ entregaId, sugestao, diariasExistentes, onSim, onNao }: Prop
             <button key={m.codigo} type="button" onClick={() => setMotivo(m.codigo)}
               className="px-2.5 py-2 rounded-lg text-xs text-left border transition-colors"
               style={motivo === m.codigo
-                ? { background: "rgba(249,115,22,.12)", borderColor: "var(--accent)", color: "var(--text)", fontWeight: 700 }
+                ? { background: "rgba(26,92,219,.12)", borderColor: "var(--accent)", color: "var(--text)", fontWeight: 700 }
                 : { background: "var(--surface2)", borderColor: "var(--border)", color: "var(--text2)" }}>
               {m.rotulo}
             </button>

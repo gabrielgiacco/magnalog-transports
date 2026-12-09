@@ -359,8 +359,8 @@ export function TicketModal({
                     key={s.tipo}
                     className="rounded-xl p-3"
                     style={{
-                      background: st.marcado ? "rgba(249,115,22,.06)" : "var(--surface2)",
-                      border: `1px solid ${st.marcado ? "rgba(249,115,22,.3)" : "var(--border)"}`,
+                      background: st.marcado ? "rgba(26,92,219,.06)" : "var(--surface2)",
+                      border: `1px solid ${st.marcado ? "rgba(26,92,219,.3)" : "var(--border)"}`,
                     }}
                   >
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -368,7 +368,7 @@ export function TicketModal({
                         type="checkbox"
                         checked={st.marcado}
                         onChange={(e) => setSel((p) => ({ ...p, [s.tipo]: { ...p[s.tipo], marcado: e.target.checked } }))}
-                        className="accent-orange-500 w-4 h-4"
+                        className="accent-blue-600 w-4 h-4"
                       />
                       <span className="text-sm font-bold flex-1">{s.label}</span>
                       <span className="text-xs font-mono" style={{ color: "var(--text3)" }}>

@@ -35,7 +35,7 @@ export function MenuUsuarioPortal({ user }: { user: any }) {
         aria-label="Menu do usuário"
         aria-expanded={aberto}
         className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white"
-        style={user?.image ? undefined : { background: "linear-gradient(140deg,#f97316,#c2410c)" }}
+        style={user?.image ? undefined : { background: "linear-gradient(140deg,#1a5cdb,#0b3a99)" }}
       >
         {user?.image ? <img src={user.image} alt="" className="w-full h-full object-cover" /> : inicial}
       </button>

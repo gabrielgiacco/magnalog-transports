@@ -185,7 +185,7 @@ export default function DashboardPage() {
                           fontSize: 12,
                           boxShadow: "0 8px 24px rgba(0,0,0,.4)",
                         }}
-                        cursor={{ fill: "rgba(249,115,22,.06)" }}
+                        cursor={{ fill: "rgba(26,92,219,.06)" }}
                       />
                       <Bar dataKey="entregas" radius={[5, 5, 0, 0]}>
                         {barData.map((_: any, i: number) => (

@@ -26,10 +26,15 @@ export function HeroBanner({
 }) {
   return (
     <section
-      className="relative overflow-hidden flex flex-wrap items-center justify-between gap-5 px-5 py-5 rounded-[14px]"
-      style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+      className="ml-hero-bg relative overflow-hidden flex flex-wrap items-center justify-between gap-5 px-5 py-5 rounded-[14px]"
+      style={{ border: "1px solid var(--border)" }}
     >
       <div className="ml-grid" />
+      {/* Arcos da marca (azul grosso, vermelho fino) saindo da direita: decoracao pura. */}
+      <svg aria-hidden className="pointer-events-none absolute right-0 top-0 h-full w-[360px]" viewBox="0 0 360 200" preserveAspectRatio="xMaxYMid slice">
+        <path d="M360 -20 C 240 40, 240 160, 360 220" fill="none" stroke="#1a5cdb" strokeWidth="22" opacity=".22" />
+        <path d="M360 -10 C 270 50, 270 150, 360 210" fill="none" stroke="#d92027" strokeWidth="10" opacity=".22" />
+      </svg>
       <div className="relative min-w-[240px] flex-1">
         <div className="font-mono text-[10px] tracking-[.2em]" style={{ color: "var(--cyan)" }}>
           OPERAÇÃO EM TEMPO REAL
@@ -37,11 +42,15 @@ export function HeroBanner({
         <div className="mt-2 font-head text-[22px] sm:text-[25px] font-extrabold tracking-tight">{greeting}</div>
         <div className="mt-1.5 text-[13px] max-w-[460px]" style={{ color: "var(--text2)" }}>{resumo}</div>
       </div>
+      {/* Logo da marca em cartao branco, so em telas maiores para nao apertar o banner. */}
+      <div className="relative hidden sm:flex items-center rounded-2xl bg-white px-[26px] py-4 shadow-[0_6px_18px_rgba(0,0,0,.18)]">
+        <img src="/logo.png" alt="Magna Log" className="h-16 w-auto" />
+      </div>
       <div className="relative flex gap-2.5 flex-wrap">
         {destaques.map((d) => {
           const color = TONE_COLOR[d.tone];
-          const tint = d.tone === "accent" ? "rgba(249,115,22,.08)" : "rgba(34,211,238,.07)";
-          const line = d.tone === "accent" ? "rgba(249,115,22,.28)" : "rgba(34,211,238,.25)";
+          const tint = d.tone === "accent" ? "rgba(26,92,219,.08)" : "rgba(34,211,238,.07)";
+          const line = d.tone === "accent" ? "rgba(26,92,219,.28)" : "rgba(34,211,238,.25)";
           return (
             <div key={d.label} className="px-4 py-3 rounded-[11px] min-w-[132px]" style={{ background: tint, border: `1px solid ${line}` }}>
               <div className="font-mono text-[9px] tracking-[.16em]" style={{ color }}>{d.label}</div>

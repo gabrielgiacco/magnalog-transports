@@ -92,7 +92,7 @@ export function TabelaRevisao({ linhas, setLinhas, alturaPaleteVazioCm, temCarga
                     <input type="checkbox" checked={l.marcada} disabled={a.mantida} title={a.mantida ? "Confirmada pelo conferente — não é sobrescrita" : undefined}
                       onChange={(e) => mudar(l.codigo, (x) => ({ ...x, marcada: e.target.checked }))} />
                   </td>
-                  <td className="p-2 font-mono whitespace-nowrap">{l.codigo}{l.naCarga && <span className="ml-1 text-[9px] px-1 rounded bg-orange-500/20 text-orange-300">carga</span>}</td>
+                  <td className="p-2 font-mono whitespace-nowrap">{l.codigo}{l.naCarga && <span className="ml-1 text-[9px] px-1 rounded bg-blue-600/20 text-blue-300">carga</span>}</td>
                   <td className="p-2 min-w-[14rem]">{l.descricao}</td>
                   <td className="p-2 min-w-[12rem]" style={{ color: "var(--text3)" }}>
                     {l.descricaoPlanilha || "—"}

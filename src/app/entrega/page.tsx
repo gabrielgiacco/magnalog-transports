@@ -30,7 +30,7 @@ export default function EntregaIndexPage() {
         <div className="rounded-2xl p-6 border animate-fadeIn"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
           <div className="flex gap-3 items-start mb-4">
-            <div className="p-2 rounded-xl flex-shrink-0" style={{ background: "rgba(249,115,22,0.1)", color: "#f97316" }}>
+            <div className="p-2 rounded-xl flex-shrink-0" style={{ background: "rgba(26,92,219,0.1)", color: "var(--accent)" }}>
               <AlertCircle size={18} />
             </div>
             <div>
@@ -70,7 +70,7 @@ export default function EntregaIndexPage() {
           <button
             type="submit"
             disabled={!codigo.trim()}
-            className="w-full py-2.5 rounded-xl text-sm font-bold transition-all text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl text-sm font-bold transition-all text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <span>Consultar Rastreamento</span>
             <ArrowRight size={14} />

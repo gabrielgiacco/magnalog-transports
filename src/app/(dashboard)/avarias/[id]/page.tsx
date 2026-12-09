@@ -227,11 +227,11 @@ export default function AvariaDetailPage() {
                     <div className="flex flex-col items-center gap-1 flex-1">
                       <button onClick={() => next && (s.key === "RESOLVIDA" ? setShowResolve(true) : handleStatusChange(s.key))}
                         disabled={saving || (!next && !current)}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${current ? "ring-2 ring-orange-400 scale-110" : ""} ${next ? "cursor-pointer hover:scale-110" : done ? "" : "opacity-30 cursor-not-allowed"}`}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${current ? "ring-2 ring-blue-400 scale-110" : ""} ${next ? "cursor-pointer hover:scale-110" : done ? "" : "opacity-30 cursor-not-allowed"}`}
                         style={{ background: done || current ? "var(--accent)" : "var(--surface2)", border: current ? "2px solid var(--accent)" : "1px solid var(--border)" }}>
                         {done ? <CheckCircle2 size={18} color="#fff" /> : <Icon size={16} style={{ color: current ? "#fff" : "var(--text3)" }} />}
                       </button>
-                      <span className={`text-[9px] font-mono text-center leading-tight ${current ? "text-orange-600 font-bold" : done ? "text-slate-400" : "text-slate-300"}`}>{s.label}</span>
+                      <span className={`text-[9px] font-mono text-center leading-tight ${current ? "text-blue-700 font-bold" : done ? "text-slate-400" : "text-slate-300"}`}>{s.label}</span>
                     </div>
                     {i < STATUS_FLOW.length - 1 && <div className="h-px flex-none w-4" style={{ background: i < currentIdx ? "var(--accent)" : "var(--border)" }} />}
                   </div>
@@ -448,7 +448,7 @@ export default function AvariaDetailPage() {
                 <div className="flex items-center gap-3 px-4 py-2" style={{ background: "var(--surface2)", borderBottom: "1px solid var(--border)" }}>
                   <button onClick={toggleAllDevs} className="flex items-center gap-2 text-xs font-medium" style={{ color: "var(--text2)" }}>
                     {avaria.devolucoes.filter((d: any) => d.status === "PENDENTE").every((d: any) => selectedDevs.includes(d.id))
-                      ? <CheckSquare size={16} className="text-orange-500" />
+                      ? <CheckSquare size={16} className="text-blue-600" />
                       : <Square size={16} className="text-slate-400" />
                     }
                     Selecionar todas pendentes
@@ -479,8 +479,8 @@ export default function AvariaDetailPage() {
       {/* Saída Modal */}
       <Modal open={showSaida} onClose={() => setShowSaida(false)} title={`Dar Saída — ${selectedDevs.length} NF(s)`} size="md">
         <div className="space-y-4">
-          <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(249,115,22,.08)", border: "1px solid rgba(249,115,22,.2)" }}>
-            <LogOut size={18} className="text-orange-500 flex-shrink-0" />
+          <div className="p-3 rounded-xl flex items-center gap-3" style={{ background: "rgba(26,92,219,.08)", border: "1px solid rgba(26,92,219,.2)" }}>
+            <LogOut size={18} className="text-blue-600 flex-shrink-0" />
             <p className="text-sm" style={{ color: "var(--text2)" }}>
               Registre os dados de quem retirou a mercadoria para controle interno.
             </p>
@@ -613,7 +613,7 @@ function NFDevCard({ dev, selected, onToggle, onUpdateStatus, onDelete, produtos
         {/* Checkbox */}
         {isPendente && (
           <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="flex-shrink-0">
-            {selected ? <CheckSquare size={18} className="text-orange-500" /> : <Square size={18} className="text-slate-400" />}
+            {selected ? <CheckSquare size={18} className="text-blue-600" /> : <Square size={18} className="text-slate-400" />}
           </button>
         )}
         {!isPendente && <div className="w-[18px]" />}
