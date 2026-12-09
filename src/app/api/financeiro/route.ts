@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
@@ -252,14 +253,14 @@ export async function GET(req: NextRequest) {
         // Primeira viagem deste motorista nesta data → mantém o valor da diária
         diariaVistos.set(key, v.codigo);
         v.valorMotorista = v.motoristaValorDiaria || v.valorMotorista;
-        v.saldoMotorista = v.valorMotorista + (v.valorDescarga || 0) - (v.adiantamentoMotorista || 0) - (v.valorSaida || 0) - (v.descontosMotorista || 0);
+        v.saldoMotorista = calcularSaldoMotorista(v);
         v.isDiariaPrincipal = true;
       } else {
         // Viagem adicional do mesmo dia → valor motorista = 0 (diária já cobrada)
         v.valorMotoristaOriginal = v.valorMotorista;
         v.valorMotoristaOriginal = v.valorMotorista;
         v.valorMotorista = 0;
-        v.saldoMotorista = (v.valorDescarga || 0) - (v.adiantamentoMotorista || 0) - (v.valorSaida || 0) - (v.descontosMotorista || 0);
+        v.saldoMotorista = calcularSaldoMotorista(v);
         v.isDiariaExtra = true;
         v.diariaCobradaEm = diariaVistos.get(key);
       }
@@ -426,10 +427,14 @@ export async function PATCH(req: NextRequest) {
   const vMotorista = valorMotorista ?? current.valorMotorista ?? 0;
   const vAdiantamento = adiantamentoMotorista ?? current.adiantamentoMotorista ?? 0;
   const vSaida = valorSaida ?? current.valorSaida ?? 0;
-  const vDescarga = valorDescarga ?? current.valorDescarga ?? 0;
   const vDescontos = descontosMotorista ?? current.descontosMotorista ?? 0;
-  
-  const saldoFinalMotorista = vMotorista + vDescarga - vAdiantamento - vSaida - vDescontos;
+
+  const saldoFinalMotorista = calcularSaldoMotorista({
+    valorMotorista: vMotorista,
+    adiantamentoMotorista: vAdiantamento,
+    valorSaida: vSaida,
+    descontosMotorista: vDescontos,
+  });
 
   // Build update data
   const updateData: any = {

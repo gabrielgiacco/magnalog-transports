@@ -8,6 +8,64 @@ import { calcularDescarga } from "@/lib/descarga-calc";
 import { realinharAvariasDaEntrega } from "@/lib/avaria-entrega";
 import { baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
 import { registrarStatus } from "@/lib/status-historico";
+import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+// Dias de armazenagem entre a entrada e a saida, com as horas zeradas.
+function diasEntreDatas(entrada: Date | string, saida: Date | string): number {
+  const dataEntrada = new Date(entrada); dataEntrada.setHours(0, 0, 0, 0);
+  const dataSaida = new Date(saida); dataSaida.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.floor((dataSaida.getTime() - dataEntrada.getTime()) / MS_PER_DAY));
+}
+
+// Armazenagem por emitente (embarcador) das NFs, a partir de TabelaArmazenagem.
+// Regra unica: usada na exibicao (GET) e na gravacao (PUT). Sem saida, conta ate
+// hoje. Sem chegada, conta desde a criacao da entrega.
+async function calcularArmazenagem(e: {
+  dataChegada: Date | null;
+  createdAt: Date;
+  dataEntrega: Date | null;
+  quantidadePaletes: number;
+  notas: { emitenteCnpj: string }[];
+}) {
+  if (e.quantidadePaletes <= 0 || e.notas.length === 0) return null;
+  const emitentesCnpjs = Array.from(new Set(e.notas.map((n) => n.emitenteCnpj).filter(Boolean)));
+  if (emitentesCnpjs.length === 0) return null;
+  const tabelas = await prisma.tabelaArmazenagem.findMany({ where: { cnpjCliente: { in: emitentesCnpjs } } });
+  if (tabelas.length === 0) return null;
+
+  const diasDecorridos = diasEntreDatas(e.dataChegada || e.createdAt, e.dataEntrega || new Date());
+  const porFornecedor = tabelas.map((t) => {
+    const diasCobraveis = Math.max(0, diasDecorridos - (t.diasFree || 0));
+    const valorCalculado = diasCobraveis * (t.valorPaleteDia || 0) * (e.quantidadePaletes || 0);
+    return {
+      cnpjFornecedor: t.cnpjCliente,
+      nomeFornecedor: t.nomeCliente,
+      diasFree: t.diasFree,
+      valorPaleteDia: t.valorPaleteDia,
+      diasCobraveis,
+      valorCalculado,
+    };
+  });
+
+  return {
+    diasDecorridos,
+    emAberto: !e.dataEntrega,
+    fornecedores: porFornecedor,
+    valorTotal: porFornecedor.reduce((s, f) => s + f.valorCalculado, 0),
+  };
+}
+
+// Campos que o sistema controla. A UI nunca os envia; se enviasse, mudaria
+// estado fora da regra (rota, fatura, token de upload, timestamps).
+const CAMPOS_DO_SISTEMA = [
+  "uploadToken", "uploadTokenExpira", "faturaId", "fatura", "updatedAt",
+  "clienteId", "rotaId", "ordemRota",
+  "motoristaCompl", "veiculoCompl", "qualidade", "posicoes", "historicoStatus",
+  "anexos", "avarias", "contasPagar", "lancamentos", "depositoItens", "notasServico",
+  "diarias", "solicitacoesTicket", "mensagensWhats",
+];
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireApi();
@@ -99,44 +157,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     return { ...nfSemXml, produtos: produtosComNormas, infAdicionais, infFisco, emitente };
   });
 
-  // Compute armazenagem automatically from TabelaArmazenagem per fornecedor/emitente das NFs
-  let armazenagemCalc: any = null;
-  if (entrega.quantidadePaletes > 0 && entrega.notas.length > 0) {
-    const emitentesCnpjs = Array.from(new Set(entrega.notas.map((n: any) => n.emitenteCnpj).filter(Boolean))) as string[];
-    if (emitentesCnpjs.length > 0) {
-      const tabelas = await prisma.tabelaArmazenagem.findMany({
-        where: { cnpjCliente: { in: emitentesCnpjs } },
-      });
-      if (tabelas.length > 0) {
-        const MS_PER_DAY = 1000 * 60 * 60 * 24;
-        const entrada = entrega.dataChegada || entrega.createdAt;
-        const saida = entrega.dataEntrega || new Date();
-        const dataEntrada = new Date(entrada); dataEntrada.setHours(0, 0, 0, 0);
-        const dataSaida = new Date(saida); dataSaida.setHours(0, 0, 0, 0);
-        const diasDecorridos = Math.max(0, Math.floor((dataSaida.getTime() - dataEntrada.getTime()) / MS_PER_DAY));
-
-        const porFornecedor = tabelas.map((t: any) => {
-          const diasCobraveis = Math.max(0, diasDecorridos - (t.diasFree || 0));
-          const valorCalculado = diasCobraveis * (t.valorPaleteDia || 0) * (entrega.quantidadePaletes || 0);
-          return {
-            cnpjFornecedor: t.cnpjCliente,
-            nomeFornecedor: t.nomeCliente,
-            diasFree: t.diasFree,
-            valorPaleteDia: t.valorPaleteDia,
-            diasCobraveis,
-            valorCalculado,
-          };
-        });
-
-        armazenagemCalc = {
-          diasDecorridos,
-          emAberto: !entrega.dataEntrega,
-          fornecedores: porFornecedor,
-          valorTotal: porFornecedor.reduce((s: number, f: any) => s + f.valorCalculado, 0),
-        };
-      }
-    }
-  }
+  // Armazenagem por emitente das NFs (mesma regra usada na gravacao do PUT)
+  const armazenagemCalc = await calcularArmazenagem(entrega);
 
   // Trilha do que o motorista fez pelo link. So este tipo de evento: e o que
   // distingue "o motorista confirmou" de "a equipe mudou o status".
@@ -259,9 +281,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       const vSaida = valorSaida ?? current?.valorSaida ?? 0;
       const vAdiantamento = adiantamentoMotorista ?? current?.adiantamentoMotorista ?? 0;
       const vDescontos = descontosMotorista ?? current?.descontosMotorista ?? 0;
-      // Descarga NAO entra no saldo do motorista - eh reembolso da MAGNA LOG (empresa paga
-      // e a transportadora reembolsa via faturamento).
-      data.saldoMotorista = vMotorista - vAdiantamento - vSaida - vDescontos;
+      data.saldoMotorista = calcularSaldoMotorista({
+        valorMotorista: vMotorista,
+        adiantamentoMotorista: vAdiantamento,
+        valorSaida: vSaida,
+        descontosMotorista: vDescontos,
+      });
     }
 
     // Auto-recalcula descarga quando paletes ou veiculo mudam E valorDescarga
@@ -301,26 +326,28 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       data.saldoMotoristaCompl = vMotoristaCompl - vAdiantamentoCompl - vSaidaCompl - vDescontosCompl;
     }
 
-    // Calcular armazenagem automaticamente com base na tabela do cliente
+    // Armazenagem: mesma regra do GET (emitentes das NFs, horas zeradas, criacao
+    // quando falta a chegada). Grava so com a saida ja definida.
     {
-      const current = await prisma.entrega.findUnique({ where: { id: params.id } });
+      const current = await prisma.entrega.findUnique({
+        where: { id: params.id },
+        include: { notas: { select: { emitenteCnpj: true } } },
+      });
       if (current) {
-        const chegada = data.dataChegada || current.dataChegada;
-        const entregaDate = data.dataEntrega || current.dataEntrega;
+        const chegada = "dataChegada" in data ? data.dataChegada : current.dataChegada;
+        const dataEntrega = "dataEntrega" in data ? data.dataEntrega : current.dataEntrega;
         const paletes = data.quantidadePaletes ?? current.quantidadePaletes ?? 0;
 
-        if (chegada && entregaDate && paletes > 0) {
-          const dias = Math.max(0, Math.floor((new Date(entregaDate).getTime() - new Date(chegada).getTime()) / (1000 * 60 * 60 * 24)));
-          data.diasArmazenagem = dias;
-
-          // Buscar tabela de armazenagem do cliente
-          const tabela = await prisma.tabelaArmazenagem.findUnique({ where: { cnpjCliente: current.cnpj } });
-          if (tabela) {
-            const diasCobrados = Math.max(0, dias - tabela.diasFree);
-            data.valorArmazenagem = diasCobrados * paletes * tabela.valorPaleteDia;
-          }
-        } else if (chegada && entregaDate) {
-          data.diasArmazenagem = Math.max(0, Math.floor((new Date(entregaDate).getTime() - new Date(chegada).getTime()) / (1000 * 60 * 60 * 24)));
+        if (dataEntrega) {
+          data.diasArmazenagem = diasEntreDatas(chegada || current.createdAt, dataEntrega);
+          const calc = await calcularArmazenagem({
+            dataChegada: chegada,
+            createdAt: current.createdAt,
+            dataEntrega,
+            quantidadePaletes: paletes,
+            notas: current.notas,
+          });
+          if (calc) data.valorArmazenagem = calc.valorTotal;
         }
       }
     }
@@ -336,6 +363,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     delete data.id;
     delete data.codigo;
     delete data.createdAt;
+    for (const campo of CAMPOS_DO_SISTEMA) delete data[campo];
 
     // Concluir a entrega ou tirá-la de OCORRENCIA encerra as ocorrências que
     // ainda estão abertas. O "Resolver Ocorrência" baixa antes, com o texto do
@@ -495,40 +523,47 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   // Criar nova entrega com dados do mesmo destinatário. Herda dataChegada e a
   // agenda da original: a agenda ja foi definida (muitas vezes pelo "Separar por
   // agenda", a partir dos dados adicionais) e separar notas nao a muda.
-  const novaEntrega = await prisma.entrega.create({
-    data: {
-      codigo,
-      cnpj: entregaOrigem.cnpj,
-      razaoSocial: entregaOrigem.razaoSocial,
-      cidade: entregaOrigem.cidade,
-      uf: entregaOrigem.uf,
-      endereco: entregaOrigem.endereco,
-      bairro: entregaOrigem.bairro,
-      cep: entregaOrigem.cep,
-      pesoTotal,
-      volumeTotal,
-      status: entregaOrigem.status,
-      dataChegada: entregaOrigem.dataChegada,
-      dataAgendada: entregaOrigem.dataAgendada,
-    },
-  });
-
-  // Mover notas para nova entrega
-  await prisma.notaFiscal.updateMany({
-    where: { id: { in: body.notaIds } },
-    data: { entregaId: novaEntrega.id },
-  });
-
-  // Recalcular totais da entrega original
-  const notasRestantes = entregaOrigem.notas.filter((n) => !body.notaIds.includes(n.id));
+  // Criar a nova entrega, mover as notas e recalcular a original: tudo ou nada.
+  // Só mexe nas notas já validadas acima (que pertencem a esta entrega).
+  const idsSeparar = notasParaSeparar.map((n) => n.id);
+  const notasRestantes = entregaOrigem.notas.filter((n) => !idsSeparar.includes(n.id));
   const novoCodigo = notasRestantes.map((n) => n.numero).join(" / ");
-  await prisma.entrega.update({
-    where: { id: params.id },
-    data: {
-      codigo: novoCodigo || entregaOrigem.codigo,
-      pesoTotal: notasRestantes.reduce((s, n) => s + n.pesoBruto, 0),
-      volumeTotal: notasRestantes.reduce((s, n) => s + n.volumes, 0),
-    },
+  const novaEntrega = await prisma.$transaction(async (tx) => {
+    const nova = await tx.entrega.create({
+      data: {
+        codigo,
+        cnpj: entregaOrigem.cnpj,
+        razaoSocial: entregaOrigem.razaoSocial,
+        cidade: entregaOrigem.cidade,
+        uf: entregaOrigem.uf,
+        endereco: entregaOrigem.endereco,
+        bairro: entregaOrigem.bairro,
+        cep: entregaOrigem.cep,
+        pesoTotal,
+        volumeTotal,
+        status: entregaOrigem.status,
+        dataChegada: entregaOrigem.dataChegada,
+        dataAgendada: entregaOrigem.dataAgendada,
+      },
+    });
+
+    // Mover notas para nova entrega
+    await tx.notaFiscal.updateMany({
+      where: { id: { in: idsSeparar } },
+      data: { entregaId: nova.id },
+    });
+
+    // Recalcular totais da entrega original
+    await tx.entrega.update({
+      where: { id: params.id },
+      data: {
+        codigo: novoCodigo || entregaOrigem.codigo,
+        pesoTotal: notasRestantes.reduce((s, n) => s + n.pesoBruto, 0),
+        volumeTotal: notasRestantes.reduce((s, n) => s + n.volumes, 0),
+      },
+    });
+
+    return nova;
   });
 
   // A avaria acompanha a NF que mudou de entrega
@@ -559,10 +594,11 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     select: { codigo: true, razaoSocial: true, _count: { select: { notas: true } } },
   });
 
-  // Deletar registros relacionados antes de deletar a entrega
-  await prisma.notaFiscal.deleteMany({ where: { entregaId: params.id } });
-
-  await prisma.entrega.delete({ where: { id: params.id } });
+  // Deletar registros relacionados antes de deletar a entrega (tudo ou nada)
+  await prisma.$transaction([
+    prisma.notaFiscal.deleteMany({ where: { entregaId: params.id } }),
+    prisma.entrega.delete({ where: { id: params.id } }),
+  ]);
 
   await logFromRequest(req, "ENTREGA_APAGADA", {
     user: { id: user.id, email: user.email, name: user.name, role: user.role },

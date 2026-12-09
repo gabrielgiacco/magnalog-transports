@@ -63,6 +63,34 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (body.valorMotorista !== undefined) data.valorMotorista = parseFloat(body.valorMotorista) || 0;
   if (body.observacoes !== undefined) data.observacoes = body.observacoes;
 
+  // Validação antes de qualquer escrita: se alguma entrega não puder entrar ou
+  // sair, a operação inteira é recusada (nada fica gravado pela metade).
+  if (body.removeEntregaId) {
+    const naRota = await prisma.entrega.count({ where: { id: body.removeEntregaId, rotaId: params.id } });
+    if (naRota === 0) return NextResponse.json({ error: "Entrega não está nesta rota" }, { status: 404 });
+  }
+  const idsParaAdicionar: string[] = [
+    ...(body.addEntregaId ? [body.addEntregaId as string] : []),
+    ...(Array.isArray(body.addEntregaIds) ? (body.addEntregaIds as string[]) : []),
+  ];
+  if (idsParaAdicionar.length > 0) {
+    const candidatas = await prisma.entrega.findMany({
+      where: { id: { in: idsParaAdicionar } },
+      select: { id: true, codigo: true, status: true, rotaId: true },
+    });
+    if (candidatas.length !== new Set(idsParaAdicionar).size) {
+      return NextResponse.json({ error: "Alguma entrega informada não foi encontrada" }, { status: 404 });
+    }
+    const concluidas = candidatas.filter((e) => e.status === "ENTREGUE" || e.status === "FINALIZADO");
+    if (concluidas.length > 0) {
+      return NextResponse.json({ error: `Entrega já concluída não pode entrar na rota: ${concluidas.map((e) => e.codigo).join(", ")}` }, { status: 400 });
+    }
+    const outraRota = candidatas.filter((e) => e.rotaId && e.rotaId !== params.id);
+    if (outraRota.length > 0) {
+      return NextResponse.json({ error: `Entrega já está em outra rota: ${outraRota.map((e) => e.codigo).join(", ")}. Tire da outra rota antes.` }, { status: 400 });
+    }
+  }
+
   // 1. Recalcular totais se houve mudança nas entregas (isso precisa ser feito antes do update final da rota)
   const queryEntregas = await prisma.entrega.findMany({
     where: { rotaId: params.id },
@@ -123,26 +151,25 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     await registrarStatus(prisma, mudancasPara(antes, statusNovaEntrega), "ROTA", auth.user.id);
   }
   if (body.addEntregaIds && Array.isArray(body.addEntregaIds)) {
+    const ids = body.addEntregaIds as string[];
     // Entrega adicionada depois vai para o fim da sequencia.
     const ultima = await prisma.entrega.aggregate({ where: { rotaId: params.id }, _max: { ordemRota: true } });
     let proxima = (ultima._max.ordemRota ?? 0) + 1;
-    await prisma.$transaction(
-      (body.addEntregaIds as string[]).map((id) =>
-        prisma.entrega.update({ where: { id }, data: { ordemRota: proxima++ } })
-      )
-    );
-    const antesAdd = await statusAntes(prisma, { id: { in: body.addEntregaIds } });
-    await prisma.entrega.updateMany({
-      where: { id: { in: body.addEntregaIds } },
-      data: {
-        rotaId: params.id,
-        motoristaId: (updatedRota as any).motoristaId,
-        veiculoId: (updatedRota as any).veiculoId,
-        valorMotorista: (updatedRota as any).valorMotorista,
-        dataAgendada: updatedRota.data,
-        status: statusNovaEntrega
-      },
-    });
+    const antesAdd = await statusAntes(prisma, { id: { in: ids } });
+    await prisma.$transaction([
+      ...ids.map((id) => prisma.entrega.update({ where: { id }, data: { ordemRota: proxima++ } })),
+      prisma.entrega.updateMany({
+        where: { id: { in: ids } },
+        data: {
+          rotaId: params.id,
+          motoristaId: (updatedRota as any).motoristaId,
+          veiculoId: (updatedRota as any).veiculoId,
+          valorMotorista: (updatedRota as any).valorMotorista,
+          dataAgendada: updatedRota.data,
+          status: statusNovaEntrega
+        },
+      }),
+    ]);
     await registrarStatus(prisma, mudancasPara(antesAdd, statusNovaEntrega), "ROTA", auth.user.id);
   }
   // Rota cancelada solta as entregas que ainda nao foram entregues, para poderem
@@ -166,8 +193,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   if (body.removeEntregaId) {
     const antesRemove = await statusAntes(prisma, { id: body.removeEntregaId });
-    await prisma.entrega.update({
-      where: { id: body.removeEntregaId },
+    await prisma.entrega.updateMany({
+      where: { id: body.removeEntregaId, rotaId: params.id },
       data: {
         rotaId: null,
         // Sai da sequencia e do link da rota: o motorista nao pode agir numa

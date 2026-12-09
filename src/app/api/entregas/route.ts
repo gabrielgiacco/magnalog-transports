@@ -3,6 +3,7 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { calcularDescarga } from "@/lib/descarga-calc";
 import { ENTREGA_NAO_ARQUIVADA } from "@/lib/ocorrencia-baixa";
+import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
 
 export const dynamic = "force-dynamic";
 
@@ -342,7 +343,12 @@ export async function POST(req: NextRequest) {
         valorSaida: body.valorSaida || 0,
         adiantamentoMotorista: body.adiantamentoMotorista || 0,
         descontosMotorista: body.descontosMotorista || 0,
-        saldoMotorista: (body.valorMotorista || 0) - (body.adiantamentoMotorista || 0) - (body.valorSaida || 0) - (body.descontosMotorista || 0),
+        saldoMotorista: calcularSaldoMotorista({
+          valorMotorista: body.valorMotorista,
+          adiantamentoMotorista: body.adiantamentoMotorista,
+          valorSaida: body.valorSaida,
+          descontosMotorista: body.descontosMotorista,
+        }),
         dataAdiantamento: body.dataAdiantamento ? new Date(body.dataAdiantamento) : null,
         dataPagamentoSaldo: body.dataPagamentoSaldo ? new Date(body.dataPagamentoSaldo) : null,
         statusCanhoto: body.statusCanhoto || "PENDENTE",
