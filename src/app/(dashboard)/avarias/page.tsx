@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
@@ -71,6 +71,7 @@ function resumoNFs(a: any): string {
 }
 
 type TabView = "dashboard" | "registros" | "devolucoes" | "ocorrencias" | "diarias" | "declaracao" | "declaracao-saida";
+const FILTROS_KEY = "avarias_filters";
 
 export default function AvariasPage() {
   const router = useRouter();
@@ -85,8 +86,25 @@ export default function AvariasPage() {
       if (t && ["dashboard", "registros", "devolucoes", "ocorrencias", "diarias", "declaracao", "declaracao-saida"].includes(t)) {
         setTab(t as TabView);
       }
+      // Filtros de quando saiu para abrir uma avaria/entrega (igual Entregas)
+      try {
+        const f = JSON.parse(sessionStorage.getItem(FILTROS_KEY) || "null");
+        if (f) {
+          setSearch(f.search || ""); setDebouncedSearch(f.search || "");
+          setFilterTipo(f.tipo || ""); setFilterFase(f.fase || ""); setFilterStatus(f.status || "");
+          setPage(f.page || 1);
+          setSearchDev(f.searchDev || "");
+          setSearchOcorrencia(f.searchOcorrencia || ""); setDebouncedSearchOcorrencia(f.searchOcorrencia || "");
+        }
+      } catch {}
     }
   }, []);
+
+  // A aba vai para a URL: voltar de uma avaria ou entrega cai na mesma aba.
+  function trocarAba(t: TabView) {
+    setTab(t);
+    router.replace(`/avarias?tab=${t}`, { scroll: false });
+  }
 
   // Dashboard
   const [resumo, setResumo] = useState<any>(null);
@@ -178,6 +196,18 @@ export default function AvariasPage() {
     const t = setTimeout(() => setDebouncedSearchOcorrencia(searchOcorrencia), 400);
     return () => clearTimeout(t);
   }, [searchOcorrencia]);
+
+  // Guarda os filtros na sessao. A primeira passada e pulada para nao gravar os
+  // valores vazios por cima dos que a montagem acabou de restaurar.
+  const filtrosProntos = useRef(false);
+  useEffect(() => {
+    if (!filtrosProntos.current) { filtrosProntos.current = true; return; }
+    try {
+      sessionStorage.setItem(FILTROS_KEY, JSON.stringify({
+        search, tipo: filterTipo, fase: filterFase, status: filterStatus, page, searchDev, searchOcorrencia,
+      }));
+    } catch {}
+  }, [search, filterTipo, filterFase, filterStatus, page, searchDev, searchOcorrencia]);
 
   // Fetch dashboard
   const fetchResumo = useCallback(async () => {
@@ -746,7 +776,7 @@ export default function AvariasPage() {
             { key: "declaracao", label: "Declaração Recebimento", icon: ClipboardCheck },
             { key: "declaracao-saida", label: "Declaração Saída", icon: LogOut },
           ] as const).map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)}
+            <button key={t.key} onClick={() => trocarAba(t.key)}
               className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${tab === t.key ? "bg-blue-600/10 text-blue-600 shadow-sm" : "text-[var(--text2)] hover:bg-[var(--surface)]"}`}>
               <t.icon size={14} /> {t.label}
             </button>
