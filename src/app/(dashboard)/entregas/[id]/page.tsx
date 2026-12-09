@@ -32,6 +32,7 @@ import { ConfirmarAlturaModal, ProdutoAltura } from "@/components/entrega/Confir
 import { Smartphone, Receipt, MessageCircle } from "lucide-react";
 import { extrairM3 } from "@/lib/agenda-nf";
 import { canhotoPendente, TIPOS_CANHOTO } from "@/lib/canhoto-pendente";
+import { entregaArquivada } from "@/lib/ocorrencia-baixa";
 import { AvisoCanhotoPendente } from "@/components/entrega/AvisoCanhotoPendente";
 import { EditarEntregaModal } from "@/components/entrega/editar/EditarEntregaModal";
 import { STATUS_FLOW } from "@/components/entrega/editar/constantes";
@@ -744,7 +745,7 @@ export default function EntregaDetailPage() {
             </div>
           )}
 
-          {entrega.status === "OCORRENCIA" && entrega.ocorrencias?.length > 0 && entrega.ocorrencias.every((o: { resolvida: boolean }) => o.resolvida) ? (
+          {entregaArquivada(entrega) ? (
              // Tentativa encerrada (ex.: reentrega gerada): fica só como arquivo, sem ações.
              <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex-wrap">
                <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0" />

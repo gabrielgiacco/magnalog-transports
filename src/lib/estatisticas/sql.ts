@@ -23,8 +23,11 @@ export const diasEntre = (a: string, b: string) => Prisma.raw(`((${b})::date - (
  */
 export const naoArquivada = Prisma.sql`NOT (
   e.status = 'OCORRENCIA'
-  AND EXISTS (SELECT 1 FROM "Ocorrencia" o WHERE o."entregaId" = e.id)
   AND NOT EXISTS (SELECT 1 FROM "Ocorrencia" o WHERE o."entregaId" = e.id AND NOT o.resolvida)
+  AND (
+    EXISTS (SELECT 1 FROM "Ocorrencia" o WHERE o."entregaId" = e.id)
+    OR NOT EXISTS (SELECT 1 FROM "NotaFiscal" n WHERE n."entregaId" = e.id)
+  )
 )`;
 
 export const concluida = Prisma.sql`e.status IN ('ENTREGUE', 'FINALIZADO')`;
