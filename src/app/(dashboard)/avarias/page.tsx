@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
 import { InversaoCampos } from "./InversaoCampos";
 import { CampoSugestao } from "@/components/ui/CampoSugestao";
+import { ModalLargo } from "@/components/ui/ModalLargo";
 import {
   Button, Card, Loading, Empty, StatusBadge, Modal, Input, Select, Textarea,
   Table, Th, Td, Tr,
@@ -1736,7 +1737,10 @@ export default function AvariasPage() {
       )}
 
       {/* DECLARAÇÃO DE RECEBIMENTO MODAL */}
-      <Modal open={showDeclModal} onClose={() => { setShowDeclModal(false); resetDeclForm(); }} title={`Nova Declaração de Recebimento — Etapa ${declStep}/3`} size="xl">
+      <ModalLargo open={showDeclModal} onClose={() => { setShowDeclModal(false); resetDeclForm(); }} titulo={`Nova Declaração de Recebimento — Etapa ${declStep}/3`}
+        rodape={declStep === 1 ? <><Button variant="ghost" onClick={() => { setShowDeclModal(false); resetDeclForm(); }}>Cancelar</Button><Button onClick={() => setDeclStep(2)} disabled={declEntregas.length === 0 && declXmlNfs.length === 0}>Próximo</Button></>
+          : declStep === 2 ? <><Button variant="ghost" onClick={() => setDeclStep(1)}>Voltar</Button><Button onClick={irParaEtapa3Decl} disabled={declLinhas.length === 0 || declLinhas.some((l) => l.tipoDivergencia === "INVERSAO" && !l.invertidoDescricao?.trim())}>Próximo</Button></>
+          : <><Button variant="ghost" onClick={() => setDeclStep(2)}>Voltar</Button><Button onClick={handleSalvarEImprimirDeclaracao} loading={declSavingPrint}><Printer size={14} /> Salvar e Imprimir</Button></>}>
         {/* STEP 1: Selecionar entrega */}
         {declStep === 1 && (
           <div className="space-y-4">
@@ -1824,10 +1828,6 @@ export default function AvariasPage() {
               )}
             </div>
 
-            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-              <Button variant="ghost" onClick={() => { setShowDeclModal(false); resetDeclForm(); }}>Cancelar</Button>
-              <Button onClick={() => setDeclStep(2)} disabled={declEntregas.length === 0 && declXmlNfs.length === 0}>Próximo</Button>
-            </div>
           </div>
         )}
 
@@ -2037,10 +2037,6 @@ export default function AvariasPage() {
               <b>{new Set(declLinhas.map((l) => l.key.split("_").slice(0, 2).join("_"))).size}</b> produto(s) marcado(s) — <b>{declLinhas.length}</b> linha(s) de divergência
             </div>
 
-            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-              <Button variant="ghost" onClick={() => setDeclStep(1)}>Voltar</Button>
-              <Button onClick={irParaEtapa3Decl} disabled={declLinhas.length === 0 || declLinhas.some((l) => l.tipoDivergencia === "INVERSAO" && !l.invertidoDescricao?.trim())}>Próximo</Button>
-            </div>
           </div>
         )}
 
@@ -2093,15 +2089,9 @@ export default function AvariasPage() {
               Ao confirmar, a declaração é salva como Avaria (fase Conferência) e a página de impressão abre em nova aba.
             </div>
 
-            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-              <Button variant="ghost" onClick={() => setDeclStep(2)}>Voltar</Button>
-              <Button onClick={handleSalvarEImprimirDeclaracao} loading={declSavingPrint}>
-                <Printer size={14} /> Salvar e Imprimir
-              </Button>
-            </div>
           </div>
         )}
-      </Modal>
+      </ModalLargo>
 
       <ExportarAvariasModal open={showExportar} onClose={() => setShowExportar(false)} />
       <ResumoProdutosModal avariaId={resumoId} onClose={() => setResumoId(null)} />

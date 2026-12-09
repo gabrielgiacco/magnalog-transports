@@ -5,6 +5,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { Button, Card, Loading, Empty, Modal, Input, Select } from "@/components/ui";
 import { Plus, Edit2, Phone, FileText, User as UserIcon, Truck as TruckIcon, Search, X, Paperclip } from "lucide-react";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
+import { ModalLargo, SecaoModal, BotoesModal } from "@/components/ui/ModalLargo";
 
 const B_MOT = { nome: "", cpf: "", cnh: "", categoriaCnh: "E", telefone: "", pix: "", tipo: "TERCEIRO", valorDiaria: "" };
 const B_VEI = { placa: "", tipo: "TRUCK", modelo: "", ano: "", capacidadeKg: "", capacidadePaletes: "", capacidadeM3: "", motoristaId: "", donoId: "" };
@@ -249,56 +250,75 @@ export default function FrotaPage() {
         )}
       </div>
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={formType === "motorista" ? (editing ? "Editar Motorista" : "👤 Novo Motorista") : (editing ? "Editar Veículo" : "🚛 Novo Veículo")} size="sm">
+      <ModalLargo
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        titulo={formType === "motorista" ? (editing ? "Editar Motorista" : "👤 Novo Motorista") : (editing ? "Editar Veículo" : "🚛 Novo Veículo")}
+        rodape={<BotoesModal onCancelar={() => setShowModal(false)} onSalvar={formType === "motorista" ? handleSaveMot : handleSaveVei} salvando={saving} rotulo="Salvar" />}
+      >
         {formType === "motorista" ? (
-          <div className="space-y-4">
-            <Input label="Nome *" value={formMot.nome} onChange={(e) => setM("nome", e.target.value)} />
-            <Input label="CPF" value={formMot.cpf} onChange={(e) => setM("cpf", e.target.value)} placeholder="000.000.000-00" />
-            <Input label="Nº CNH" value={formMot.cnh} onChange={(e) => setM("cnh", e.target.value)} />
-            <Select label="Categoria CNH" value={formMot.categoriaCnh} onChange={(e) => setM("categoriaCnh", e.target.value)}>
-              {["A", "B", "AB", "C", "D", "E", "AC", "AD", "AE"].map((c) => <option key={c} value={c}>Categoria {c}</option>)}
-            </Select>
-            <Input label="Telefone" value={formMot.telefone} onChange={(e) => setM("telefone", e.target.value)} placeholder="(11) 99999-9999" />
-            <Input label="Pix" value={formMot.pix} onChange={(e) => setM("pix", e.target.value)} placeholder="CPF, telefone, e-mail ou chave aleatória" />
+          <>
+            <SecaoModal titulo="Identificação">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Input label="Nome *" value={formMot.nome} onChange={(e) => setM("nome", e.target.value)} />
+                <Input label="CPF" value={formMot.cpf} onChange={(e) => setM("cpf", e.target.value)} placeholder="000.000.000-00" />
+                <Input label="Nº CNH" value={formMot.cnh} onChange={(e) => setM("cnh", e.target.value)} />
+                <Select label="Categoria CNH" value={formMot.categoriaCnh} onChange={(e) => setM("categoriaCnh", e.target.value)}>
+                  {["A", "B", "AB", "C", "D", "E", "AC", "AD", "AE"].map((c) => <option key={c} value={c}>Categoria {c}</option>)}
+                </Select>
+                <Input label="Telefone" value={formMot.telefone} onChange={(e) => setM("telefone", e.target.value)} placeholder="(11) 99999-9999" />
+                <Input label="Pix" value={formMot.pix} onChange={(e) => setM("pix", e.target.value)} placeholder="CPF, telefone, e-mail ou chave aleatória" />
+              </div>
+            </SecaoModal>
 
-            <Select label="Tipo de Contrato" value={formMot.tipo} onChange={(e) => setM("tipo", e.target.value)}>
-              <option value="TERCEIRO">Frete a Combinar (Terceiro)</option>
-              <option value="FROTA">Salário Fixo (Frota Própria - Custo R$0)</option>
-              <option value="DIARIA">Diária Fixa</option>
-            </Select>
-
-            {formMot.tipo === "DIARIA" && (
-              <Input label="Valor da Diária (R$)" type="number" value={formMot.valorDiaria} onChange={(e) => setM("valorDiaria", e.target.value)} placeholder="200.00" />
-            )}
-          </div>
+            <SecaoModal titulo="Contrato">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Select label="Tipo de Contrato" value={formMot.tipo} onChange={(e) => setM("tipo", e.target.value)}>
+                  <option value="TERCEIRO">Frete a Combinar (Terceiro)</option>
+                  <option value="FROTA">Salário Fixo (Frota Própria - Custo R$0)</option>
+                  <option value="DIARIA">Diária Fixa</option>
+                </Select>
+                {formMot.tipo === "DIARIA" && (
+                  <Input label="Valor da Diária (R$)" type="number" value={formMot.valorDiaria} onChange={(e) => setM("valorDiaria", e.target.value)} placeholder="200.00" />
+                )}
+              </div>
+            </SecaoModal>
+          </>
         ) : (
-          <div className="space-y-4">
-            <Input label="Placa *" value={formVei.placa} onChange={(e) => setV("placa", e.target.value.toUpperCase())} placeholder="ABC1D23" />
-            <Select label="Tipo *" value={formVei.tipo} onChange={(e) => setV("tipo", e.target.value)}>
-              {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
-            </Select>
-            <Input label="Modelo" value={formVei.modelo} onChange={(e) => setV("modelo", e.target.value)} placeholder="Ex: VW Constellation" />
-            
-            <Select label="Motorista Padrão" value={formVei.motoristaId} onChange={(e) => setV("motoristaId", e.target.value)}>
-              <option value="">Sem vínculo</option>
-              {motoristas.filter(m => m.ativo).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-            </Select>
+          <>
+            <SecaoModal titulo="Identificação">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Input label="Placa *" value={formVei.placa} onChange={(e) => setV("placa", e.target.value.toUpperCase())} placeholder="ABC1D23" />
+                <Select label="Tipo *" value={formVei.tipo} onChange={(e) => setV("tipo", e.target.value)}>
+                  {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
+                </Select>
+                <Input label="Modelo" value={formVei.modelo} onChange={(e) => setV("modelo", e.target.value)} placeholder="Ex: VW Constellation" />
+              </div>
+            </SecaoModal>
 
-            <Select label="Dono do Veículo" value={formVei.donoId} onChange={(e) => setV("donoId", e.target.value)}>
-              <option value="">Sem dono cadastrado</option>
-              {motoristas.filter(m => m.ativo).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-            </Select>
+            <SecaoModal titulo="Vínculos">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Select label="Motorista Padrão" value={formVei.motoristaId} onChange={(e) => setV("motoristaId", e.target.value)}>
+                  <option value="">Sem vínculo</option>
+                  {motoristas.filter(m => m.ativo).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+                </Select>
+                <Select label="Dono do Veículo" value={formVei.donoId} onChange={(e) => setV("donoId", e.target.value)}>
+                  <option value="">Sem dono cadastrado</option>
+                  {motoristas.filter(m => m.ativo).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+                </Select>
+              </div>
+            </SecaoModal>
 
-            <Input label="Capacidade (kg)" type="number" value={formVei.capacidadeKg} onChange={(e) => setV("capacidadeKg", e.target.value)} placeholder="14000" />
-            <Input label="Capacidade Paletes" type="number" value={formVei.capacidadePaletes} onChange={(e) => setV("capacidadePaletes", e.target.value)} placeholder="Vazio = padrão do tipo" />
-            <Input label="Capacidade M³" type="number" step="0.1" value={formVei.capacidadeM3} onChange={(e) => setV("capacidadeM3", e.target.value)} placeholder="Vazio = padrão do tipo" />
-          </div>
+            <SecaoModal titulo="Capacidade">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Input label="Capacidade (kg)" type="number" value={formVei.capacidadeKg} onChange={(e) => setV("capacidadeKg", e.target.value)} placeholder="14000" />
+                <Input label="Capacidade Paletes" type="number" value={formVei.capacidadePaletes} onChange={(e) => setV("capacidadePaletes", e.target.value)} placeholder="Vazio = padrão do tipo" />
+                <Input label="Capacidade M³" type="number" step="0.1" value={formVei.capacidadeM3} onChange={(e) => setV("capacidadeM3", e.target.value)} placeholder="Vazio = padrão do tipo" />
+              </div>
+            </SecaoModal>
+          </>
         )}
-        <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-          <Button variant="ghost" onClick={() => setShowModal(false)}>Cancelar</Button>
-          <Button onClick={formType === "motorista" ? handleSaveMot : handleSaveVei} loading={saving}>Salvar</Button>
-        </div>
-      </Modal>
+      </ModalLargo>
 
       <Modal
         open={!!docsModal}

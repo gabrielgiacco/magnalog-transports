@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { Topbar } from "@/components/layout/Topbar";
 import { Card, Button, Input, Select, Modal, Table, Th, Td, Tr, Empty, Loading, Textarea } from "@/components/ui";
+import { ModalLargo } from "@/components/ui/ModalLargo";
 import toast from "react-hot-toast";
 import { ComboboxPesquisa } from "@/components/ui/ComboboxPesquisa";
 import { Search, Plus, Trash2, Edit2, FileSpreadsheet, Save, RefreshCw, Info, Wand2, Ruler, Copy, CheckCircle2 } from "lucide-react";
@@ -713,11 +714,43 @@ export default function NormasPaletizacaoPage() {
       </Modal>
 
       {/* Modal Importar Lote via Excel */}
-      <Modal
+      <ModalLargo
         open={modalImportOpen}
         onClose={() => setModalImportOpen(false)}
-        title="Importar Normas em Lote (Excel)"
-        size="lg"
+        titulo="Importar Normas em Lote (Excel)"
+        painel={{
+          titulo: importPreview.length > 0 ? `Prévia (${importPreview.length} produtos)` : "Visualização prévia",
+          conteudo: importPreview.length > 0 ? (
+            <div className="border border-slate-800 rounded-xl overflow-hidden">
+              <Table className="text-xs">
+                <thead>
+                  <tr>
+                    <Th className="py-2">Código</Th><Th className="py-2">Descrição</Th><Th className="py-2 text-center">Embalagem</Th>
+                    <Th className="py-2 text-center">Lastro</Th><Th className="py-2 text-center">Altura</Th><Th className="py-2 text-center">Qtd Caixa Palete</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {importPreview.map((item, idx) => (
+                    <tr key={idx} className="border-b border-slate-800/50">
+                      <Td className="py-2 font-mono text-[var(--accent)]">{item.codigoProduto}</Td>
+                      <Td className="py-2 truncate max-w-[200px]">{item.descricao || "-"}</Td>
+                      <Td className="py-2 text-center font-mono text-[11px]">{item.embalagem || "-"}</Td>
+                      <Td className="py-2 text-center font-semibold text-emerald-400">{item.lastro}</Td>
+                      <Td className="py-2 text-center font-semibold text-emerald-400">{item.altura}</Td>
+                      <Td className="py-2 text-center font-bold text-blue-400">{item.quantidadeCaixasPalete}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          ) : (
+            <p className="text-xs" style={{ color: "var(--text3)" }}>Cole os dados do Excel no formulário para ver a prévia aqui.</p>
+          ),
+        }}
+        rodape={<>
+          <Button variant="ghost" onClick={() => setModalImportOpen(false)}>Cancelar</Button>
+          <Button variant="primary" onClick={handleSaveImport} loading={saving} disabled={importPreview.length === 0}><Save size={14} /> Importar {importPreview.length || ""} Normas</Button>
+        </>}
       >
         <div className="space-y-4">
           <div className="bg-blue-600/10 border border-blue-500/20 text-blue-400 p-3 rounded-xl flex items-start gap-3">
@@ -821,55 +854,8 @@ export default function NormasPaletizacaoPage() {
             rows={6}
           />
 
-          {importPreview.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-[10px] uppercase tracking-widest font-mono text-slate-400">
-                Visualização Prévia ({importPreview.length} produtos detectados)
-              </div>
-              <div className="max-h-[250px] overflow-y-auto border border-slate-800 rounded-xl">
-                <Table className="text-xs">
-                  <thead>
-                    <tr>
-                      <Th className="py-2">Código</Th>
-                      <Th className="py-2">Descrição</Th>
-                      <Th className="py-2 text-center">Embalagem</Th>
-                      <Th className="py-2 text-center">Lastro</Th>
-                      <Th className="py-2 text-center">Altura</Th>
-                      <Th className="py-2 text-center">Qtd Caixa Palete</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {importPreview.map((item, idx) => (
-                      <tr key={idx} className="border-b border-slate-800/50">
-                        <Td className="py-2 font-mono text-[var(--accent)]">{item.codigoProduto}</Td>
-                        <Td className="py-2 truncate max-w-[200px]">{item.descricao || "-"}</Td>
-                        <Td className="py-2 text-center font-mono text-[11px]">{item.embalagem || "-"}</Td>
-                        <Td className="py-2 text-center font-semibold text-emerald-400">{item.lastro}</Td>
-                        <Td className="py-2 text-center font-semibold text-emerald-400">{item.altura}</Td>
-                        <Td className="py-2 text-center font-bold text-blue-400">{item.quantidadeCaixasPalete}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setModalImportOpen(false)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              onClick={handleSaveImport}
-              loading={saving}
-              disabled={importPreview.length === 0}
-            >
-              <Save size={14} /> Importar {importPreview.length || ""} Normas
-            </Button>
-          </div>
         </div>
-      </Modal>
+      </ModalLargo>
 
       <RegrasPaletizacao open={modalRegrasOpen} onClose={() => setModalRegrasOpen(false)}
         clientes={clientOptions} fornecedores={supplierOptions} podeEditar={user?.role === "ADMIN"} />

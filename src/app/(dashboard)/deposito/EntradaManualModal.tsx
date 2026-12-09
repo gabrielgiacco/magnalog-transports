@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Button, Modal, Input, Textarea } from "@/components/ui";
+import { Input, Textarea } from "@/components/ui";
+import { ModalLargo, SecaoModal, BotoesModal } from "@/components/ui/ModalLargo";
 import { TIPOS_ENTRADA } from "./deposito-ui";
 
 const HOJE = () => new Date().toISOString().slice(0, 10);
@@ -104,45 +105,45 @@ export function EntradaManualModal({ open, onClose, onSalvo }: {
   }
 
   return (
-    <Modal open={open} onClose={fechar} title="Nova entrada manual" size="lg">
-      <div className="space-y-4">
-        {/* Tipo de entrada — linha segmentada */}
-        <div>
-          <label className="text-[10px] uppercase tracking-widest font-mono" style={{ color: "var(--text3)" }}>
-            Tipo de entrada
-          </label>
-          <div className="flex flex-wrap gap-2 mt-1.5">
-            {TIPOS_ENTRADA.map((t) => {
-              const selecionado = form.tipoEntrada === t.value;
-              return (
-                <button
-                  key={t.value}
-                  type="button"
-                  onClick={() => set("tipoEntrada", t.value)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                  style={{
-                    background: selecionado ? `${t.cor}22` : "var(--surface2)",
-                    border: `1px solid ${selecionado ? t.cor : "var(--border)"}`,
-                    color: selecionado ? t.cor : "var(--text2)",
-                  }}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+    <ModalLargo
+      open={open}
+      onClose={fechar}
+      titulo="Nova entrada manual"
+      rodape={<BotoesModal onCancelar={fechar} onSalvar={handleSalvar} salvando={saving} rotulo="Registrar entrada" />}
+    >
+      <SecaoModal titulo="Tipo de entrada">
+        <div className="flex flex-wrap gap-2">
+          {TIPOS_ENTRADA.map((t) => {
+            const selecionado = form.tipoEntrada === t.value;
+            return (
+              <button
+                key={t.value}
+                type="button"
+                onClick={() => set("tipoEntrada", t.value)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+                style={{
+                  background: selecionado ? `${t.cor}22` : "var(--surface2)",
+                  border: `1px solid ${selecionado ? t.cor : "var(--border)"}`,
+                  color: selecionado ? t.cor : "var(--text2)",
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
+      </SecaoModal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <SecaoModal titulo="Embarcador e transporte">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Input label="Embarcador (razão social)" value={form.embarcadorRazao} onChange={(e) => set("embarcadorRazao", e.target.value)} />
           <Input label="CNPJ do embarcador" value={form.embarcadorCnpj} onChange={(e) => set("embarcadorCnpj", e.target.value)} />
-          <div className="sm:col-span-2 -mt-2">
+          <div className="flex items-end">
             <p className="text-[11px]" style={{ color: "var(--text3)" }}>
               O embarcador é quem contratou o frete (o emitente da NF), não o destinatário.
             </p>
           </div>
-
-          <div className="sm:col-span-2">
+          <div>
             <Input
               label="Transportadora"
               list="dl-transp-entrada"
@@ -156,23 +157,27 @@ export function EntradaManualModal({ open, onClose, onSalvo }: {
               Quem trouxe a mercadoria de volta. Escolha da lista quando possível, para não criar outra grafia do mesmo nome.
             </p>
           </div>
+        </div>
+      </SecaoModal>
 
-          <div className="sm:col-span-2">
-            <Textarea label="Descrição" value={form.descricao} onChange={(e) => set("descricao", e.target.value)} />
+      <SecaoModal titulo="Mercadoria e nota fiscal">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <Textarea label="Descrição" rows={2} value={form.descricao} onChange={(e) => set("descricao", e.target.value)} />
           </div>
-
           <Input label="Volumes" type="number" min={1} value={form.volumes} onChange={(e) => set("volumes", e.target.value)} />
           <Input label="Peso (kg)" type="number" value={form.pesoKg} onChange={(e) => set("pesoKg", e.target.value)} />
           <Input label="Valor da mercadoria (R$)" type="number" value={form.valorMercadoria} onChange={(e) => set("valorMercadoria", e.target.value)} />
-
           <Input label="NF — número" value={form.notaNumero} onChange={(e) => set("notaNumero", e.target.value)} />
           <Input label="NF — série" value={form.notaSerie} onChange={(e) => set("notaSerie", e.target.value)} />
-          <div className="sm:col-span-2 -mt-2">
-            <p className="text-[11px]" style={{ color: "var(--text3)" }}>
-              Deixe em branco se a mercadoria não tem nota (sobra).
-            </p>
-          </div>
+          <p className="text-[11px] self-end pb-2" style={{ color: "var(--text3)" }}>
+            Deixe em branco se a mercadoria não tem nota (sobra).
+          </p>
+        </div>
+      </SecaoModal>
 
+      <SecaoModal titulo="Depósito">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input label="Localização" placeholder="Rua 3, box 12" value={form.localizacao} onChange={(e) => set("localizacao", e.target.value)} />
           <div>
             <Input label="Data de entrada" type="date" value={form.dataEntrada} onChange={(e) => set("dataEntrada", e.target.value)} />
@@ -180,17 +185,11 @@ export function EntradaManualModal({ open, onClose, onSalvo }: {
               Quando a mercadoria chegou ao depósito — pode ser retroativo.
             </p>
           </div>
-
           <div className="sm:col-span-2">
-            <Textarea label="Observações" value={form.observacoes} onChange={(e) => set("observacoes", e.target.value)} />
+            <Textarea label="Observações" rows={2} value={form.observacoes} onChange={(e) => set("observacoes", e.target.value)} />
           </div>
         </div>
-
-        <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-          <Button variant="ghost" onClick={fechar}>Cancelar</Button>
-          <Button loading={saving} onClick={handleSalvar}>Registrar entrada</Button>
-        </div>
-      </div>
-    </Modal>
+      </SecaoModal>
+    </ModalLargo>
   );
 }
