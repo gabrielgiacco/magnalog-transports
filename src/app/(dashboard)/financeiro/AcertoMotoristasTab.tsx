@@ -2,8 +2,9 @@
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, Empty, StatusBadge, Modal, Input, Table, Th, Td, Tr, Select } from "@/components/ui";
+import { Button, Card, Loading, Empty, StatusBadge, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { EditarAcertoModal } from "@/components/financeiro/EditarAcertoModal";
 import { RefreshCw, Edit2, Search, DollarSign, Clock, CheckCircle, Download, FileSignature, AlertCircle, HandCoins, CalendarDays, Pencil, ArrowUp, ArrowDown } from "lucide-react";
 
 type PeriodoPreset = "todos" | "semanal" | "quinzenal" | "mensal";
@@ -355,12 +356,6 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
   }
 
   const set = (k: string, v: string) => setEditForm((f: any) => ({ ...f, [k]: v }));
-
-  const currentSaldoEdit = 
-    (parseFloat(editForm.valorMotorista)||0) - 
-    (parseFloat(editForm.adiantamentoMotorista)||0) - 
-    (parseFloat(editForm.valorSaida)||0) - 
-    (parseFloat(editForm.descontosMotorista)||0);
 
   // Helper: display NF column correctly
   // For routes: show route code (e.g. RTA-0018)
@@ -1311,58 +1306,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
         </div>
       </Modal>
 
-      <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Fechar Acerto do Terceiro" size="lg">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {/* Data do Frete - highlighted section */}
-          <div className="sm:col-span-3 border border-amber-200 bg-amber-50 p-3 rounded-xl">
-            <div className="flex items-center gap-2 mb-2">
-              <CalendarDays size={14} className="text-amber-700" />
-              <div className="text-xs font-bold text-amber-800 uppercase">Data do Frete</div>
-            </div>
-            <Input label="Data da Rota / Entrega" type="date" value={editForm.dataFrete} onChange={(e) => set("dataFrete", e.target.value)} />
-          </div>
-
-          <Input label="Valor Combinado (Frete)" type="number" step="0.01" value={editForm.valorMotorista} onChange={(e) => set("valorMotorista", e.target.value)} />
-          <Input label="Vales / Saída (Pedágio)" type="number" step="0.01" value={editForm.valorSaida} onChange={(e) => set("valorSaida", e.target.value)} />
-          <Input label="Descarga" type="number" step="0.01" value={editForm.valorDescarga} onChange={(e) => set("valorDescarga", e.target.value)} />
-          
-          <div className="border border-blue-100 bg-blue-50 p-3 rounded-xl space-y-3">
-             <div className="text-xs font-bold text-blue-800 uppercase">Adiantamento</div>
-             <Input label="R$ Adiantado" type="number" step="0.01" value={editForm.adiantamentoMotorista} onChange={(e) => set("adiantamentoMotorista", e.target.value)} />
-             <Input label="Data de Liberação" type="date" value={editForm.dataAdiantamento} onChange={(e) => set("dataAdiantamento", e.target.value)} />
-          </div>
-
-          <div className="border border-red-100 dark:border-red-900/40 bg-red-50 dark:bg-red-950/30 p-3 rounded-xl space-y-3">
-             <div className="text-xs font-bold text-red-800 uppercase">Avarias / Controle</div>
-             <Select label="Status do Canhoto NF" value={editForm.statusCanhoto} onChange={(e) => set("statusCanhoto", e.target.value)}>
-                <option value="PENDENTE">Pendente</option>
-                <option value="RECEBIDO">Recebido Assinado</option>
-                <option value="COM_RESSALVA">Com Ressalva</option>
-             </Select>
-             <Input label="R$ Desconto Falta" type="number" step="0.01" value={editForm.descontosMotorista} onChange={(e) => set("descontosMotorista", e.target.value)} />
-          </div>
-
-          <div className="sm:col-span-3 mt-2 p-3 sm:p-4 rounded-xl flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3" style={{ background: "rgba(244,63,94,.08)", border: "1px solid rgba(244,63,94,.25)" }}>
-            <div>
-                <div className="text-xs uppercase font-bold text-rose-800">Saldo Restante Calculado:</div>
-                <div className="font-head text-2xl sm:text-3xl font-black mt-1" style={{ color: currentSaldoEdit > 0 ? "#e11d48" : "#10b981" }}>
-                {formatCurrency(currentSaldoEdit)}
-                </div>
-            </div>
-
-            <div className="text-left sm:text-right w-full sm:w-auto">
-                <Input label="Data Pgto Quitacao" type="date" value={editForm.dataPagamentoSaldo} onChange={(e) => set("dataPagamentoSaldo", e.target.value)} />
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mt-6 pt-4 border-t border-gray-100 dark:border-neutral-800">
-           <div className="text-[10px] text-gray-500 dark:text-neutral-400 font-mono">Saldo = Combinado - Saida - Adiantamento - Desconto</div>
-           <div className="flex gap-3 justify-end">
-            <Button variant="ghost" onClick={() => setShowEdit(false)}>Cancelar</Button>
-            <Button className="bg-gray-800 text-white" onClick={handleSave} loading={saving}>Salvar Acerto</Button>
-           </div>
-        </div>
-      </Modal>
+      <EditarAcertoModal open={showEdit} onClose={() => setShowEdit(false)} form={editForm} onChange={set} onSalvar={handleSave} salvando={saving} />
     </>
   );
 }
