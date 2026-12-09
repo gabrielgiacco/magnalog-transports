@@ -107,7 +107,9 @@ export default function PortalPage() {
       <header className="px-4 py-3 md:px-6 md:py-4 flex items-center justify-between"
         style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3 md:gap-4">
-          <img src="/logo.png" alt="MAGNALOG" className="h-9 md:h-11 w-auto object-contain" />
+          {/* Logo escura no tema claro e versão branca (fundo transparente) no escuro */}
+          <img src="/logo.png" alt="MAGNALOG" className="h-9 md:h-11 w-auto object-contain dark:hidden" />
+          <img src="/logo-branca.png" alt="MAGNALOG" className="h-9 md:h-11 w-auto object-contain hidden dark:block" />
           <div className="hidden sm:block h-5 w-px" style={{ background: "var(--border2)" }} />
           <div>
             <div className="text-sm font-semibold">Portal do Cliente</div>
