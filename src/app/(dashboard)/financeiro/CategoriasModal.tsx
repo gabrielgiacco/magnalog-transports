@@ -25,6 +25,8 @@ export function CategoriasModal({ open, onClose }: { open: boolean; onClose: () 
   const [editingNome, setEditingNome] = useState("");
   const [adicionarSubFor, setAdicionarSubFor] = useState<string | null>(null);
   const [novaSubNome, setNovaSubNome] = useState("");
+  const [salvandoCat, setSalvandoCat] = useState(false);
+  const [salvandoSub, setSalvandoSub] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,19 +39,24 @@ export function CategoriasModal({ open, onClose }: { open: boolean; onClose: () 
   useEffect(() => { if (open) load(); }, [open, load]);
 
   async function handleCreate() {
-    if (!novoNome.trim()) return;
-    const res = await fetch("/api/financeiro/categorias", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: novoNome.trim(), tipo: novoTipo }),
-    });
-    if (res.ok) {
-      toast.success("Categoria criada");
-      setNovoNome("");
-      load();
-    } else {
-      const data = await res.json();
-      toast.error(data.error || "Erro ao criar");
+    if (!novoNome.trim() || salvandoCat) return;
+    setSalvandoCat(true);
+    try {
+      const res = await fetch("/api/financeiro/categorias", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: novoNome.trim(), tipo: novoTipo }),
+      });
+      if (res.ok) {
+        toast.success("Categoria criada");
+        setNovoNome("");
+        load();
+      } else {
+        const data = await res.json();
+        toast.error(data.error || "Erro ao criar");
+      }
+    } finally {
+      setSalvandoCat(false);
     }
   }
 
@@ -95,20 +102,25 @@ export function CategoriasModal({ open, onClose }: { open: boolean; onClose: () 
   }
 
   async function handleAddSubcategoria(catId: string) {
-    if (!novaSubNome.trim()) return;
-    const res = await fetch(`/api/financeiro/categorias/${catId}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: novaSubNome.trim() }),
-    });
-    if (res.ok) {
-      toast.success("Subcategoria criada");
-      setNovaSubNome("");
-      setAdicionarSubFor(null);
-      load();
-    } else {
-      const data = await res.json();
-      toast.error(data.error || "Erro ao criar subcategoria");
+    if (!novaSubNome.trim() || salvandoSub) return;
+    setSalvandoSub(true);
+    try {
+      const res = await fetch(`/api/financeiro/categorias/${catId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: novaSubNome.trim() }),
+      });
+      if (res.ok) {
+        toast.success("Subcategoria criada");
+        setNovaSubNome("");
+        setAdicionarSubFor(null);
+        load();
+      } else {
+        const data = await res.json();
+        toast.error(data.error || "Erro ao criar subcategoria");
+      }
+    } finally {
+      setSalvandoSub(false);
     }
   }
 
@@ -127,7 +139,7 @@ export function CategoriasModal({ open, onClose }: { open: boolean; onClose: () 
               <option value="DESPESA">Despesa</option>
             </Select>
             <Input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Nome da categoria" onKeyDown={(e) => e.key === "Enter" && handleCreate()} className="flex-1" />
-            <Button onClick={handleCreate} size="sm"><Plus size={14} /> Adicionar</Button>
+            <Button onClick={handleCreate} size="sm" loading={salvandoCat}><Plus size={14} /> Adicionar</Button>
           </div>
         </div>
 
@@ -218,7 +230,7 @@ function CategoriaList({
                 <Input value={novaSubNome} onChange={(e: any) => setNovaSubNome(e.target.value)} placeholder="Nome da subcategoria" autoFocus
                   onKeyDown={(e: any) => { if (e.key === "Enter") handleAddSubcategoria(c.id); if (e.key === "Escape") { setAdicionarSubFor(null); setNovaSubNome(""); } }}
                 />
-                <Button size="sm" onClick={() => handleAddSubcategoria(c.id)}>OK</Button>
+                <Button size="sm" loading={salvandoSub} onClick={() => handleAddSubcategoria(c.id)}>OK</Button>
                 <Button size="sm" variant="ghost" onClick={() => { setAdicionarSubFor(null); setNovaSubNome(""); }}>×</Button>
               </div>
             ) : (

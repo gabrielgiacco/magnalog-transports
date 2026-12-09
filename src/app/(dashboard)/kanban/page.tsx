@@ -174,6 +174,7 @@ export default function KanbanPage() {
   // Prompt de dataEntrega quando o drop finaliza uma entrega sem data
   const [pendingFinalizar, setPendingFinalizar] = useState<{ id: string; status: string; previousStatus: string; isRota: boolean } | null>(null);
   const [dataEntregaInput, setDataEntregaInput] = useState("");
+  const [salvandoData, setSalvandoData] = useState(false);
   // Entregue depois do agendado: pergunta se houve diária e, se sim, abre o lançamento.
   const [diaria, setDiaria] = useState<{ entregaId: string; razaoSocial: string; sugestao: DiariaSugerida; lancar: boolean; porque?: string } | null>(null);
 
@@ -181,7 +182,8 @@ export default function KanbanPage() {
     setLoading(true);
     const res = await fetch("/api/kanban");
     const rawData = await res.json();
-    
+    if (!res.ok) toast.error(rawData?.message || rawData?.error || "Erro ao carregar entregas");
+
     if (Array.isArray(rawData)) {
       const processed: any[] = [];
       const groupedRotas: Record<string, any> = {};
@@ -278,7 +280,8 @@ export default function KanbanPage() {
         isRota: !!entrega.isRota,
       });
       const dataExistente = entrega.dataEntrega || entrega.dataAgendada;
-      setDataEntregaInput(dataExistente ? String(dataExistente).slice(0, 10) : new Date().toISOString().slice(0, 10));
+      // Data local (sv-SE vem como AAAA-MM-DD): em UTC, depois das 21h o padrão cairia no dia seguinte
+      setDataEntregaInput(dataExistente ? String(dataExistente).slice(0, 10) : new Date().toLocaleDateString("sv-SE"));
       return;
     }
 
@@ -292,7 +295,7 @@ export default function KanbanPage() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err?.message || "Erro");
+        throw new Error(err?.message || err?.error || "Erro");
       }
       toast.success(`Movido para ${COLS.find((c) => c.key === targetColKey)?.label}`);
     } catch (e: any) {
@@ -304,10 +307,12 @@ export default function KanbanPage() {
   async function handleConfirmDataEntrega() {
     if (!pendingFinalizar) return;
     if (!dataEntregaInput) { toast.error("Informe a data de entrega"); return; }
+    if (salvandoData) return;
     const iso = new Date(dataEntregaInput + "T12:00:00").toISOString();
     // Card de rota agrupa varias entregas e nao tem um agendamento so: fica de fora.
     const card = entregas.find((e) => e.id === pendingFinalizar.id);
     const sugestao = card && !card.isRota ? diariaPorAtraso(card.dataAgendada, dataEntregaInput) : null;
+    setSalvandoData(true);
     try {
       const res = await fetch("/api/kanban", {
         method: "PATCH",
@@ -328,6 +333,8 @@ export default function KanbanPage() {
       fetchData();
     } catch (e: any) {
       toast.error(e?.message || "Erro ao finalizar");
+    } finally {
+      setSalvandoData(false);
     }
   }
 
@@ -442,7 +449,7 @@ export default function KanbanPage() {
           />
           <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
             <Button variant="ghost" onClick={() => setPendingFinalizar(null)}>Cancelar</Button>
-            <Button onClick={handleConfirmDataEntrega}>Confirmar</Button>
+            <Button onClick={handleConfirmDataEntrega} loading={salvandoData}>{salvandoData ? "Salvando..." : "Confirmar"}</Button>
           </div>
         </div>
       </Modal>

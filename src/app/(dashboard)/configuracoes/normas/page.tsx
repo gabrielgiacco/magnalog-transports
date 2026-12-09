@@ -41,7 +41,8 @@ export default function NormasPaletizacaoPage() {
 
   const [normas, setNormas] = useState<Norma[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  // Link da entrega (/configuracoes/normas?q=...) já entra com a busca preenchida
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [options, setOptions] = useState<{ clientes: OptionItem[]; fornecedores: OptionItem[] }>({
     clientes: [],
     fornecedores: [],

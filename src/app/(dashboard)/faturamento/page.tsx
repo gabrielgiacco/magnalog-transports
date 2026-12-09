@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
 import { Button, Card, Loading, Empty, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
@@ -8,8 +9,22 @@ import { RefreshCw, FilePlus, CheckCircle2, Eye, ChevronDown, ChevronUp, Search,
 
 type TabKey = "fretes" | "armazenagem" | "faturas" | "diarias" | "transportadoras";
 
+const ABAS: TabKey[] = ["fretes", "armazenagem", "faturas", "diarias", "transportadoras"];
+
+// useSearchParams exige Suspense no App Router (mesmo padrão de configuracoes/normas/importar)
 export default function FaturamentoPage() {
-  const [tab, setTab] = useState<TabKey>("fretes");
+  return (
+    <Suspense fallback={<Loading />}>
+      <FaturamentoConteudo />
+    </Suspense>
+  );
+}
+
+function FaturamentoConteudo() {
+  // Link da entrega (/faturamento?tab=diarias) abre direto na aba indicada
+  const searchParams = useSearchParams();
+  const abaUrl = searchParams.get("tab") as TabKey | null;
+  const [tab, setTab] = useState<TabKey>(abaUrl && ABAS.includes(abaUrl) ? abaUrl : "fretes");
 
   const [ctesAgrupados, setCtesAgrupados] = useState<any[]>([]);
   const [armazenagemPendente, setArmazenagemPendente] = useState<any[]>([]);
@@ -136,17 +151,21 @@ export default function FaturamentoPage() {
     } finally { setGerando(false); }
   }
 
-  async function handleDarBaixa(faturaId: string) {
+  async function handleDarBaixa(fatura: any) {
+    if (!confirm(`Marcar a fatura ${fatura.numero} de ${formatCurrency(fatura.valorTotal)} como paga?`)) return;
     try {
       const res = await fetch("/api/financeiro/faturas", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: faturaId, status: "PAGA" }),
+        body: JSON.stringify({ id: fatura.id, status: "PAGA" }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || "Erro ao dar baixa");
+      }
       toast.success("Fatura marcada como PAGA");
       fetchData();
-    } catch { toast.error("Erro ao dar baixa"); }
+    } catch (e: any) { toast.error(e.message || "Erro ao dar baixa"); }
   }
 
   // Armazenagem handlers
@@ -204,17 +223,21 @@ export default function FaturamentoPage() {
     } finally { setGerandoArm(false); }
   }
 
-  async function handleDarBaixaArm(id: string) {
+  async function handleDarBaixaArm(fatura: any) {
+    if (!confirm(`Marcar a fatura ${fatura.numero} de ${formatCurrency(fatura.valorTotal)} como paga?`)) return;
     try {
       const res = await fetch("/api/financeiro/faturas-armazenagem", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: "PAGA" }),
+        body: JSON.stringify({ id: fatura.id, status: "PAGA" }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || "Erro ao dar baixa");
+      }
       toast.success("Fatura marcada como PAGA");
       fetchData();
-    } catch { toast.error("Erro ao dar baixa"); }
+    } catch (e: any) { toast.error(e.message || "Erro ao dar baixa"); }
   }
 
   async function handleExcluirArm(id: string) {
@@ -830,7 +853,7 @@ export default function FaturamentoPage() {
                                 <Eye size={12} />
                               </button>
                               {f.status === "ABERTA" && (
-                                <Button size="sm" variant="ghost" onClick={() => handleDarBaixa(f.id)}>
+                                <Button size="sm" variant="ghost" onClick={() => handleDarBaixa(f)}>
                                   <CheckCircle2 size={12} /> Baixa
                                 </Button>
                               )}
@@ -894,7 +917,7 @@ export default function FaturamentoPage() {
                                 <Eye size={12} />
                               </button>
                               {f.status === "ABERTA" && (
-                                <Button size="sm" variant="ghost" onClick={() => handleDarBaixaArm(f.id)}>
+                                <Button size="sm" variant="ghost" onClick={() => handleDarBaixaArm(f)}>
                                   <CheckCircle2 size={12} /> Baixa
                                 </Button>
                               )}
@@ -1065,7 +1088,7 @@ export default function FaturamentoPage() {
                 <Trash2 size={12} /> Excluir
               </Button>
               {faturaArmDetalhe.status === "ABERTA" && (
-                <Button size="sm" onClick={() => handleDarBaixaArm(faturaArmDetalhe.id)}>
+                <Button size="sm" onClick={() => handleDarBaixaArm(faturaArmDetalhe)}>
                   <CheckCircle2 size={12} /> Marcar como PAGA
                 </Button>
               )}

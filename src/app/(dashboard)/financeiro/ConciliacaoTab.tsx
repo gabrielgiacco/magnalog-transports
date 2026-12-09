@@ -46,6 +46,7 @@ export function ConciliacaoTab() {
   const [loading, setLoading] = useState(true);
   const [importando, setImportando] = useState(false);
   const [aplicando, setAplicando] = useState(false);
+  const [salvandoConta, setSalvandoConta] = useState(false);
   const [decisoes, setDecisoes] = useState<Record<string, Decisao>>({});
   const [showConta, setShowConta] = useState(false);
   const [novaConta, setNovaConta] = useState({ nome: "", banco: "", identificadorOfx: "" });
@@ -110,6 +111,8 @@ export function ConciliacaoTab() {
 
   async function criarConta() {
     if (!novaConta.nome.trim()) { toast.error("Informe o nome da conta"); return; }
+    if (salvandoConta) return;
+    setSalvandoConta(true);
     try {
       const r = await fetch("/api/contas-bancarias", {
         method: "POST",
@@ -124,6 +127,7 @@ export function ConciliacaoTab() {
       if (arquivoPendente) await enviar(arquivoPendente, d.id);
       else carregar();
     } catch (e: any) { toast.error(e.message); }
+    finally { setSalvandoConta(false); }
   }
 
   async function aplicar() {
@@ -351,7 +355,7 @@ export function ConciliacaoTab() {
           <Button variant="ghost" onClick={() => { setShowConta(false); setArquivoPendente(null); }}>
             <X size={13} /> Cancelar
           </Button>
-          <Button onClick={criarConta}>Salvar</Button>
+          <Button onClick={criarConta} loading={salvandoConta}>{salvandoConta ? "Salvando..." : "Salvar"}</Button>
         </div>
       </Modal>
     </div>
