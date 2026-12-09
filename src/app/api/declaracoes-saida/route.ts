@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { baixarPorReferencias } from "@/lib/deposito";
-import { referenciaDaEntrega, resolverRegistrosDasNfds } from "@/lib/declaracao-saida";
+import { devolverOcorrenciasAFabrica, referenciaDaEntrega, resolverRegistrosDasNfds } from "@/lib/declaracao-saida";
 
 export const dynamic = "force-dynamic";
 
@@ -150,9 +150,15 @@ export async function POST(req: NextRequest) {
         include: { itens: true },
       });
 
-      // Só devolução tem status de saída. Avaria e ocorrência selecionadas
-      // direto não mudam: sair do CD não significa que a pendência foi
-      // resolvida. A exceção é o registro que fica sem nenhuma NFD pendente.
+      // Ocorrência declarada saiu com quem assinou: fica solucionada e a
+      // entrega finalizada como "Devolvido à Fábrica", igual ao Resolver.
+      await devolverOcorrenciasAFabrica(tx, ocorrenciaIds, {
+        codigo: declaracao.codigo, transportadora, motorista: motoristaNome, placa, userId,
+      });
+
+      // Devolução tem status de saída. Avaria selecionada direto não muda:
+      // sair do CD não significa que a pendência foi resolvida. A exceção é
+      // o registro que fica sem nenhuma NFD pendente.
       if (devolucaoIds.length) {
         await tx.notaDevolucao.updateMany({
           where: { id: { in: devolucaoIds } },
