@@ -78,7 +78,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const auth = await requireApi();
     if (!auth.ok) return auth.response;
@@ -87,8 +87,9 @@ export async function DELETE(req: NextRequest) {
     const devolucaoId = searchParams.get("devolucaoId");
     if (!devolucaoId) return NextResponse.json({ error: "devolucaoId obrigatório" }, { status: 400 });
 
-    const nfd = await prisma.notaDevolucao.findUnique({
-      where: { id: devolucaoId },
+    // Só apaga devolução desta avaria: o id da URL e o da query precisam bater
+    const nfd = await prisma.notaDevolucao.findFirst({
+      where: { id: devolucaoId, avariaId: params.id },
       select: { avariaId: true, valorNota: true },
     });
     if (!nfd) return NextResponse.json({ error: "Devolução não encontrada" }, { status: 404 });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { buildObjectKey, presignPut, presignGet } from "@/lib/r2";
+import { buildObjectKey, presignPut, presignGet, objectExists } from "@/lib/r2";
 import { validarToken } from "@/lib/upload-token";
 
 const MAX_SIZE = 15 * 1024 * 1024;
@@ -68,6 +68,15 @@ export async function PUT(req: NextRequest, { params }: { params: { token: strin
 
   if (!objectKey || !filename || !mimeType) {
     return NextResponse.json({ error: "Dados incompletos" }, { status: 400 });
+  }
+
+  // A chave tem de ser a que o POST desta rota gerou para ESTA entrega. Sem isso
+  // o token gravaria anexo apontando para objeto de outra entrega.
+  if (typeof objectKey !== "string" || !objectKey.startsWith(`entregas/${entrega.id}/`)) {
+    return NextResponse.json({ error: "Chave de arquivo inválida para esta entrega" }, { status: 400 });
+  }
+  if (!(await objectExists(objectKey))) {
+    return NextResponse.json({ error: "Arquivo não encontrado no armazenamento" }, { status: 400 });
   }
 
   // Whitelist, nunca o valor cru do body: o token não pode gravar qualquer

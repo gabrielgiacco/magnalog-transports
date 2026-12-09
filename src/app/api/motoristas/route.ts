@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { normalizarTelefoneBR } from "@/lib/telefone";
+import { logFromRequest } from "@/lib/audit";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
@@ -43,12 +44,24 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(motorista, { status: 201 });
 }
 
+// Campos que a tela de Frota envia no PUT. Lista explícita: o body não é gravado
+// inteiro, então telefoneNorm (derivado), ativo e afins não entram por aqui.
+const CAMPOS_EDITAVEIS = ["nome", "cpf", "cnh", "categoriaCnh", "telefone", "pix", "tipo", "valorDiaria"] as const;
+
+// Dados que, mudando, precisam de trilha: para onde vai o pagamento do motorista.
+const CAMPOS_AUDITADOS = ["cpf", "pix"] as const;
+
 export async function PUT(req: NextRequest) {
   const auth = await requireApi();
   if (!auth.ok) return auth.response;
 
   const body = await req.json();
-  const { id, ...data } = body;
+  const { id } = body;
+
+  const data: Record<string, any> = {};
+  for (const campo of CAMPOS_EDITAVEIS) {
+    if (campo in body) data[campo] = body[campo];
+  }
 
   Object.keys(data).forEach((key) => {
     if (data[key] === "") {
@@ -60,15 +73,35 @@ export async function PUT(req: NextRequest) {
     data.valorDiaria = parseFloat(data.valorDiaria);
   }
 
-  // telefoneNorm é derivado, nunca informado: este PUT espalha o body inteiro
-  // no update, então aceitar o campo do cliente deixaria alguém apontar o
-  // telefone de um motorista para outro número e passar a receber as viagens
-  // dele pelo WhatsApp. Só o telefone digitado manda.
-  delete data.telefoneNorm;
+  // telefoneNorm é derivado, nunca informado: só o telefone digitado manda, e
+  // o campo nunca entra em `data` (ver CAMPOS_EDITAVEIS).
   if (data.telefone !== undefined) {
     data.telefoneNorm = normalizarTelefoneBR(data.telefone);
   }
 
+  const anterior = await prisma.motorista.findUnique({
+    where: { id },
+    select: { cpf: true, pix: true },
+  });
+  if (!anterior) return NextResponse.json({ error: "Motorista não encontrado" }, { status: 404 });
+
   const motorista = await prisma.motorista.update({ where: { id }, data });
+
+  const mudancas: Record<string, { antes: string | null; depois: string | null }> = {};
+  for (const campo of CAMPOS_AUDITADOS) {
+    if (campo in data && (anterior[campo] ?? null) !== (motorista[campo] ?? null)) {
+      mudancas[campo] = { antes: anterior[campo] ?? null, depois: motorista[campo] ?? null };
+    }
+  }
+  if (Object.keys(mudancas).length) {
+    await logFromRequest(req, "OUTRO", {
+      user: { id: auth.user.id, email: auth.user.email, name: auth.user.nome, role: auth.user.role },
+      recursoTipo: "motorista",
+      recursoId: motorista.id,
+      recursoDesc: motorista.nome,
+      detalhes: { acao: "MOTORISTA_DADOS_PAGAMENTO_ALTERADOS", mudancas },
+    });
+  }
+
   return NextResponse.json(motorista);
 }

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
-import { logAudit, extractRequestMeta } from "@/lib/audit";
+import { logAudit, logFromRequest, extractRequestMeta } from "@/lib/audit";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 
 // Custo do bcrypt. 12 e o piso recomendado hoje; hashes antigos (custo 10)
 // continuam validando normalmente e sobem para 12 quando a senha for trocada.
@@ -80,7 +81,10 @@ export async function POST(req: NextRequest) {
   const { validos: cnpjs, invalidos } = normalizarCnpjs(body.fornecedoresAutorizados);
   if (invalidos.length) return erroCnpj(invalidos);
 
-  const hash = await bcrypt.hash(body.password || "Magnalog@2025", BCRYPT_ROUNDS);
+  // Sem senha informada, gera uma aleatoria: vai na resposta UMA vez (senhaGerada)
+  // para o admin repassar. Nunca fica fixa nem e gravada em claro.
+  const senhaGerada = body.password ? null : randomBytes(12).toString("base64url");
+  const hash = await bcrypt.hash(senhaGerada ?? body.password, BCRYPT_ROUNDS);
 
   const novo = await prisma.user.create({
     data: {
@@ -94,7 +98,10 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  return NextResponse.json({ id: novo.id, name: novo.name, email: novo.email, role: novo.role }, { status: 201 });
+  return NextResponse.json(
+    { id: novo.id, name: novo.name, email: novo.email, role: novo.role, ...(senhaGerada ? { senhaGerada } : {}) },
+    { status: 201 },
+  );
 }
 
 export async function PATCH(req: NextRequest) {
@@ -114,6 +121,22 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
     }
   }
+
+  // O ADMIN não rebaixa nem tira o próprio acesso: senão pode sobrar sem ADMIN ativo.
+  if (user.role === "ADMIN" && id === user.id) {
+    if (data.role !== undefined && data.role !== user.role) {
+      return NextResponse.json({ error: "Você não pode alterar o seu próprio perfil" }, { status: 400 });
+    }
+    if (data.ativo === false) {
+      return NextResponse.json({ error: "Você não pode desativar a sua própria conta" }, { status: 400 });
+    }
+    if (data.aprovado === false) {
+      return NextResponse.json({ error: "Você não pode revogar o seu próprio acesso" }, { status: 400 });
+    }
+  }
+
+  const anterior = await prisma.user.findUnique({ where: { id }, select: { role: true, ativo: true, aprovado: true } });
+  if (!anterior) return NextResponse.json({ error: "Usuário não encontrado" }, { status: 404 });
 
   const cnpjs = fornecedoresAutorizados === undefined ? null : normalizarCnpjs(fornecedoresAutorizados);
   if (cnpjs?.invalidos.length) return erroCnpj(cnpjs.invalidos);
@@ -146,6 +169,24 @@ export async function PATCH(req: NextRequest) {
     }
     return u;
   });
+
+  // Trilha só para mudança feita sobre OUTRO usuário (o próprio admin não se audita aqui)
+  if (id !== user.id) {
+    const mudancas: Record<string, unknown> = {};
+    if (data.role !== undefined && data.role !== anterior.role) mudancas.role = { antes: anterior.role, depois: data.role };
+    if (data.ativo !== undefined && data.ativo !== anterior.ativo) mudancas.ativo = { antes: anterior.ativo, depois: data.ativo };
+    if (data.aprovado !== undefined && data.aprovado !== anterior.aprovado) mudancas.aprovado = { antes: anterior.aprovado, depois: data.aprovado };
+    if (data.password) mudancas.senha = "alterada";
+    if (Object.keys(mudancas).length) {
+      await logFromRequest(req, "USUARIO_EDITADO", {
+        user: { id: user.id, email: user.email, name: user.name, role: user.role },
+        recursoTipo: "usuario",
+        recursoId: id,
+        recursoDesc: updated.email ?? undefined,
+        detalhes: { mudancas },
+      });
+    }
+  }
 
   return NextResponse.json(updated);
 }

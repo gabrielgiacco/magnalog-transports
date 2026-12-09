@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { logFromRequest } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -88,7 +89,12 @@ export async function DELETE(req: NextRequest) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const { searchParams } = new URL(req.url);
-  const dias = parseInt(searchParams.get("dias") || "90");
+  const diasRaw = searchParams.get("dias");
+  const dias = diasRaw === null ? 90 : Number(diasRaw);
+  // Piso de 90 dias: sem ele, dias=0 ou negativo apaga o log inteiro.
+  if (!Number.isInteger(dias) || dias < 90) {
+    return NextResponse.json({ error: "dias deve ser um inteiro igual ou maior que 90" }, { status: 400 });
+  }
   const limite = new Date();
   limite.setDate(limite.getDate() - dias);
 
@@ -97,6 +103,14 @@ export async function DELETE(req: NextRequest) {
     prisma.auditLog.deleteMany({ where: { timestamp: { lt: limite } } }),
     prisma.presencaVisita.deleteMany({ where: { ultimoSinal: { lt: limite } } }),
   ]);
+
+  // Registro da própria expurgação, gravado depois do deleteMany para não ser apagado junto.
+  const sessionUser = auth.session?.user as any;
+  await logFromRequest(req, "OUTRO", {
+    user: { id: sessionUser.id, email: sessionUser.email, name: sessionUser.name, role: sessionUser.role },
+    recursoTipo: "auditoria",
+    detalhes: { evento: "AUDITORIA_EXPURGADA", dias, apagados: logs.count, visitasApagadas: visitas.count },
+  });
 
   return NextResponse.json({ apagados: logs.count, visitasApagadas: visitas.count, dias });
 }

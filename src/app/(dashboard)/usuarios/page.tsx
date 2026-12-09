@@ -23,6 +23,7 @@ export default function UsuariosPage() {
   const [excluindo, setExcluindo] = useState<any>(null);   // usuario aguardando confirmacao
   const [bloqueio, setBloqueio] = useState<string | null>(null); // 409: historico segura a exclusao
   const [fotoAberta, setFotoAberta] = useState<any>(null);   // foto de perfil ampliada
+  const [senhaGerada, setSenhaGerada] = useState<string | null>(null); // senha de usuario novo, mostrada uma vez
 
   const fetch_ = useCallback(async () => {
     setLoading(true);
@@ -68,6 +69,8 @@ export default function UsuariosPage() {
         const res = await fetch("/api/usuarios", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...dados, fornecedoresAutorizados: cnpjs }) });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
+        const criado = await res.json();
+        if (criado.senhaGerada) setSenhaGerada(criado.senhaGerada);
       }
       toast.success(editing ? "Usuário atualizado" : "Usuário criado!");
       setShowModal(false);
@@ -255,6 +258,22 @@ export default function UsuariosPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal open={!!senhaGerada} onClose={() => setSenhaGerada(null)} title="Senha inicial do usuário" size="sm">
+        <div className="space-y-4">
+          <p className="text-sm" style={{ color: "var(--text2)" }}>
+            Nenhuma senha foi informada, então uma senha aleatória foi criada. Copie e repasse ao usuário agora:
+            ela não será mostrada de novo.
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 break-all rounded-lg px-3 py-2 text-sm font-mono" style={{ background: "var(--bg2, #f1f5f9)", border: "1px solid var(--border)" }}>{senhaGerada}</code>
+            <Button onClick={() => { navigator.clipboard.writeText(senhaGerada || ""); toast.success("Senha copiada"); }}>Copiar</Button>
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
+          <Button variant="ghost" onClick={() => setSenhaGerada(null)}>Fechar</Button>
+        </div>
       </Modal>
 
       <Modal open={!!fotoAberta} onClose={() => setFotoAberta(null)} title={fotoAberta?.name || "Foto do perfil"} size="sm">

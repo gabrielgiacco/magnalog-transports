@@ -156,7 +156,8 @@ export async function GET(req: NextRequest) {
             dataChegada: true,
             dataEntrega: true,
             cidade: true,
-            notas: { select: { numero: true, cancelada: true } },
+            // So as NFs dos fornecedores autorizados ao cliente; a entrega pode ter NF de outro embarcador
+            notas: { where: { emitenteCnpj: { in: cnpjs } }, select: { numero: true, cancelada: true } },
             motorista: { select: { nome: true } },
             ocorrencias: { select: { tipo: true, descricao: true, resolvida: true, createdAt: true }, orderBy: { createdAt: "desc" as const } },
           },
