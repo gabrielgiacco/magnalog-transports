@@ -238,6 +238,13 @@ html.dark .badge-CLIENTE       { background: rgba(168,85,247,.12); color: #c084f
   font-size: 8px;
   line-height: 1.3;
   color: #000;
+  /* DANFE é papel: fundo branco sempre, inclusive no tema escuro */
+  background: #ffffff;
+  color-scheme: light;
+}
+
+@media screen {
+  .danfe-container { padding: 10px; border-radius: 6px; }
 }
 
 /* Padrão oficial DANFE: borda externa solid preta, células internas dashed */

@@ -2,6 +2,7 @@
 
 import { DanfeData } from "@/lib/danfe-parser";
 import Barcode from "react-barcode";
+import { DanfeCanhoto } from "./DanfeCanhoto";
 
 function formatCnpj(v: string): string {
   const d = v.replace(/\D/g, "");
@@ -67,6 +68,7 @@ export function DanfeViewer({ data }: { data: DanfeData }) {
 
   return (
     <div className="danfe-container" id="danfe-print">
+      <DanfeCanhoto data={data} />
       {/* ═══ HEADER ═══ */}
       <table className="danfe-table">
         <colgroup>
