@@ -26,13 +26,17 @@ export async function GET(req: NextRequest) {
 
     const where: any = {};
 
-    if (tipo) where.tipo = tipo;
+    const and: any[] = [];
+    // O tipo tambem mora em cada produto (declaracao mistura Falta, Inversao,
+    // Sobra...): o filtro pega a avaria pelo tipo geral ou por qualquer linha.
+    if (tipo) and.push({ OR: [{ tipo }, { produtos: { some: { tipoDivergencia: tipo } } }] });
     if (fase) where.fase = fase;
     if (status) where.status = status;
     if (motoristaId) where.motoristaId = motoristaId;
     // Avarias da entrega pelo vinculo direto ou por qualquer NF dela (declaracao
     // que cobre NFs de mais de uma entrega aparece em todas elas)
-    if (entregaId) where.AND = [avariasDaEntrega(entregaId)];
+    if (entregaId) and.push(avariasDaEntrega(entregaId));
+    if (and.length) where.AND = and;
 
     if (dataInicio || dataFim) {
       where.dataOcorrencia = {};
