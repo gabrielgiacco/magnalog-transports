@@ -8,7 +8,7 @@ import {
 } from "@/components/layout/Topbar";
 import {
   Button, Card, Loading, Empty, StatusBadge,
-  Table, Th, Td, Tr, Modal, Input, Select, Textarea, ComboboxMotorista
+  Table, Th, Td, Tr
 } from "@/components/ui";
 import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/utils";
 import { QUALIDADE_ENABLED } from "@/lib/features";
@@ -17,6 +17,7 @@ import {
   EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar, FileWarning,
 } from "lucide-react";
 import { SugestaoVeiculoModal } from "@/components/entrega/SugestaoVeiculoModal";
+import { NovaEntregaModal } from "@/components/entrega/nova/NovaEntregaModal";
 import { canhotoPendente } from "@/lib/canhoto-pendente";
 
 /* ── Dynamic Filter Types ────────────────────────────────────────── */
@@ -813,170 +814,19 @@ export default function EntregasPage() {
         </Card>
       </div>
 
-      <Modal open={showModal} onClose={() => { setShowModal(false); setForm({ ...BLANK_FORM }); setShowComplFields(false); }} title="Nova Entrega" size="lg">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <Input label="CNPJ *" value={form.cnpj} onChange={(e) => set("cnpj", e.target.value)} placeholder="00.000.000/0000-00" />
-          <Input label="Razão Social *" value={form.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} />
-          <Input label="Cidade *" value={form.cidade} onChange={(e) => set("cidade", e.target.value)} />
-          <Input label="UF" value={form.uf} onChange={(e) => set("uf", e.target.value)} maxLength={2} />
-          <Input label="Endereço" value={form.endereco} onChange={(e) => set("endereco", e.target.value)} className="sm:col-span-2" />
-          <Input label="Bairro" value={form.bairro} onChange={(e) => set("bairro", e.target.value)} />
-          <Input label="CEP" value={form.cep} onChange={(e) => set("cep", e.target.value)} />
-          <Input label="Data Chegada" type="date" value={form.dataChegada} onChange={(e) => set("dataChegada", e.target.value)} />
-          <Input label="Data Agendada" type="date" value={form.dataAgendada} onChange={(e) => set("dataAgendada", e.target.value)} />
-
-          <ComboboxMotorista motoristas={motoristas} veiculos={veiculos} value={form.motoristaId} onChange={(id) => set("motoristaId", id)} onAutoFillVeiculo={(vid) => set("veiculoId", vid)} />
-          <Select label="Veículo (Auto-completo)" value={form.veiculoId} onChange={(e) => set("veiculoId", e.target.value)}>
-            <option value="">Selecionar...</option>
-            {veiculos.map((v) => <option key={v.id} value={v.id}>{v.placa} — {v.tipo}</option>)}
-          </Select>
-
-          {!showComplFields ? (
-            <div className="sm:col-span-2">
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-center border-dashed border-2 py-3 hover:bg-slate-50 dark:hover:bg-slate-900"
-                onClick={() => setShowComplFields(true)}
-              >
-                <Plus size={14} className="mr-2" /> Adicionar Motorista Complementar (Carga Complementar)
-              </Button>
-            </div>
-          ) : (
-            <>
-              <div className="sm:col-span-2 flex items-center justify-between py-2 border-b text-[10px] font-bold text-slate-400 uppercase">
-                <span>Motorista Complementar</span>
-                <button
-                  type="button"
-                  className="text-red-500 hover:text-red-700 text-xs font-semibold normal-case"
-                  onClick={() => {
-                    set("motoristaComplId", "");
-                    set("veiculoComplId", "");
-                    set("valorMotoristaCompl", "");
-                    set("valorSaidaCompl", "");
-                    set("adiantamentoMotoristaCompl", "");
-                    set("descontosMotoristaCompl", "");
-                    set("dataAdiantamentoCompl", "");
-                    set("dataPagamentoSaldoCompl", "");
-                    set("statusCanhotoCompl", "PENDENTE");
-                    setShowComplFields(false);
-                  }}
-                >
-                  Remover
-                </button>
-              </div>
-              
-              <ComboboxMotorista
-                motoristas={motoristas}
-                veiculos={veiculos}
-                value={form.motoristaComplId}
-                onChange={(id) => set("motoristaComplId", id)}
-                onAutoFillVeiculo={(vid) => set("veiculoComplId", vid)}
-                label="Motorista Complementar"
-              />
-              <Select
-                label="Veículo Complementar"
-                value={form.veiculoComplId}
-                onChange={(e) => set("veiculoComplId", e.target.value)}
-              >
-                <option value="">Selecionar...</option>
-                {veiculos.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.placa} — {v.tipo}
-                  </option>
-                ))}
-              </Select>
-
-              <Input
-                label="Valor Combinado Complementar"
-                type="number"
-                value={form.valorMotoristaCompl}
-                onChange={(e) => set("valorMotoristaCompl", e.target.value)}
-                placeholder="0,00"
-              />
-              <Input
-                label="Pedágio/Saída Complementar"
-                type="number"
-                value={form.valorSaidaCompl}
-                onChange={(e) => set("valorSaidaCompl", e.target.value)}
-                placeholder="0,00"
-              />
-              <Input
-                label="Adiantamento Complementar"
-                type="number"
-                value={form.adiantamentoMotoristaCompl}
-                onChange={(e) => set("adiantamentoMotoristaCompl", e.target.value)}
-                placeholder="0,00"
-              />
-              <Input
-                label="Descontos Complementar"
-                type="number"
-                value={form.descontosMotoristaCompl}
-                onChange={(e) => set("descontosMotoristaCompl", e.target.value)}
-                placeholder="0,00"
-              />
-              
-              <Input
-                label="Data Adiantamento Compl."
-                type="date"
-                value={form.dataAdiantamentoCompl}
-                onChange={(e) => set("dataAdiantamentoCompl", e.target.value)}
-              />
-              <Input
-                label="Data Pagamento Saldo Compl."
-                type="date"
-                value={form.dataPagamentoSaldoCompl}
-                onChange={(e) => set("dataPagamentoSaldoCompl", e.target.value)}
-              />
-              
-              <Select
-                label="Status do Canhoto Compl."
-                value={form.statusCanhotoCompl}
-                onChange={(e) => set("statusCanhotoCompl", e.target.value)}
-                className="sm:col-span-2"
-              >
-                <option value="PENDENTE">Pendente</option>
-                <option value="RECEBIDO">Recebido</option>
-                <option value="COM_RESSALVA">Com Ressalva</option>
-              </Select>
-            </>
-          )}
-
-          <div className="sm:col-span-2">
-            <div className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "var(--text3)", borderTop: "1px solid var(--border)", paddingTop: "12px" }}>Financeiro (Faturamento Cliente)</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Input label="Valor Frete" type="number" step="0.01" value={form.valorFrete} onChange={(e) => set("valorFrete", e.target.value)} placeholder="0,00" />
-              <Input label="Descarga" type="number" step="0.01" value={form.valorDescarga} onChange={(e) => set("valorDescarga", e.target.value)} placeholder="0,00" />
-              <Input label="Armazenagem" type="number" step="0.01" value={form.valorArmazenagem} onChange={(e) => set("valorArmazenagem", e.target.value)} placeholder="0,00" />
-              <Input label="Adiantamento" type="number" step="0.01" value={form.adiantamento} onChange={(e) => set("adiantamento", e.target.value)} placeholder="0,00" />
-            </div>
-          </div>
-
-          <div className="sm:col-span-2">
-            <div className="text-[10px] font-mono uppercase tracking-widest mb-3" style={{ color: "var(--text3)", borderTop: "1px solid var(--border)", paddingTop: "12px" }}>Financeiro (Motorista Principal)</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Input label="Valor Combinado Motorista" type="number" step="0.01" value={form.valorMotorista} onChange={(e) => set("valorMotorista", e.target.value)} placeholder="0,00" />
-              <Input label="Pedágio/Saída Motorista" type="number" step="0.01" value={form.valorSaida} onChange={(e) => set("valorSaida", e.target.value)} placeholder="0,00" />
-              <Input label="Adiantamento Motorista" type="number" step="0.01" value={form.adiantamentoMotorista} onChange={(e) => set("adiantamentoMotorista", e.target.value)} placeholder="0,00" />
-              <Input label="Descontos Motorista" type="number" step="0.01" value={form.descontosMotorista} onChange={(e) => set("descontosMotorista", e.target.value)} placeholder="0,00" />
-              <Input label="Data Adiantamento Motorista" type="date" value={form.dataAdiantamento} onChange={(e) => set("dataAdiantamento", e.target.value)} className="col-span-2 sm:col-span-2" />
-              <Input label="Data Pagamento Saldo Motorista" type="date" value={form.dataPagamentoSaldo} onChange={(e) => set("dataPagamentoSaldo", e.target.value)} className="col-span-2 sm:col-span-2" />
-              <Select label="Status do Canhoto" value={form.statusCanhoto} onChange={(e) => set("statusCanhoto", e.target.value)} className="col-span-2 sm:col-span-4">
-                <option value="PENDENTE">Pendente</option>
-                <option value="RECEBIDO">Recebido</option>
-                <option value="COM_RESSALVA">Com Ressalva</option>
-              </Select>
-            </div>
-          </div>
-
-          <Textarea label="Observações" value={form.observacoes} onChange={(e) => set("observacoes", e.target.value)} className="sm:col-span-2" />
-        </div>
-
-        <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
-          <Button variant="ghost" onClick={() => setShowModal(false)}>Cancelar</Button>
-          <Button onClick={handleSave} loading={saving}>Criar Entrega</Button>
-        </div>
-      </Modal>
+      <NovaEntregaModal
+        open={showModal}
+        onFechar={() => { setShowModal(false); setForm({ ...BLANK_FORM }); setShowComplFields(false); }}
+        onCancelar={() => setShowModal(false)}
+        onSalvar={handleSave}
+        saving={saving}
+        form={form}
+        set={set}
+        motoristas={motoristas}
+        veiculos={veiculos}
+        showComplFields={showComplFields}
+        setShowComplFields={setShowComplFields}
+      />
 
       <SugestaoVeiculoModal
         open={sugestaoEntregaId !== null}
