@@ -38,3 +38,14 @@ export async function resolverRegistrosDasNfds(
   }
   return resolvidos;
 }
+
+/**
+ * Referencia impressa de uma linha de ocorrencia: todas as NFs da entrega
+ * ("NF 1674301, NF 1674302"). O codigo da entrega pode citar so a primeira NF
+ * e esconder as outras que voltam junto. Sem NF, cai no codigo.
+ */
+export function referenciaDaEntrega(e: { codigo?: string | null; notas?: { numero: string }[] } | null | undefined): string {
+  const nfs = Array.from(new Set((e?.notas || []).map((n) => n.numero).filter(Boolean))).sort();
+  if (nfs.length) return nfs.map((n) => `NF ${n}`).join(", ");
+  return e?.codigo || "—";
+}

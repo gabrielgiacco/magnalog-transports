@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { baixarPorReferencias } from "@/lib/deposito";
-import { resolverRegistrosDasNfds } from "@/lib/declaracao-saida";
+import { referenciaDaEntrega, resolverRegistrosDasNfds } from "@/lib/declaracao-saida";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
     ocorrenciaIds.length
       ? prisma.ocorrencia.findMany({
           where: { id: { in: ocorrenciaIds } },
-          select: { id: true, tipo: true, descricao: true, entrega: { select: { codigo: true } } },
+          select: { id: true, tipo: true, descricao: true, entrega: { select: { codigo: true, notas: { select: { numero: true } } } } },
         })
       : [],
   ]);
@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
     ...ocorrencias.map((o) => ({
       origem: "OCORRENCIA" as const,
       ocorrenciaId: o.id,
-      referencia: o.entrega?.codigo || "—",
+      referencia: referenciaDaEntrega(o.entrega),
       descricao: `${o.tipo} — ${o.descricao}`,
       quantidade: null,
       valor: 0,

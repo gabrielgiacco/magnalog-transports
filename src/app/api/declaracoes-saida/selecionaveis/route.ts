@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { referenciaDaEntrega } from "@/lib/declaracao-saida";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +119,7 @@ export async function GET(_req: NextRequest) {
       const devolvida = o.resolvida && !!e?.transportadoraDevolucao;
       return {
         id: o.id,
-        referencia: e?.codigo || "—",
+        referencia: referenciaDaEntrega(e),
         descricao: `${o.tipo} — ${o.descricao}`,
         detalhe: devolvida
           ? `Devolvida à fábrica · ${e!.transportadoraDevolucao} · ${e!.placaDevolucao || ""}`
