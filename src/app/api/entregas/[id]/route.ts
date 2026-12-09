@@ -179,6 +179,27 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   try {
     const body = await req.json();
 
+    // Destinatário vem do XML da NF: só ADMIN altera. Para os demais o campo é
+    // descartado em silêncio (a UI manda o formulário inteiro). Para o ADMIN, o
+    // de/para das alterações vai para a auditoria.
+    const CAMPOS_DESTINATARIO = ["razaoSocial", "cidade", "uf", "endereco", "bairro", "cep"] as const;
+    const alteracoesDestinatario: Record<string, { de: string; para: string }> = {};
+    if (CAMPOS_DESTINATARIO.some((campo) => campo in body)) {
+      if (auth.user.role !== "ADMIN") {
+        for (const campo of CAMPOS_DESTINATARIO) delete body[campo];
+      } else {
+        const atualDest: Record<string, unknown> =
+          (await prisma.entrega.findUnique({ where: { id: params.id }, select: { razaoSocial: true, cidade: true, uf: true, endereco: true, bairro: true, cep: true } })) ?? {};
+        const texto = (v: unknown) => (v == null ? "" : String(v).trim());
+        for (const campo of CAMPOS_DESTINATARIO) {
+          if (!(campo in body)) continue;
+          const de = texto(atualDest[campo]);
+          const para = texto(body[campo]);
+          if (de !== para) alteracoesDestinatario[campo] = { de, para };
+        }
+      }
+    }
+
     // Recalcular saldo pendente automaticamente
     const valorFrete = body.valorFrete ?? undefined;
     const adiantamento = body.adiantamento ?? undefined;
@@ -482,7 +503,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       recursoTipo: "entrega",
       recursoId: entrega.id,
       recursoDesc: `${entrega.codigo} · ${entrega.razaoSocial}`,
-      detalhes: { camposAlterados: Object.keys(data) },
+      detalhes: {
+        camposAlterados: Object.keys(data),
+        ...(Object.keys(alteracoesDestinatario).length > 0 ? { destinatario: alteracoesDestinatario } : {}),
+      },
     });
 
     return NextResponse.json({ ...entrega, notas: notasComProdutos, armazenagemCalc });

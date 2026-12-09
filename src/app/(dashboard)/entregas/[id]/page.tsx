@@ -33,18 +33,11 @@ import { Smartphone, Receipt, MessageCircle } from "lucide-react";
 import { extrairM3 } from "@/lib/agenda-nf";
 import { canhotoPendente, TIPOS_CANHOTO } from "@/lib/canhoto-pendente";
 import { AvisoCanhotoPendente } from "@/components/entrega/AvisoCanhotoPendente";
+import { EditarEntregaModal } from "@/components/entrega/editar/EditarEntregaModal";
+import { STATUS_FLOW } from "@/components/entrega/editar/constantes";
 
 // Data de hoje no fuso do navegador (toISOString usa UTC e, apos 21h em Brasilia, sugere amanha)
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE");
-
-const STATUS_FLOW = [
-  { key: "PROGRAMADO", label: "Programado", icon: "📋" },
-  { key: "EM_SEPARACAO", label: "Em Separação", icon: "📦" },
-  { key: "CARREGADO", label: "Carregado", icon: "🔄" },
-  { key: "EM_ROTA", label: "Em Rota", icon: "🚛" },
-  { key: "ENTREGUE", label: "Entregue", icon: "✅" },
-  { key: "FINALIZADO", label: "Finalizado", icon: "🏁" },
-];
 
 // Solicitacao de ticket so e usada com a Unicharm: e o unico embarcador com
 // tabela de valores de ticket e o autor de todas as solicitacoes ja feitas.
@@ -1302,160 +1295,20 @@ export default function EntregaDetailPage() {
       </div>
 
       {/* Edit Modal */}
-      <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Editar Entrega" size="lg">
-         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Razão Social" value={editForm.razaoSocial} onChange={(e) => set("razaoSocial", e.target.value)} />
-            <Input label="Cidade" value={editForm.cidade} onChange={(e) => set("cidade", e.target.value)} />
-            <Input label="UF" value={editForm.uf} onChange={(e) => set("uf", e.target.value)} maxLength={2} />
-            <Input label="Endereço" value={editForm.endereco} onChange={(e) => set("endereco", e.target.value)} />
-            <Input label="Bairro" value={editForm.bairro} onChange={(e) => set("bairro", e.target.value)} />
-            <Input label="CEP" value={editForm.cep} onChange={(e) => set("cep", e.target.value)} />
-            <Input label="Data Chegada" type="date" value={editForm.dataChegada} onChange={(e) => set("dataChegada", e.target.value)} />
-            <Input label="Data Agendada" type="date" value={editForm.dataAgendada} onChange={(e) => set("dataAgendada", e.target.value)} />
-            <Input label="Data Entrega" type="date" value={editForm.dataEntrega} onChange={(e) => set("dataEntrega", e.target.value)} />
-            
-            <ComboboxMotorista motoristas={motoristas} veiculos={veiculos} value={editForm.motoristaId} onChange={(id) => set("motoristaId", id)} onAutoFillVeiculo={(vid) => set("veiculoId", vid)} />
-            <Select label="Veículo" value={editForm.veiculoId} onChange={(e) => set("veiculoId", e.target.value)}>
-              <option value="">Selecionar...</option>
-              {veiculos.map((v) => <option key={v.id} value={v.id}>{v.placa} — {v.tipo}</option>)}
-            </Select>
-
-            {!showComplFields ? (
-              <div className="sm:col-span-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full justify-center border-dashed border-2 py-3 hover:bg-slate-50 dark:hover:bg-neutral-900"
-                  onClick={() => setShowComplFields(true)}
-                >
-                  <Plus size={14} className="mr-2" /> Adicionar Motorista Complementar (Carga Complementar)
-                </Button>
-              </div>
-            ) : (
-              <>
-                <div className="sm:col-span-2 flex items-center justify-between py-2 border-b text-[10px] font-bold text-slate-400 dark:text-neutral-500 uppercase">
-                  <span>Motorista Complementar</span>
-                  <button
-                    type="button"
-                    className="text-red-500 hover:text-red-700 text-xs font-semibold normal-case"
-                    onClick={() => {
-                      set("motoristaComplId", "");
-                      set("veiculoComplId", "");
-                      set("valorMotoristaCompl", "0");
-                      set("valorSaidaCompl", "0");
-                      set("adiantamentoMotoristaCompl", "0");
-                      set("descontosMotoristaCompl", "0");
-                      set("dataAdiantamentoCompl", "");
-                      set("dataPagamentoSaldoCompl", "");
-                      set("statusCanhotoCompl", "PENDENTE");
-                      setShowComplFields(false);
-                    }}
-                  >
-                    Remover
-                  </button>
-                </div>
-                
-                <ComboboxMotorista
-                  motoristas={motoristas}
-                  veiculos={veiculos}
-                  value={editForm.motoristaComplId}
-                  onChange={(id) => set("motoristaComplId", id)}
-                  onAutoFillVeiculo={(vid) => set("veiculoComplId", vid)}
-                  label="Motorista Complementar"
-                />
-                <Select
-                  label="Veículo Complementar"
-                  value={editForm.veiculoComplId}
-                  onChange={(e) => set("veiculoComplId", e.target.value)}
-                >
-                  <option value="">Selecionar...</option>
-                  {veiculos.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.placa} — {v.tipo}
-                    </option>
-                  ))}
-                </Select>
-
-                <Input
-                  label="Valor Combinado Complementar"
-                  type="number"
-                  value={editForm.valorMotoristaCompl}
-                  onChange={(e) => set("valorMotoristaCompl", e.target.value)}
-                />
-                <Input
-                  label="Pedágio/Saída Complementar"
-                  type="number"
-                  value={editForm.valorSaidaCompl}
-                  onChange={(e) => set("valorSaidaCompl", e.target.value)}
-                />
-                <Input
-                  label="Adiantamento Complementar"
-                  type="number"
-                  value={editForm.adiantamentoMotoristaCompl}
-                  onChange={(e) => set("adiantamentoMotoristaCompl", e.target.value)}
-                />
-                <Input
-                  label="Descontos Complementar"
-                  type="number"
-                  value={editForm.descontosMotoristaCompl}
-                  onChange={(e) => set("descontosMotoristaCompl", e.target.value)}
-                />
-                
-                <Input
-                  label="Data Adiantamento Compl."
-                  type="date"
-                  value={editForm.dataAdiantamentoCompl}
-                  onChange={(e) => set("dataAdiantamentoCompl", e.target.value)}
-                />
-                <Input
-                  label="Data Pagamento Saldo Compl."
-                  type="date"
-                  value={editForm.dataPagamentoSaldoCompl}
-                  onChange={(e) => set("dataPagamentoSaldoCompl", e.target.value)}
-                />
-                
-                <Select
-                  label="Status do Canhoto Compl."
-                  value={editForm.statusCanhotoCompl}
-                  onChange={(e) => set("statusCanhotoCompl", e.target.value)}
-                  className="sm:col-span-2"
-                >
-                  <option value="PENDENTE">Pendente</option>
-                  <option value="RECEBIDO">Recebido</option>
-                  <option value="COM_RESSALVA">Com Ressalva</option>
-                </Select>
-              </>
-            )}
-            <Select label="Status" value={editForm.status} onChange={(e) => set("status", e.target.value)}>
-              {STATUS_FLOW.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-              <option value="OCORRENCIA">Ocorrência</option>
-            </Select>
-            <Select label="Status do Canhoto" value={editForm.statusCanhoto} onChange={(e) => set("statusCanhoto", e.target.value)}>
-              <option value="PENDENTE">Pendente</option>
-              <option value="RECEBIDO">Recebido</option>
-              <option value="COM_RESSALVA">Com Ressalva</option>
-            </Select>
-            
-            <Input label="Qtd Paletes" type="number" value={editForm.quantidadePaletes} onChange={(e) => set("quantidadePaletes", e.target.value)} />
-            <div className="sm:col-span-2 py-2 border-b text-[10px] font-bold text-slate-400 dark:text-neutral-500 uppercase">Valores e Financeiro (Motorista Principal)</div>
-            <Input label="Valor Frete Cliente" type="number" value={editForm.valorFrete} onChange={(e) => set("valorFrete", e.target.value)} />
-            <Input label="Valor Descarga (reembolso)" type="number" step="0.01" value={editForm.valorDescarga} onChange={(e) => set("valorDescarga", e.target.value)} placeholder="0,00" />
-
-            <Input label="Valor Combinado Motorista" type="number" value={editForm.valorMotorista} onChange={(e) => set("valorMotorista", e.target.value)} />
-            <Input label="Pedágio/Saída Motorista" type="number" value={editForm.valorSaida} onChange={(e) => set("valorSaida", e.target.value)} />
-            <Input label="Adiantamento Motorista" type="number" value={editForm.adiantamentoMotorista} onChange={(e) => set("adiantamentoMotorista", e.target.value)} />
-            <Input label="Descontos Motorista" type="number" value={editForm.descontosMotorista} onChange={(e) => set("descontosMotorista", e.target.value)} />
-            
-            <Input label="Data Adiantamento Motorista" type="date" value={editForm.dataAdiantamento} onChange={(e) => set("dataAdiantamento", e.target.value)} />
-            <Input label="Data Pagamento Saldo Motorista" type="date" value={editForm.dataPagamentoSaldo} onChange={(e) => set("dataPagamentoSaldo", e.target.value)} />
-
-            <Textarea label="Observações" value={editForm.observacoes} onChange={(e) => set("observacoes", e.target.value)} className="sm:col-span-2" />
-         </div>
-         <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
-            <Button variant="ghost" onClick={() => setShowEdit(false)}>Cancelar</Button>
-            <Button onClick={() => handleSaveEdit()} loading={saving}>Salvar Alterações</Button>
-         </div>
-      </Modal>
+      <EditarEntregaModal
+        open={showEdit}
+        onClose={() => setShowEdit(false)}
+        onSalvar={() => handleSaveEdit()}
+        saving={saving}
+        entrega={entrega}
+        editForm={editForm}
+        set={set}
+        motoristas={motoristas}
+        veiculos={veiculos}
+        isAdmin={isAdmin}
+        showComplFields={showComplFields}
+        setShowComplFields={setShowComplFields}
+      />
 
       {/* Quality Prompt Modal */}
       <Modal
