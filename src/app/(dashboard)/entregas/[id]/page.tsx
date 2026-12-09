@@ -31,6 +31,11 @@ import { RecebimentoCard } from "@/components/entrega/RecebimentoCard";
 import { ConfirmarAlturaModal, ProdutoAltura } from "@/components/entrega/ConfirmarAlturaModal";
 import { Smartphone, Receipt, MessageCircle } from "lucide-react";
 import { extrairM3 } from "@/lib/agenda-nf";
+import { canhotoPendente, TIPOS_CANHOTO } from "@/lib/canhoto-pendente";
+import { AvisoCanhotoPendente } from "@/components/entrega/AvisoCanhotoPendente";
+
+// Data de hoje no fuso do navegador (toISOString usa UTC e, apos 21h em Brasilia, sugere amanha)
+const hojeLocal = () => new Date().toLocaleDateString("sv-SE");
 
 const STATUS_FLOW = [
   { key: "PROGRAMADO", label: "Programado", icon: "📋" },
@@ -107,6 +112,7 @@ export default function EntregaDetailPage() {
   const [pendingContext, setPendingContext] = useState<"status" | "resolve">("status");
   const [avisoCanhoto, setAvisoCanhoto] = useState<{ total: number; seguir: () => void } | null>(null);
   const [diariaSugerida, setDiariaSugerida] = useState<DiariaSugerida | null>(null);
+  const [qtdCanhotos, setQtdCanhotos] = useState<number | null>(null);
 
   // Add NFs modal
   const [showAddNF, setShowAddNF] = useState(false);
@@ -127,6 +133,17 @@ export default function EntregaDetailPage() {
     fetch("/api/veiculos").then((r) => r.json()).then(setVeiculos);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // Quantos canhotos a entrega tem. Recarrega a cada troca de aba: depois de anexar
+  // na aba "Canhotos & Anexos", o aviso some ao voltar para as outras abas.
+  useEffect(() => {
+    fetch(`/api/entregas/${id}/anexos`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((lista) => {
+        if (Array.isArray(lista)) setQtdCanhotos(lista.filter((a: any) => TIPOS_CANHOTO.includes(a.tipo)).length);
+      })
+      .catch(() => {});
+  }, [id, tab]);
 
   function formatForEdit(e: any) {
     return {
@@ -175,7 +192,7 @@ export default function EntregaDetailPage() {
     if ((newStatus === "ENTREGUE" || newStatus === "FINALIZADO") && !entrega?.dataEntrega) {
       setPendingStatus(newStatus);
       setPendingContext("status");
-      setDataEntregaInput(entrega?.dataAgendada ? entrega.dataAgendada.slice(0, 10) : new Date().toISOString().slice(0, 10));
+      setDataEntregaInput(entrega?.dataAgendada ? entrega.dataAgendada.slice(0, 10) : hojeLocal());
       setShowDataEntregaPrompt(true);
       return;
     }
@@ -325,17 +342,29 @@ export default function EntregaDetailPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(ocorrForm),
       });
-      if (!ocRes.ok) { toast.error("Erro ao registrar ocorrência"); return; }
-      await fetch(`/api/entregas/${id}`, {
+      if (!ocRes.ok) {
+        const err = await ocRes.json().catch(() => ({}));
+        toast.error(err.message || err.error || "Erro ao registrar ocorrência");
+        return;
+      }
+      const stRes = await fetch(`/api/entregas/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "OCORRENCIA" }),
       });
+      if (!stRes.ok) {
+        const err = await stRes.json().catch(() => ({}));
+        toast.error(err.message || err.error || "Ocorrência gravada, mas não foi possível mudar o status da entrega");
+        await reloadEntrega();
+        return;
+      }
       const updated = await fetch(`/api/entregas/${id}`).then((r) => r.json());
       setEntrega(updated);
       setShowOcorrencia(false);
       setOcorrForm({ tipo: "ATRASO", descricao: "" });
       toast.success("Ocorrência registrada");
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao registrar ocorrência");
     } finally { setSaving(false); }
   }
 
@@ -373,7 +402,10 @@ export default function EntregaDetailPage() {
     setSaving(true);
     try {
       const res = await fetch(`/api/entregas/${id}/reentrega`, { method: "POST" });
-      if (!res.ok) throw new Error("Erro ao gerar reentrega");
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || "Erro ao gerar reentrega");
+      }
       const { novaEntregaId } = await res.json();
       toast.success("Reentrega gerada com sucesso!");
       router.push(`/entregas/${novaEntregaId}`);
@@ -408,7 +440,7 @@ export default function EntregaDetailPage() {
     if (finalizando && !entrega?.dataEntrega) {
       setPendingStatus(statusFinalEntrega);
       setPendingContext("resolve");
-      setDataEntregaInput(entrega?.dataAgendada ? entrega.dataAgendada.slice(0, 10) : new Date().toISOString().slice(0, 10));
+      setDataEntregaInput(entrega?.dataAgendada ? entrega.dataAgendada.slice(0, 10) : hojeLocal());
       setShowResolveModal(false);
       setShowDataEntregaPrompt(true);
       return;
@@ -443,7 +475,10 @@ export default function EntregaDetailPage() {
         })
       });
 
-      if (!resOcorr.ok) throw new Error("Erro ao salvar resolução da ocorrência");
+      if (!resOcorr.ok) {
+        const err = await resOcorr.json().catch(() => ({}));
+        throw new Error(err.message || err.error || "Erro ao salvar resolução da ocorrência");
+      }
 
       const entregaBody: any = {
         status: isDevolucaoFabrica ? "FINALIZADO" : statusFinalEntrega,
@@ -776,6 +811,13 @@ export default function EntregaDetailPage() {
             </div>
           )}
         </Card>
+
+        {entrega && qtdCanhotos !== null && tab !== "canhotos" && canhotoPendente({
+          status: entrega.status, dataEntrega: entrega.dataEntrega,
+          dataDevolucaoFabrica: entrega.dataDevolucaoFabrica, qtdCanhotos,
+        }) && (
+          <AvisoCanhotoPendente onAnexar={isReadOnly ? undefined : () => setTab("canhotos")} />
+        )}
 
         {/* Tabs */}
         <div className="abas-rolagem gap-2 border-b" style={{ borderColor: "var(--border)" }}>
@@ -1710,7 +1752,7 @@ export default function EntregaDetailPage() {
                 transportadora: d.transportadora,
                 motorista: d.motorista || entrega?.motorista?.nome || "",
                 placa: d.placa || entrega?.veiculo?.placa || "",
-                dataCarregamento: d.dataCarregamento || new Date().toISOString().slice(0, 10),
+                dataCarregamento: d.dataCarregamento || hojeLocal(),
               }));
             }
           }}>

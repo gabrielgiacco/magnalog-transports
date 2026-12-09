@@ -14,9 +14,10 @@ import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/util
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import {
   Plus, Filter, RefreshCw, Search, Eye, ChevronLeft, ChevronRight,
-  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar,
+  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar, FileWarning,
 } from "lucide-react";
 import { SugestaoVeiculoModal } from "@/components/entrega/SugestaoVeiculoModal";
+import { canhotoPendente } from "@/lib/canhoto-pendente";
 
 /* ── Dynamic Filter Types ────────────────────────────────────────── */
 interface DynamicFilter {
@@ -325,18 +326,29 @@ export default function EntregasPage() {
     }
   }
 
+  // Aceita "1.234,56" (pt-BR: ponto de milhar, virgula decimal) e "1234.56" (sem virgula).
+  function parseValorBR(raw: string): number | null {
+    let s = raw.replace(/\s|R\$/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    return parseFloat(s);
+  }
+
   async function editarDescarga(id: string, atual: number) {
-    const raw = window.prompt("Valor da descarga (reembolso):", String(atual || 0));
+    const raw = window.prompt("Valor da descarga (reembolso):", String(atual || 0).replace(".", ","));
     if (raw === null) return;
-    const novo = parseFloat(raw.replace(",", "."));
-    if (isNaN(novo) || novo < 0) { toast.error("Valor inválido"); return; }
+    const novo = parseValorBR(raw);
+    if (novo === null) { toast.error("Valor inválido"); return; }
     try {
       const res = await fetch(`/api/entregas/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ valorDescarga: novo }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.error || "Erro ao salvar");
+      }
       toast.success("Descarga atualizada");
       fetchEntregas();
     } catch (e: any) {
@@ -589,7 +601,12 @@ export default function EntregasPage() {
                         <span className="font-mono text-[11px] font-bold" style={{ color: "var(--accent)" }}>
                           {e.notas?.length > 0 ? e.notas.map((n: any) => `NF ${n.numero}`).join(", ") : e.codigo}
                         </span>
-                        <StatusBadge status={e.status} />
+                        <span className="flex items-center gap-1.5">
+                          {canhotoPendente({ status: e.status, dataEntrega: e.dataEntrega, dataDevolucaoFabrica: e.dataDevolucaoFabrica, qtdCanhotos: e._count?.anexos ?? 0 }) && (
+                            <span title="Canhoto não anexado" aria-label="Canhoto não anexado" className="flex"><FileWarning size={14} color="#f59e0b" /></span>
+                          )}
+                          <StatusBadge status={e.status} />
+                        </span>
                       </div>
                       <div className="text-sm font-semibold truncate">{e.razaoSocial}</div>
                       <div className="flex items-center gap-3 mt-1 text-[11px]" style={{ color: "var(--text3)" }}>
@@ -705,7 +722,12 @@ export default function EntregasPage() {
                         </Td>
                         <Td>
                           <div className="flex flex-col items-start gap-1.5">
-                            <StatusBadge status={e.status} />
+                            <div className="flex items-center gap-1.5">
+                              <StatusBadge status={e.status} />
+                              {canhotoPendente({ status: e.status, dataEntrega: e.dataEntrega, dataDevolucaoFabrica: e.dataDevolucaoFabrica, qtdCanhotos: e._count?.anexos ?? 0 }) && (
+                                <span title="Canhoto não anexado" aria-label="Canhoto não anexado" className="flex"><FileWarning size={14} color="#f59e0b" /></span>
+                              )}
+                            </div>
                             {QUALIDADE_ENABLED && e.qualidade?.id && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1"
                                 style={{ background: "rgba(234, 179, 8, 0.15)", color: "#ca8a04", border: "1px solid rgba(234, 179, 8, 0.3)" }}

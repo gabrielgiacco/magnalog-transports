@@ -155,13 +155,13 @@ export function CategoriasModal({ open, onClose }: { open: boolean; onClose: () 
               editingId={editingId} editingNome={editingNome} setEditingId={setEditingId} setEditingNome={setEditingNome}
               handleRename={handleRename} handleToggleAtivo={handleToggleAtivo} handleDelete={handleDelete}
               adicionarSubFor={adicionarSubFor} setAdicionarSubFor={setAdicionarSubFor}
-              novaSubNome={novaSubNome} setNovaSubNome={setNovaSubNome} handleAddSubcategoria={handleAddSubcategoria}
+              novaSubNome={novaSubNome} setNovaSubNome={setNovaSubNome} handleAddSubcategoria={handleAddSubcategoria} salvandoSub={salvandoSub}
             />
             <CategoriaList title="Despesas" icon={ArrowDownRight} color="#dc2626" cats={despesas}
               editingId={editingId} editingNome={editingNome} setEditingId={setEditingId} setEditingNome={setEditingNome}
               handleRename={handleRename} handleToggleAtivo={handleToggleAtivo} handleDelete={handleDelete}
               adicionarSubFor={adicionarSubFor} setAdicionarSubFor={setAdicionarSubFor}
-              novaSubNome={novaSubNome} setNovaSubNome={setNovaSubNome} handleAddSubcategoria={handleAddSubcategoria}
+              novaSubNome={novaSubNome} setNovaSubNome={setNovaSubNome} handleAddSubcategoria={handleAddSubcategoria} salvandoSub={salvandoSub}
             />
           </div>
         )}
@@ -179,7 +179,7 @@ function CategoriaList({
   editingId, editingNome, setEditingId, setEditingNome,
   handleRename, handleToggleAtivo, handleDelete,
   adicionarSubFor, setAdicionarSubFor,
-  novaSubNome, setNovaSubNome, handleAddSubcategoria,
+  novaSubNome, setNovaSubNome, handleAddSubcategoria, salvandoSub,
 }: any) {
   return (
     <div>

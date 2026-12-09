@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { calcularDescarga } from "@/lib/descarga-calc";
 import { ENTREGA_NAO_ARQUIVADA } from "@/lib/ocorrencia-baixa";
 import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
+import { TIPOS_CANHOTO } from "@/lib/canhoto-pendente";
 
 export const dynamic = "force-dynamic";
 
@@ -242,7 +243,7 @@ export async function GET(req: NextRequest) {
       veiculo: { select: { id: true, placa: true, tipo: true, dono: { select: { id: true, nome: true, telefone: true } } } },
       rota: { select: { id: true, codigo: true } },
       notas: { select: { id: true, numero: true, chaveAcesso: true, valorNota: true, volumes: true, pesoBruto: true, emitenteRazao: true, transportadoraChegada: true, motoristaChegada: true, motoristaCpfChegada: true, placaChegada: true } },
-      _count: { select: { notas: true, ocorrencias: true } },
+      _count: { select: { notas: true, ocorrencias: true, anexos: { where: { tipo: { in: TIPOS_CANHOTO as ("CANHOTO" | "CANHOTO_DESCARGA")[] } } } } },
       qualidade: { select: { id: true } },
       diarias: { where: { status: { in: ["PENDENTE" as const, "PAGA" as const] } }, select: { id: true, status: true, valor: true } },
     };
