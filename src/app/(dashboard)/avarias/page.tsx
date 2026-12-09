@@ -20,6 +20,7 @@ import { ResumoProdutosModal } from "./ResumoProdutosModal";
 import { useSession } from "next-auth/react";
 import { DiariasTab } from "./DiariasTab";
 import { DeclaracaoSaidaTab } from "./DeclaracaoSaidaTab";
+import { ResolverOcorrenciaModal } from "@/components/avarias/ResolverOcorrenciaModal";
 
 const TIPO_LABELS: Record<string, string> = {
   AVARIA: "Avaria", FALTA: "Falta", INVERSAO: "Inversão", SOBRA: "Sobra",
@@ -80,7 +81,7 @@ export default function AvariasPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const t = params.get("tab");
-      if (t && ["dashboard", "registros", "devolucoes", "ocorrencias", "diarias", "declaracao"].includes(t)) {
+      if (t && ["dashboard", "registros", "devolucoes", "ocorrencias", "diarias", "declaracao", "declaracao-saida"].includes(t)) {
         setTab(t as TabView);
       }
     }
@@ -109,11 +110,7 @@ export default function AvariasPage() {
   const [searchOcorrencia, setSearchOcorrencia] = useState("");
   const [debouncedSearchOcorrencia, setDebouncedSearchOcorrencia] = useState("");
 
-  const [showResolveModal, setShowResolveModal] = useState(false);
   const [resolvendoEntrega, setResolvendoEntrega] = useState<any>(null);
-  const [resolucaoTexto, setResolucaoTexto] = useState("");
-  const [statusFinalEntrega, setStatusFinalEntrega] = useState("FINALIZADO");
-  const [salvandoResolucao, setSalvandoResolucao] = useState(false);
 
   // Devolucoes (grouped by avaria)
   const [devGroups, setDevGroups] = useState<{ avaria: any; nfds: any[] }[]>([]);
@@ -246,55 +243,6 @@ export default function AvariasPage() {
       setLoadingOcorrencias(false);
     }
   }, [debouncedSearchOcorrencia]);
-
-  async function handleResolveOcorrencia() {
-    if (!resolucaoTexto.trim()) {
-      toast.error("Insira uma observação para a resolução");
-      return;
-    }
-    setSalvandoResolucao(true);
-    try {
-      const ultimaOcorr = resolvendoEntrega.ocorrencias?.find((o: any) => !o.resolvida);
-      if (!ultimaOcorr) {
-        toast.error("Nenhuma ocorrência em aberto encontrada");
-        return;
-      }
-
-      // 1. Atualizar a ocorrência
-      const resOcorr = await fetch(`/api/entregas/${resolvendoEntrega.id}/ocorrencia`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ocorrenciaId: ultimaOcorr.id,
-          resolucao: resolucaoTexto
-        })
-      });
-
-      if (!resOcorr.ok) throw new Error("Erro ao salvar resolução da ocorrência");
-
-      // 2. Atualizar o status da entrega
-      const resEntrega = await fetch(`/api/entregas/${resolvendoEntrega.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: statusFinalEntrega
-        })
-      });
-
-      if (!resEntrega.ok) throw new Error("Erro ao atualizar status da entrega");
-
-      toast.success("Ocorrência resolvida com sucesso!");
-      setShowResolveModal(false);
-      setResolucaoTexto("");
-      setResolvendoEntrega(null);
-      fetchOcorrencias();
-      fetchResumo();
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao resolver ocorrência");
-    } finally {
-      setSalvandoResolucao(false);
-    }
-  }
 
   useEffect(() => { fetchResumo(); fetch("/api/motoristas?ativo=true").then(r => r.json()).then(setMotoristas); }, []);
   useEffect(() => { if (tab === "registros") fetchAvarias(); }, [fetchAvarias, tab]);
@@ -1324,7 +1272,7 @@ export default function AvariasPage() {
                           <div className="flex items-center justify-between text-[10px]" style={{ color: "var(--text3)" }}>
                             <span>{e.cidade} · {e.motorista?.nome || "Sem motorista"}</span>
                             {!resolvido && (
-                              <Button size="sm" onClick={() => { setResolvendoEntrega(e); setResolucaoTexto(""); setStatusFinalEntrega("FINALIZADO"); setShowResolveModal(true); }}>
+                              <Button size="sm" onClick={() => setResolvendoEntrega(e)}>
                                 Resolver
                               </Button>
                             )}
@@ -1409,7 +1357,7 @@ export default function AvariasPage() {
                               <Td>
                                 <div className="flex items-center gap-1.5">
                                   {!resolvido && (
-                                    <Button size="sm" onClick={() => { setResolvendoEntrega(e); setResolucaoTexto(""); setStatusFinalEntrega("FINALIZADO"); setShowResolveModal(true); }}>
+                                    <Button size="sm" onClick={() => setResolvendoEntrega(e)}>
                                       Resolver
                                     </Button>
                                   )}
@@ -1779,40 +1727,13 @@ export default function AvariasPage() {
       </Modal>
 
       {/* RESOLVE OCORRENCIA MODAL */}
-      <Modal open={showResolveModal} onClose={() => { setShowResolveModal(false); setResolvendoEntrega(null); }} title="Resolver Ocorrência" size="md">
-        <div className="space-y-4">
-          <div className="p-3 rounded-xl flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600">
-            <AlertTriangle size={18} className="flex-shrink-0" />
-            <p className="text-sm">
-              Ao solucionar a ocorrência, defina o status final e registre as observações da resolução (se gerou reentrega, se foi devolvida, etc.).
-            </p>
-          </div>
-
-          {resolvendoEntrega && (
-            <div className="p-3 rounded-lg text-xs space-y-1" style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
-              <div className="font-semibold text-[10px] uppercase tracking-wider text-slate-400">Dados da Entrega</div>
-              <div>Cliente: <strong>{resolvendoEntrega.razaoSocial}</strong></div>
-              {resolvendoEntrega.ocorrencias?.[0] && (
-                <div>Ocorrência Atual: <strong>{resolvendoEntrega.ocorrencias[0].tipo}</strong> - {resolvendoEntrega.ocorrencias[0].descricao}</div>
-              )}
-            </div>
-          )}
-
-          <Select label="Status Final da Entrega" value={statusFinalEntrega} onChange={e => setStatusFinalEntrega(e.target.value)}>
-            <option value="FINALIZADO">Finalizado (Cobrança normal / Reentrega faturada)</option>
-            <option value="ENTREGUE">Entregue (Resolvido com o cliente no local)</option>
-            <option value="EM_ROTA">Em Rota (Retomar viagem)</option>
-          </Select>
-
-          <Textarea label="Observação da Resolução / Ocorrência Solucionada *" rows={3} value={resolucaoTexto} onChange={e => setResolucaoTexto(e.target.value)}
-            placeholder="Ex: Gerou reentrega sob NF 12345 / Devolvido ao cliente por recusa / Aguardando redespacho..." />
-
-          <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
-            <Button variant="ghost" onClick={() => { setShowResolveModal(false); setResolvendoEntrega(null); }}>Cancelar</Button>
-            <Button onClick={handleResolveOcorrencia} loading={salvandoResolucao}>Confirmar Resolução</Button>
-          </div>
-        </div>
-      </Modal>
+      {resolvendoEntrega && (
+        <ResolverOcorrenciaModal
+          entrega={resolvendoEntrega}
+          onClose={() => setResolvendoEntrega(null)}
+          onResolvida={() => { setResolvendoEntrega(null); fetchOcorrencias(); fetchResumo(); }}
+        />
+      )}
 
       {/* DECLARAÇÃO DE RECEBIMENTO MODAL */}
       <Modal open={showDeclModal} onClose={() => { setShowDeclModal(false); resetDeclForm(); }} title={`Nova Declaração de Recebimento — Etapa ${declStep}/3`} size="xl">
