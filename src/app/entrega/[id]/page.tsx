@@ -167,12 +167,6 @@ export default function EntregaTrackingPage() {
                         <div className="text-xs mt-0.5" style={{ color: "var(--text2)" }}>
                           Há uma ocorrência registrada. Nosso time está trabalhando na resolução.
                         </div>
-                        {entrega.ocorrencias?.map((oc: any) => (
-                          <div key={oc.id} className="mt-2 p-2.5 rounded-lg text-xs"
-                            style={{ background: "rgba(239,68,68,.08)", border: "1px solid rgba(239,68,68,.2)", color: "var(--text2)" }}>
-                            <strong>{oc.tipo.replace(/_/g, " ")}</strong>: {oc.descricao}
-                          </div>
-                        ))}
                       </div>
                     </div>
                   ) : (
@@ -233,9 +227,6 @@ export default function EntregaTrackingPage() {
                         <div className="text-xs" style={{ color: "var(--text3)" }}>{nf.emitenteRazao}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-xs font-mono" style={{ color: "#10b981" }}>
-                          {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(nf.valorNota)}
-                        </div>
                         <div className="text-[10px]" style={{ color: "var(--text3)" }}>{nf.volumes} vol</div>
                       </div>
                     </div>

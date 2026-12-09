@@ -5,7 +5,9 @@ import { presignGet } from "@/lib/r2";
 import { whereBusca } from "@/lib/rastreio";
 
 // Public endpoint — no auth required
-// Returns limited data for tracking page
+// Returns limited data for tracking page. Sem valor da NF e sem texto de
+// ocorrência: a busca é pelo número da NF (curto/sequencial), então quem
+// adivinha um número não pode ver quanto a carga vale nem o que deu errado.
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -36,14 +38,7 @@ export async function GET(
             emitenteRazao: true,
             volumes: true,
             pesoBruto: true,
-            valorNota: true,
           },
-        },
-        ocorrencias: {
-          where: { resolvida: false },
-          select: { id: true, tipo: true, descricao: true, createdAt: true },
-          orderBy: { createdAt: "desc" },
-          take: 3,
         },
         anexos: {
           where: { visivelRastreio: true },

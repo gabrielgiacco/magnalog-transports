@@ -194,7 +194,14 @@ export function ContasPagarTab() {
   );
 }
 
-function GrupoContas({ titulo, color, contas, onEdit, onDelete, onPagar }: any) {
+function GrupoContas({ titulo, color, contas, onEdit, onDelete, onPagar }: {
+  titulo: string;
+  color: string;
+  contas: Conta[];
+  onEdit: (c: Conta) => void;
+  onDelete: (c: Conta) => void;
+  onPagar: (c: Conta) => void;
+}) {
   if (contas.length === 0) return null;
   const total = contas.reduce((s: number, c: Conta) => s + c.valor, 0);
   return (

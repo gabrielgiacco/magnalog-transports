@@ -18,8 +18,22 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
     if (!fatura) return NextResponse.json({ error: "Não encontrada" }, { status: 404 });
 
+    // A linha da fatura guarda só o id da entrega: a data de entrega vem da própria entrega.
+    const entregas = await prisma.entrega.findMany({
+      where: { id: { in: fatura.itens.map((it) => it.entregaId) } },
+      select: { id: true, dataEntrega: true },
+    });
+    const dataPorEntrega = new Map(entregas.map((e) => [e.id, e.dataEntrega]));
+    const fmtData = (d: Date | null | undefined) =>
+      d ? d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+
+    // Cada linha repete o valor cheio do CT-e; somar as linhas contaria o mesmo
+    // CT-e uma vez por entrega. Aqui cada CT-e entra uma vez só.
+    const cteTotal = new Map(fatura.itens.map((it) => [it.cteId ?? it.cteNumero ?? it.id, it.cteValorTotal]));
+    const totalCTe = Array.from(cteTotal.values()).reduce((s, v) => s + v, 0);
+
     const rows = fatura.itens.map((it) => ({
-      "Data Entrega": "",
+      "Data Entrega": fmtData(dataPorEntrega.get(it.entregaId)),
       "NFs": it.nfs || "",
       "Cliente": it.destinatarioRazao || "",
       "Cidade": it.cidade || "",
@@ -42,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       "Cidade": "",
       "Cód. Entrega": "",
       "CT-e": "TOTAIS",
-      "Valor CT-e": 0,
+      "Valor CT-e": money(totalCTe),
       "% CT-e": money(fatura.valorPercentualCTE),
       "Taxa Entrega": money(fatura.valorTaxaEntrega),
       "Paletização": money(fatura.valorPaletizacao),
@@ -64,7 +78,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
     const filename = `${fatura.numero}_${fatura.transportadoraNome.replace(/[^a-zA-Z0-9]/g, "_")}.xlsx`;
 
-    return new NextResponse(buffer, {
+    return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": `attachment; filename="${filename}"`,

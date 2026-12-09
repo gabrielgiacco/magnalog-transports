@@ -16,7 +16,7 @@ import { prisma } from "@/lib/prisma";
  * "1341", "21349" e mais uma dúzia, e a primeira que voltasse seria a resposta.
  */
 export function whereBusca(termo: string): Prisma.EntregaWhereInput {
-  const digitos = termo.replace(/D/g, "");
+  const digitos = termo.replace(/\D/g, "");
   // Chave de acesso tem 44 dígitos e é @unique em NotaFiscal: quando o termo é
   // uma chave, é o casamento mais barato e exato que existe. Quem copia da
   // DANFE cola a chave, não o número — na página pública isso também passa a

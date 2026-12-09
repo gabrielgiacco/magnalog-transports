@@ -43,13 +43,23 @@ async function bloqueioParaEntregue(entregaId: string): Promise<NextResponse | n
  * Dois toques simultâneos produzem exatamente um avanço. Devolve null quando
  * outro toque chegou antes.
  */
+/**
+ * Hoje, ao meio-dia de Brasília: o mesmo instante que as telas gravam com
+ * `T12:00:00`. `new Date()` é UTC e, depois das 21h em Brasília, cairia no dia
+ * seguinte. Brasília não tem horário de verão desde 2019, então -03:00 é fixo.
+ */
+function hojeAoMeioDiaBR(): Date {
+  const dia = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  return new Date(`${dia}T12:00:00-03:00`);
+}
+
 async function avancar(entrega: EntregaDoToken, de: De, para: Para) {
   const cas = await prisma.entrega.updateMany({
     where: { id: entrega.id, status: de },
     data: {
       status: para,
-      // A equipe pede a data à mão; o motorista só tem o agora, que é a verdade.
-      ...(para === "ENTREGUE" && !entrega.dataEntrega ? { dataEntrega: new Date() } : {}),
+      // A equipe pede a data à mão; o motorista só tem o hoje, que é a verdade.
+      ...(para === "ENTREGUE" && !entrega.dataEntrega ? { dataEntrega: hojeAoMeioDiaBR() } : {}),
     },
   });
   if (cas.count !== 1) return false;

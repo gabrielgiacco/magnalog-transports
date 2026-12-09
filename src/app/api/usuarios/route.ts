@@ -157,7 +157,7 @@ export async function PATCH(req: NextRequest) {
 
   // Usuario e fornecedores numa transacao so: antes o deleteMany rodava e, se
   // o createMany falhasse (CNPJ repetido), o cliente ficava sem nenhum.
-  const updated = await prisma.$transaction(async (tx) => {
+  const atualizado = await prisma.$transaction(async (tx) => {
     const u = await tx.user.update({ where: { id }, data });
     if (cnpjs) {
       await tx.fornecedorAutorizado.deleteMany({ where: { userId: id } });
@@ -169,6 +169,8 @@ export async function PATCH(req: NextRequest) {
     }
     return u;
   });
+  // O hash nunca sai na resposta: nem o do próprio usuário, nem o de outro.
+  const { password: _hash, ...updated } = atualizado;
 
   // Trilha só para mudança feita sobre OUTRO usuário (o próprio admin não se audita aqui)
   if (id !== user.id) {
