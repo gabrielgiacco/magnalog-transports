@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { formatDate, formatWeight } from "@/lib/utils";
 import { MenuUsuarioPortal } from "./MenuUsuarioPortal";
 import { ListaNotasPortalMobile } from "./ListaNotasPortalMobile";
+import { CargasHoje } from "./CargasHoje";
 import { Search, LogOut, FileText, ChevronLeft, ChevronRight, Package, AlertTriangle, Filter, X, Eye, Truck, MapPin, Calendar, User, Clock, Building2, Paperclip, Download } from "lucide-react";
 
 
@@ -146,6 +147,7 @@ export default function PortalPage() {
             <div className="text-sm mt-1" style={{ opacity: 0.85 }}>Status de cada nota, canhotos e ocorrências, atualizados em tempo real.</div>
           </div>
         </section>
+        {session && <CargasHoje onAbrir={setDetalheNota} />}
         {/* Stats / Dashboard */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-4 mb-6">
           <button

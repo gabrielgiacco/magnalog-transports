@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { logFromRequest } from "@/lib/audit";
+import { selectEntregaPortal } from "@/lib/portal-notas";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi(["CLIENTE", "ADMIN"]);
@@ -147,21 +148,7 @@ export async function GET(req: NextRequest) {
       take: limit,
       orderBy: { createdAt: "desc" },
       include: {
-        entrega: {
-          select: {
-            id: true,
-            codigo: true,
-            status: true,
-            dataAgendada: true,
-            dataChegada: true,
-            dataEntrega: true,
-            cidade: true,
-            // So as NFs dos fornecedores autorizados ao cliente; a entrega pode ter NF de outro embarcador
-            notas: { where: { emitenteCnpj: { in: cnpjs } }, select: { numero: true, cancelada: true } },
-            motorista: { select: { nome: true } },
-            ocorrencias: { select: { tipo: true, descricao: true, resolvida: true, createdAt: true }, orderBy: { createdAt: "desc" as const } },
-          },
-        },
+        entrega: { select: selectEntregaPortal(cnpjs) },
       },
     }),
     prisma.notaFiscal.count({ where }),
