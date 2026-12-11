@@ -12,7 +12,7 @@ import { QualityScoring } from "@/components/quality/QualityScoring";
 import { DanfeViewer } from "@/components/danfe/DanfeViewer";
 import { parseDanfeXML } from "@/lib/danfe-parser";
 import { baixarDanfeOficial, ROTULO_FORMATO, type FormatoDanfe } from "@/lib/danfe-pdf";
-import { QUALIDADE_ENABLED } from "@/lib/features";
+import { AVISO_ENTREGA_AUTOMATICO, QUALIDADE_ENABLED } from "@/lib/features";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
 import { AvisoSemCanhotoModal, anexosSemCanhoto } from "@/components/entrega/AvisoSemCanhotoModal";
 import { DiariaSugeridaModal, diariaPorAtraso, motivoDoAtraso, type DiariaSugerida } from "@/components/entrega/DiariaSugeridaModal";
@@ -227,7 +227,7 @@ export default function EntregaDetailPage() {
       // o aviso — nunca envia sozinho: cada mensagem sai de uma cota pequena.
       // Sem número cadastrado não abre nada, para não virar popup inútil.
       const concluiu = newStatus === "ENTREGUE" || newStatus === "FINALIZADO";
-      const podeAvisar = concluiu && (await temEmbarcadorComWhatsApp());
+      const podeAvisar = AVISO_ENTREGA_AUTOMATICO && concluiu && (await temEmbarcadorComWhatsApp());
 
       if (newStatus === "FINALIZADO" && QUALIDADE_ENABLED) {
         setShowQualityPrompt(true);

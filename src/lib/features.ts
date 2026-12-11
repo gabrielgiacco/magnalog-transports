@@ -8,3 +8,9 @@
  * (páginas, API, componentes) para permitir reativação futura sem retrabalho.
  */
 export const QUALIDADE_ENABLED = false;
+
+/**
+ * Pop-up "Avisar embarcador da entrega" que abria sozinho ao concluir a entrega.
+ * Desligado a pedido em dez/2026. O aviso manual (menu Acoes da entrega) continua.
+ */
+export const AVISO_ENTREGA_AUTOMATICO = false;
