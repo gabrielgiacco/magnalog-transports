@@ -14,8 +14,9 @@ import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/util
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import {
   Plus, Filter, RefreshCw, Search, Eye, ChevronLeft, ChevronRight,
-  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar, FileWarning,
+  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar, FileWarning, ClipboardList,
 } from "lucide-react";
+import { PosicaoNotasModal } from "@/components/entrega/PosicaoNotasModal";
 import { SugestaoVeiculoModal } from "@/components/entrega/SugestaoVeiculoModal";
 import { NovaEntregaModal } from "@/components/entrega/nova/NovaEntregaModal";
 import { canhotoPendente } from "@/lib/canhoto-pendente";
@@ -217,6 +218,7 @@ export default function EntregasPage() {
 
   // Modal nova entrega
   const [showModal, setShowModal] = useState(false);
+  const [showPosicao, setShowPosicao] = useState(false);
   const [form, setForm] = useState({ ...BLANK_FORM });
   const [saving, setSaving] = useState(false);
   const [showComplFields, setShowComplFields] = useState(false);
@@ -387,9 +389,14 @@ export default function EntregasPage() {
         title="Entregas"
         subtitle={`${total} registro${total !== 1 ? "s" : ""} encontrado${total !== 1 ? "s" : ""}`}
         acoesRapidas={!isReadOnly ?
-          <Button onClick={() => setShowModal(true)}>
-            <Plus size={15} /> Nova<span className="hidden sm:inline"> Entrega</span>
-          </Button>
+          <>
+            <Button variant="ghost" onClick={() => setShowPosicao(true)} title="Posição de Notas" aria-label="Posição de Notas">
+              <ClipboardList size={15} /><span className="hidden lg:inline">Posição de Notas</span>
+            </Button>
+            <Button onClick={() => setShowModal(true)}>
+              <Plus size={15} /> Nova<span className="hidden sm:inline"> Entrega</span>
+            </Button>
+          </>
         : undefined}
       />
 
@@ -827,6 +834,8 @@ export default function EntregasPage() {
         showComplFields={showComplFields}
         setShowComplFields={setShowComplFields}
       />
+
+      {showPosicao && <PosicaoNotasModal onClose={() => setShowPosicao(false)} />}
 
       <SugestaoVeiculoModal
         open={sugestaoEntregaId !== null}
