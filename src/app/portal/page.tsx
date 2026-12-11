@@ -200,7 +200,12 @@ export default function PortalPage() {
         </div>
 
         {/* Filters */}
-        <div className="flex gap-3 mb-5 flex-wrap">
+        <div className="flex items-center gap-2 mb-2 text-xs" style={{ color: "var(--text2)" }}>
+          <Filter size={13} style={{ color: "var(--accent)" }} />
+          <span className="font-semibold">Filtre suas notas</span>
+          <span style={{ color: "var(--text3)" }}>pela busca, pelo status ou pelas entregas da semana ou da quinzena</span>
+        </div>
+        <div className="flex gap-3 mb-2 flex-wrap">
           <div className="relative flex-1 min-w-0 w-full md:w-auto md:min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text3)" }} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por NF, cliente, emitente, cidade, CNPJ... (várias NFs: 1234;5678)"
@@ -210,11 +215,18 @@ export default function PortalPage() {
           <select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setPage(1); }}
             className="w-full md:w-auto px-3 py-2.5 rounded-xl text-sm outline-none"
             style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}>
-            <option value="">Todos os status</option>
+            <option value="">Status: todos</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <PeriodoPortal modo={periodoModo} dia={periodoDia} onChange={(m, d) => { setPeriodoModo(m); setPeriodoDia(d); setPage(1); }} />
         </div>
+
+        <p className="hidden md:flex items-center gap-1.5 text-xs mb-5" style={{ color: "var(--text3)" }}>
+          Para filtrar por emitente, destinatário, cidade ou datas, clique no funil
+          <Filter size={12} aria-hidden style={{ color: "var(--accent)" }} />
+          ao lado do nome de cada coluna da tabela.
+        </p>
+        <div className="md:hidden mb-5" />
 
         {/* Active Filters Badges */}
         {(filterEmitente || filterCidade || filterDataEmissao || filterDestinatario || filterVolumes || filterPeso || filterDataChegada || filterDataEntrega || filterDataAgendada || debouncedSearch) && (
@@ -330,8 +342,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>NF / Série</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "numero" ? null : "numero")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${debouncedSearch ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${debouncedSearch ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "numero" && (
@@ -361,8 +373,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Emitente</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "emitente" ? null : "emitente")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterEmitente ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterEmitente ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "emitente" && (
@@ -395,8 +407,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Destinatário</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "destinatario" ? null : "destinatario")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterDestinatario ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterDestinatario ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "destinatario" && (
@@ -429,8 +441,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Cidade</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "cidade" ? null : "cidade")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterCidade ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterCidade ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "cidade" && (
@@ -463,8 +475,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Volumes</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "volumes" ? null : "volumes")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterVolumes ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterVolumes ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "volumes" && (
@@ -494,8 +506,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Peso</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "peso" ? null : "peso")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterPeso ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterPeso ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "peso" && (
@@ -525,8 +537,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Emissão</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "emissao" ? null : "emissao")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterDataEmissao ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterDataEmissao ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "emissao" && (
@@ -576,8 +588,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Agendamento</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "agendamento" ? null : "agendamento")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterDataAgendada ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterDataAgendada ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "agendamento" && (
@@ -628,8 +640,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Chegada</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "chegada" ? null : "chegada")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterDataChegada ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterDataChegada ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "chegada" && (
@@ -680,8 +692,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Entrega</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "entrega" ? null : "entrega")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterDataEntrega ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterDataEntrega ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "entrega" && (
@@ -732,8 +744,8 @@ export default function PortalPage() {
                       <div className="flex items-center gap-1.5">
                         <span>Status</span>
                         <button onClick={() => setOpenDropdown(openDropdown === "status" ? null : "status")}
-                          className={`hover:text-white transition-colors p-0.5 rounded ${filterStatus ? "text-blue-400" : "text-gray-500"}`}>
-                          <Filter size={10} />
+                          className={`hover:text-white transition-colors p-1 rounded-md hover:bg-blue-500/10 ${filterStatus ? "text-blue-400" : "text-blue-500/70"}`} title="Filtrar por esta coluna">
+                          <Filter size={13} aria-hidden /><span className="sr-only">Filtrar esta coluna</span>
                         </button>
                       </div>
                       {openDropdown === "status" && (
