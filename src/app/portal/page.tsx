@@ -8,6 +8,10 @@ import { formatDate, formatWeight } from "@/lib/utils";
 import { MenuUsuarioPortal } from "./MenuUsuarioPortal";
 import { ListaNotasPortalMobile } from "./ListaNotasPortalMobile";
 import { CargasHoje } from "./CargasHoje";
+import { PeriodoPortal } from "./PeriodoPortal";
+import { EXPLICA_PORTAL } from "./explicacoes";
+import { Dica } from "@/app/(dashboard)/dashboard/estatisticas/Dica";
+import { hojeSP, periodoDe, type ModoPeriodo } from "@/lib/periodo-portal";
 import { Search, LogOut, FileText, ChevronLeft, ChevronRight, Package, AlertTriangle, Filter, X, Eye, Truck, MapPin, Calendar, User, Clock, Building2, Paperclip, Download } from "lucide-react";
 
 
@@ -42,6 +46,8 @@ export default function PortalPage() {
   const [filterDataChegada, setFilterDataChegada] = useState("");
   const [filterDataEntrega, setFilterDataEntrega] = useState("");
   const [filterDataAgendada, setFilterDataAgendada] = useState("");
+  const [periodoModo, setPeriodoModo] = useState<ModoPeriodo | "">("");
+  const [periodoDia, setPeriodoDia] = useState(hojeSP);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [detalheNota, setDetalheNota] = useState<any | null>(null);
 
@@ -82,6 +88,11 @@ export default function PortalPage() {
     if (filterDataAgendada) params.set("dataAgendada", filterDataAgendada);
     if (filterDataChegada) params.set("dataChegada", filterDataChegada);
     if (filterDataEntrega) params.set("dataEntrega", filterDataEntrega);
+    if (periodoModo) {
+      const p = periodoDe(periodoModo, periodoDia);
+      params.set("entregaDe", p.de);
+      params.set("entregaAte", p.ate);
+    }
     
     const res = await fetch(`/api/portal?${params}`, { cache: "no-store" });
     const data = await res.json();
@@ -90,7 +101,7 @@ export default function PortalPage() {
     setPages(data.pages || 1);
     setStats(data.stats || { EM_SEPARACAO: 0, OCORRENCIA: 0, FINALIZADAS: 0, EM_ROTA: 0 });
     setLoading(false);
-  }, [page, debouncedSearch, filterStatus, filterEmitente, filterCidade, filterDataEmissao, filterDestinatario, filterVolumes, filterPeso, filterDataAgendada, filterDataChegada, filterDataEntrega]);
+  }, [page, debouncedSearch, filterStatus, filterEmitente, filterCidade, filterDataEmissao, filterDestinatario, filterVolumes, filterPeso, filterDataAgendada, filterDataChegada, filterDataEntrega, periodoModo, periodoDia]);
 
   useEffect(() => { if (session) fetchData(); }, [session, fetchData]);
 
@@ -159,7 +170,7 @@ export default function PortalPage() {
               borderColor: filterStatus === "" ? "var(--accent)" : "var(--border)"
             }}
           >
-            <div className="text-[10px] font-mono uppercase tracking-widest mb-2 z-10 relative" style={{ color: "var(--text3)" }}>Total de NFs</div>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest mb-2 z-10 relative" style={{ color: "var(--text3)" }}>Total de NFs <Dica texto={EXPLICA_PORTAL.total} /></div>
             <div className="font-head text-2xl sm:text-3xl font-black z-10 relative" style={{ color: "var(--accent)" }}>{total}</div>
             <div className="absolute bottom-0 left-0 h-1 transition-all duration-1000" style={{ background: "var(--accent)", width: "100%", opacity: 0.5 }} />
           </button>
@@ -181,7 +192,7 @@ export default function PortalPage() {
                 "--tw-ring-color": item.color
               } as any}
             >
-              <div className="text-[10px] font-mono uppercase tracking-widest mb-2 z-10 relative" style={{ color: "var(--text3)" }}>{item.label}</div>
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest mb-2 z-10 relative" style={{ color: "var(--text3)" }}>{item.label} <Dica texto={EXPLICA_PORTAL[item.id as keyof typeof EXPLICA_PORTAL]} /></div>
               <div className="font-head text-2xl sm:text-3xl font-black z-10 relative" style={{ color: item.color }}>{item.value}</div>
               <div className="absolute bottom-0 left-0 h-1 transition-all duration-1000" style={{ background: item.color, width: total > 0 ? `${(item.value / total) * 100}%` : '0%', opacity: 0.5 }} />
             </button>
@@ -202,6 +213,7 @@ export default function PortalPage() {
             <option value="">Todos os status</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
+          <PeriodoPortal modo={periodoModo} dia={periodoDia} onChange={(m, d) => { setPeriodoModo(m); setPeriodoDia(d); setPage(1); }} />
         </div>
 
         {/* Active Filters Badges */}
@@ -278,6 +290,7 @@ export default function PortalPage() {
               setFilterDataAgendada("");
               setFilterDataChegada(""); 
               setFilterDataEntrega(""); 
+              setPeriodoModo("");
               setSearch("");
               setPage(1); 
             }} className="text-xs hover:underline ml-2" style={{ color: "var(--text3)" }}>Limpar todos</button>

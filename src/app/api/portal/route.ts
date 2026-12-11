@@ -3,6 +3,7 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { logFromRequest } from "@/lib/audit";
 import { selectEntregaPortal } from "@/lib/portal-notas";
+import { diaValido } from "@/lib/periodo-portal";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi(["CLIENTE", "ADMIN"]);
@@ -38,6 +39,9 @@ export async function GET(req: NextRequest) {
   const dataAgendada = searchParams.get("dataAgendada");
   const dataChegada = searchParams.get("dataChegada");
   const dataEntrega = searchParams.get("dataEntrega");
+  // Periodo (semana/quinzena) escolhido no seletor: intervalo da data de entrega
+  const entregaDe = searchParams.get("entregaDe");
+  const entregaAte = searchParams.get("entregaAte");
 
 
   const where: any = {
@@ -128,6 +132,10 @@ export async function GET(req: NextRequest) {
     entregaFilters.dataChegada = { gte: start, lte: end };
   }
 
+  if (diaValido(entregaDe) && diaValido(entregaAte)) {
+    entregaFilters.dataEntrega = { gte: new Date(`${entregaDe}T00:00:00.000Z`), lte: new Date(`${entregaAte}T23:59:59.999Z`) };
+  }
+
   if (dataEntrega) {
     const start = new Date(dataEntrega);
     start.setUTCHours(0, 0, 0, 0);
@@ -154,15 +162,19 @@ export async function GET(req: NextRequest) {
     prisma.notaFiscal.count({ where }),
   ]);
 
-  // Remover o filtro de status para o gráfico (para mostrar os totais gerais da busca atual)
+  // Os cartoes ignoram so o filtro de status (para mostrar os totais da busca
+  // atual); as datas, inclusive o periodo, continuam valendo.
   const chartWhere = { ...where };
   delete chartWhere.entrega;
+  const { status: _status, ...datasEntrega } = entregaFilters;
+  const contar = (statusEntrega: any) =>
+    prisma.notaFiscal.count({ where: { ...chartWhere, entrega: { ...datasEntrega, status: statusEntrega } } });
 
   const [countEmSeparacao, countOcorrencia, countFinalizadas, countEmRota] = await Promise.all([
-    prisma.notaFiscal.count({ where: { ...chartWhere, entrega: { status: "EM_SEPARACAO" } } }),
-    prisma.notaFiscal.count({ where: { ...chartWhere, entrega: { status: "OCORRENCIA" } } }),
-    prisma.notaFiscal.count({ where: { ...chartWhere, entrega: { status: { in: ["ENTREGUE", "FINALIZADO"] } } } }),
-    prisma.notaFiscal.count({ where: { ...chartWhere, entrega: { status: "EM_ROTA" } } }),
+    contar("EM_SEPARACAO"),
+    contar("OCORRENCIA"),
+    contar({ in: ["ENTREGUE", "FINALIZADO"] }),
+    contar("EM_ROTA"),
   ]);
 
   // Auditoria — registra acesso e/ou busca no portal
@@ -176,6 +188,7 @@ export async function GET(req: NextRequest) {
   if (dataAgendada) filtrosAplicados.dataAgendada = dataAgendada;
   if (dataChegada) filtrosAplicados.dataChegada = dataChegada;
   if (dataEntrega) filtrosAplicados.dataEntrega = dataEntrega;
+  if (entregaDe && entregaAte) filtrosAplicados.periodoEntrega = `${entregaDe} a ${entregaAte}`;
   if (volumes) filtrosAplicados.volumes = volumes;
   if (peso) filtrosAplicados.peso = peso;
 

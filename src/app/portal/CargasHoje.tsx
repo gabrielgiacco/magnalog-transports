@@ -2,6 +2,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { GRUPOS_HOJE, type GrupoHoje } from "@/lib/portal-hoje";
+import { Dica } from "@/app/(dashboard)/dashboard/estatisticas/Dica";
+import { EXPLICA_PORTAL } from "./explicacoes";
+
+const DICA_GRUPO: Record<GrupoHoje, string[]> = {
+  EM_SEPARACAO: EXPLICA_PORTAL.EM_SEPARACAO,
+  CARREGADO: EXPLICA_PORTAL.CARREGADO,
+  EM_ROTA: EXPLICA_PORTAL.EM_ROTA,
+  ENTREGUE: EXPLICA_PORTAL.ENTREGUE_HOJE,
+  FINALIZADA: EXPLICA_PORTAL.FINALIZADA_HOJE,
+};
 
 // Quadro "Suas cargas hoje" acima da lista do portal. Clicar numa etapa abre
 // as NFs dela; clicar na NF abre o mesmo detalhe da lista.
@@ -39,7 +49,7 @@ export function CargasHoje({ onAbrir }: { onAbrir: (nota: any) => void }) {
     <section className="rounded-2xl p-4 sm:p-5 mb-6" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
       <div className="flex items-center justify-between gap-3 mb-3">
         <div>
-          <div className="font-head text-base sm:text-lg font-bold">Suas cargas hoje</div>
+          <div className="flex items-center gap-1.5 font-head text-base sm:text-lg font-bold">Suas cargas hoje <Dica texto={EXPLICA_PORTAL.hoje} /></div>
           <div className="text-[11px] font-mono" style={{ color: "var(--text3)" }}>{hoje}{hora && ` · atualizado às ${hora}`}</div>
         </div>
         <button type="button" onClick={carregar} disabled={carregando} aria-label="Atualizar"
@@ -61,7 +71,7 @@ export function CargasHoje({ onAbrir }: { onAbrir: (nota: any) => void }) {
                 border: `1px solid ${ativo ? g.cor : "var(--border)"}`,
                 opacity: qtd || ativo ? 1 : 0.55,
               }}>
-              <div className="text-[10px] font-mono uppercase tracking-widest" style={{ color: "var(--text3)" }}>{g.rotulo}</div>
+              <div className="flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest" style={{ color: "var(--text3)" }}>{g.rotulo} <Dica texto={DICA_GRUPO[g.id]} /></div>
               <div className="font-head text-2xl font-black" style={{ color: g.cor }}>{carregando && !atualizadoEm ? "…" : qtd}</div>
             </button>
           );
