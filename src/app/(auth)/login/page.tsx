@@ -16,7 +16,9 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await signIn("credentials", { email, password, redirect: false });
+      // callbackUrl explicito: sem ele o NextAuth usa o endereco atual, e um
+      // "/login?error=..." que sobrou de antes fazia o login certo parecer errado.
+      const res = await signIn("credentials", { email, password, redirect: false, callbackUrl: "/dashboard" });
       if (res?.error) {
         toast.error("Email ou senha incorretos");
       } else {
