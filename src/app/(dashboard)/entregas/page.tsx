@@ -684,6 +684,11 @@ export default function EntregasPage() {
                               {e.codigo}
                             </div>
                           )}
+                          {e.entregaOrigemId && (
+                            <span className="inline-block mt-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300" title="NF(s) que voltaram de uma recusa parcial">
+                              retorno
+                            </span>
+                          )}
                         </Td>
                         <Td>
                           {(() => {

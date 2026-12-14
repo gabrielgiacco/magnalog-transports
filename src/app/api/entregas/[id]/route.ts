@@ -84,6 +84,17 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       rota: true,
       notas: { orderBy: { createdAt: "asc" }, include: { cte: { select: { id: true, numero: true, serie: true, dataEmissao: true, valorReceber: true, valorPedagio: true, emitenteCnpj: true, emitenteNome: true, tomadorCnpj: true, tomadorNome: true, chaveAcesso: true } } } },
       ocorrencias: { orderBy: { createdAt: "desc" } },
+      // Vinculo de recusa parcial: de onde a NF veio e para onde as NFs que voltaram seguiram.
+      entregaOrigem: {
+        select: {
+          id: true, codigo: true, status: true,
+          ocorrencias: { where: { notasIds: { isEmpty: false } }, orderBy: { createdAt: "desc" }, take: 1, select: { tipo: true, descricao: true, createdAt: true, notasIds: true } },
+        },
+      },
+      entregasDerivadas: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, codigo: true, status: true, createdAt: true, notas: { select: { id: true, numero: true } } },
+      },
       cliente: true,
       qualidade: { select: { id: true } },
       notasServico: { orderBy: { dataEmissao: "desc" } },

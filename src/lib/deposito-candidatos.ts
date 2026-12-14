@@ -1,5 +1,6 @@
 import { PrismaClient, TipoEntradaDeposito } from "@prisma/client";
 import { resolverEmbarcadores } from "@/lib/deposito-embarcador";
+import { ENTREGA_NAO_ARQUIVADA } from "@/lib/ocorrencia-baixa";
 
 // Candidatos a entrada automática no Depósito: três origens mutuamente
 // exclusivas por construção (cada query já exclui o que a outra cobre, então
@@ -84,7 +85,8 @@ function whereAvariasAbertas(usados: string[]) {
 const WHERE_NF_OCORRENCIA = {
   cancelada: false,
   depositoItens: { none: {} },
-  entrega: { is: { OR: [{ status: "OCORRENCIA" as const }, { ocorrencias: { some: { resolvida: false } } }] } },
+  // Entrega arquivada (casca de reentrega, NF descartada na recusa parcial) nao e candidata.
+  entrega: { is: { AND: [{ OR: [{ status: "OCORRENCIA" as const }, { ocorrencias: { some: { resolvida: false } } }] }, ENTREGA_NAO_ARQUIVADA] } },
 };
 
 async function idsAvariasUsadas(prisma: PrismaClient): Promise<string[]> {

@@ -36,6 +36,9 @@ import { entregaArquivada } from "@/lib/ocorrencia-baixa";
 import { AvisoCanhotoPendente } from "@/components/entrega/AvisoCanhotoPendente";
 import { EditarEntregaModal } from "@/components/entrega/editar/EditarEntregaModal";
 import { STATUS_FLOW } from "@/components/entrega/editar/constantes";
+import { RegistrarOcorrenciaModal, type ResultadoRecusaParcial } from "@/components/entrega/ocorrencia/RegistrarOcorrenciaModal";
+import { VinculoRecusaParcial } from "@/components/entrega/ocorrencia/VinculoRecusaParcial";
+import { NFsDaOcorrencia } from "@/components/entrega/ocorrencia/NFsDaOcorrencia";
 
 // Data de hoje no fuso do navegador (toISOString usa UTC e, apos 21h em Brasilia, sugere amanha)
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE");
@@ -74,7 +77,6 @@ export default function EntregaDetailPage() {
   const [motoristas, setMotoristas] = useState<any[]>([]);
   const [veiculos, setVeiculos] = useState<any[]>([]);
   const [editForm, setEditForm] = useState<any>({});
-  const [ocorrForm, setOcorrForm] = useState({ tipo: "ATRASO", descricao: "" });
   const [tab, setTab] = useState("info");
   const [showLinkMotorista, setShowLinkMotorista] = useState(false);
   const [showAvisoEntrega, setShowAvisoEntrega] = useState(false);
@@ -328,38 +330,28 @@ export default function EntregaDetailPage() {
   }
 
 
-  async function handleOcorrencia() {
-    if (!ocorrForm.descricao) { toast.error("Descreva a ocorrência"); return; }
-    setSaving(true);
-    try {
-      const ocRes = await fetch("/api/entregas/" + id + "/ocorrencia", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ocorrForm),
-      });
-      if (!ocRes.ok) {
-        const err = await ocRes.json().catch(() => ({}));
-        toast.error(err.message || err.error || "Erro ao registrar ocorrência");
+  // Recusa parcial: a NF que voltou ja saiu para a entrega nova (no modal). Aqui as demais
+  // NFs sao marcadas como entregues pelo fluxo normal de status (canhoto e diaria inclusos).
+  async function handleParcialRegistrada(r: ResultadoRecusaParcial) {
+    const abrir = (
+      <button type="button" className="underline font-bold" onClick={() => router.push(`/entregas/${r.novaEntregaId}`)}>
+        Abrir {r.novaEntregaCodigo}
+      </button>
+    );
+    const iso = new Date(r.dataEntrega + "T12:00:00").toISOString();
+    const sugestao = diariaPorAtraso(entrega?.dataAgendada, r.dataEntrega);
+    const concluir = async () => {
+      const ok = await applyStatusChange(r.status, iso, !!sugestao);
+      await reloadEntrega();
+      if (!ok) {
+        toast.error(<span>NF separada em {abrir}. Falta marcar as demais como entregues.</span>, { duration: 10000 });
         return;
       }
-      const stRes = await fetch(`/api/entregas/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "OCORRENCIA" }),
-      });
-      if (!stRes.ok) {
-        const err = await stRes.json().catch(() => ({}));
-        toast.error(err.message || err.error || "Ocorrência gravada, mas não foi possível mudar o status da entrega");
-        await reloadEntrega();
-        return;
-      }
-      const updated = await fetch(`/api/entregas/${id}`).then((r) => r.json());
-      setEntrega(updated);
-      setShowOcorrencia(false);
-      setOcorrForm({ tipo: "ATRASO", descricao: "" });
-      toast.success("Ocorrência registrada");
-    } catch (err: any) {
-      toast.error(err.message || "Erro ao registrar ocorrência");
-    } finally { setSaving(false); }
+      if (sugestao) setDiariaSugerida(sugestao);
+      toast.success(<span>Recusa parcial registrada. Entrega nova: {abrir}</span>, { duration: 10000 });
+    };
+    if (r.status === "FINALIZADO") await lembrarCanhoto(concluir);
+    else await concluir();
   }
 
   // Cancelamento de NF é registro manual: a API do Meu Danfe não informa
@@ -717,6 +709,8 @@ export default function EntregaDetailPage() {
       />
 
       <div className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-6 space-y-4">
+        <VinculoRecusaParcial entrega={entrega} />
+
         {/* Status flow card */}
         <Card>
           <div className="flex items-center justify-between mb-4">
@@ -1109,6 +1103,7 @@ export default function EntregaDetailPage() {
                            </div>
                          </div>
                          <p className="text-xs text-slate-600 dark:text-neutral-300">{oc.descricao}</p>
+                         <NFsDaOcorrencia notasIds={oc.notasIds} entrega={entrega} />
                          {oc.resolvida && (
                            <p className="text-[11px] mt-1.5 pt-1.5 border-t border-red-100 dark:border-red-900/40 text-emerald-600">
                              <strong>Resolvida:</strong> {oc.resolucao || "sem observação"}
@@ -1551,20 +1546,14 @@ export default function EntregaDetailPage() {
       />
 
       {/* Ocorrência Modal */}
-      <Modal open={showOcorrencia} onClose={() => setShowOcorrencia(false)} title="Registrar Ocorrência" size="sm">
-        <div className="space-y-4">
-          <Select label="Tipo" value={ocorrForm.tipo} onChange={(e) => setOcorrForm((f) => ({ ...f, tipo: e.target.value }))}>
-            {["ATRASO", "AVARIA", "RECUSA", "ENDERECO_NAO_ENCONTRADO", "CLIENTE_AUSENTE", "OUTROS"].map((t) => (
-              <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
-            ))}
-          </Select>
-          <Textarea label="Descrição *" value={ocorrForm.descricao} onChange={(e) => setOcorrForm((f) => ({ ...f, descricao: e.target.value }))} rows={4} />
-        </div>
-        <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
-          <Button variant="ghost" onClick={() => setShowOcorrencia(false)}>Cancelar</Button>
-          <Button variant="danger" onClick={handleOcorrencia} loading={saving}>Registrar</Button>
-        </div>
-      </Modal>
+      {showOcorrencia && (
+        <RegistrarOcorrenciaModal
+          entrega={entrega}
+          onClose={() => setShowOcorrencia(false)}
+          onRegistrada={setEntrega}
+          onParcialRegistrada={handleParcialRegistrada}
+        />
+      )}
 
       {/* DATA ENTREGA PROMPT — pergunta quando o usuário finaliza sem data preenchida */}
       <Modal open={showDataEntregaPrompt} onClose={() => { setShowDataEntregaPrompt(false); setPendingStatus(null); }} title="Informar Data da Entrega" size="sm">
