@@ -18,6 +18,7 @@ import { NfseTab } from "./NfseTab";
 import { CteTab } from "./CteTab";
 import { SincronizacaoTab } from "./SincronizacaoTab";
 import { MdfeTab } from "./MdfeTab";
+import { CiotTab } from "./CiotTab";
 import { DadosChegadaForm, CHEGADA_VAZIA, type DadosChegada } from "./DadosChegadaForm";
 
 // ── Types ──
@@ -31,7 +32,7 @@ interface ImportResult {
   notas: ResultItem[]; ctes: any[];
 }
 
-type Tab = "importar" | "notas" | "danfe" | "nfse" | "cte" | "mdfe" | "sincronizar";
+type Tab = "importar" | "notas" | "danfe" | "nfse" | "cte" | "mdfe" | "ciot" | "sincronizar";
 type InputMode = "chave" | "xml" | "lote";
 
 type LoteItem = { chave: string; status: "pendente" | "consultando" | "ok" | "erro"; erro?: string; xml?: string };
@@ -365,6 +366,7 @@ export default function ImportacaoPage() {
           <TabBtn active={tab === "nfse"} onClick={() => setTab("nfse")} icon={Receipt}>Notas de Serviço</TabBtn>
           <TabBtn active={tab === "cte"} onClick={() => setTab("cte")} icon={Truck}>CT-e</TabBtn>
           <TabBtn active={tab === "mdfe"} onClick={() => setTab("mdfe")} icon={ClipboardList}>MDF-e</TabBtn>
+          <TabBtn active={tab === "ciot"} onClick={() => setTab("ciot")} icon={FileText}>CIOT</TabBtn>
           <TabBtn active={tab === "sincronizar"} onClick={() => setTab("sincronizar")} icon={DownloadCloud}>Sincronizar</TabBtn>
         </div>
 
@@ -907,6 +909,8 @@ export default function ImportacaoPage() {
           {tab === "cte" && <CteTab />}
 
           {tab === "mdfe" && <MdfeTab />}
+
+          {tab === "ciot" && <CiotTab />}
 
           {tab === "sincronizar" && <SincronizacaoTab />}
         </div>

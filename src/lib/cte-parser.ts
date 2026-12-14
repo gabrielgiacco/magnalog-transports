@@ -12,6 +12,35 @@ export interface CTeData {
   tomadorCnpj: string;
   tomadorNome: string;
   chavesNFe: string[];
+  // Usados no CIOT
+  municipioInicio: MunicipioCTe;
+  municipioFim: MunicipioCTe;
+  valorCarga: number;
+  pesoKg: number;
+  produtoPredominante: string;
+  destinatarioNome: string;
+  rntrc: string;
+}
+
+export interface MunicipioCTe {
+  ibge: string;
+  nome: string;
+  uf: string;
+}
+
+const lista = <T,>(v: T | T[] | undefined | null): T[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+/**
+ * Peso em kg a partir de infCarga.infQ. Prefere a medida "PESO BRUTO" em kg
+ * (cUnid 01); aceita tonelada (cUnid 02) convertendo. Sem peso, 0.
+ */
+export function pesoDaCarga(infQ: any): number {
+  const medidas = lista<any>(infQ)
+    .map((q) => ({ unid: String(q.cUnid ?? ""), tipo: String(q.tpMed ?? "").toUpperCase(), qtd: parseFloat(String(q.qCarga ?? "0")) || 0 }))
+    .filter((q) => q.unid === "01" || q.unid === "02")
+    .map((q) => ({ ...q, kg: q.unid === "02" ? q.qtd * 1000 : q.qtd }));
+  const bruto = medidas.find((q) => q.tipo.includes("BRUT"));
+  return (bruto || medidas[0])?.kg || 0;
 }
 
 export function parseCTeXML(xmlContent: string): CTeData {
@@ -91,6 +120,13 @@ export function parseCTeXML(xmlContent: string): CTeData {
     chavesNFe = nfes.map((n: any) => String(n.chave)).filter(Boolean);
   }
 
+  const infCarga = infCte.infCTeNorm?.infCarga || {};
+  const municipio = (cod: unknown, nome: unknown, uf: unknown): MunicipioCTe => ({
+    ibge: String(cod ?? ""),
+    nome: String(nome ?? ""),
+    uf: String(uf ?? ""),
+  });
+
   return {
     chaveCte,
     numero: String(ide.nCT || ""),
@@ -103,5 +139,12 @@ export function parseCTeXML(xmlContent: string): CTeData {
     tomadorCnpj,
     tomadorNome,
     chavesNFe,
+    municipioInicio: municipio(ide.cMunIni, ide.xMunIni, ide.UFIni),
+    municipioFim: municipio(ide.cMunFim, ide.xMunFim, ide.UFFim),
+    valorCarga: parseFloat(String(infCarga.vCarga ?? "0")) || 0,
+    pesoKg: pesoDaCarga(infCarga.infQ),
+    produtoPredominante: String(infCarga.proPred ?? ""),
+    destinatarioNome: String(dest.xNome ?? ""),
+    rntrc: String(infCte.infCTeNorm?.infModal?.rodo?.RNTRC ?? ""),
   };
 }

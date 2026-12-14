@@ -213,6 +213,7 @@ model Veiculo {
   ativo             Boolean     @default(true)
   motoristaId       String? // Vinculo de motorista padrão (quem dirige por default)
   donoId            String? // Dono do veículo (pessoa que recebe o acerto financeiro)
+  rntrc             String? // RNTRC em que o veiculo esta cadastrado (CIOT)
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   motorista     Motorista?  @relation("VeiculoMotoristaPadrao", fields: [motoristaId], references: [id])
@@ -220,6 +221,7 @@ model Veiculo {
   entregas      Entrega[]   @relation("VeiculoPrincipal")
   entregasCompl Entrega[]   @relation("VeiculoComplementar")
   rotas         Rota[]
+  operacoesCiot OperacaoCiot[]
 
   @@index([donoId])
 }
@@ -242,9 +244,11 @@ model Motorista {
   ativo         Boolean       @default(true)
   tipo          TipoMotorista @default(TERCEIRO)
   valorDiaria   Float? // Usado se tipo == DIARIA
+  rntrc         String? // RNTRC do motorista quando ele e o contratado (TAC/agregado) — CIOT
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   veiculos          Veiculo[] @relation("VeiculoMotoristaPadrao")
+  operacoesCiot     OperacaoCiot[]
   veiculosComoDono  Veiculo[] @relation("VeiculoDono")
   entregas      Entrega[]     @relation("MotoristaPrincipal")
   entregasCompl Entrega[]     @relation("MotoristaComplementar")
@@ -943,6 +947,78 @@ model MdfeDocumento {
 
   @@index([mdfeId])
   @@index([chaveAcesso])
+}
+
+// ─── CIOT ─────────────────────────────────────────────────────────────────
+// Operacao de transporte montada a partir dos XMLs de CT-e da viagem. Fase 1:
+// rascunho + numero colado a mao (emitido no site da e-Frete). Fase 2: emitida
+// pela integracao e-Frete. Ver src/lib/ciot/operacao.ts.
+
+enum StatusCiot {
+  RASCUNHO
+  EMITIDO
+  ENCERRADO
+  CANCELADO
+}
+
+model OperacaoCiot {
+  id            String     @id @default(cuid())
+  status        StatusCiot @default(RASCUNHO)
+  numeroCiot    String?
+  protocolo     String?
+  emitenteCnpj  String // CNPJ do contratante (emitente dos CT-es)
+
+  motoristaId   String?
+  motorista     Motorista? @relation(fields: [motoristaId], references: [id])
+  veiculoId     String?
+  veiculo       Veiculo?   @relation(fields: [veiculoId], references: [id])
+  motoristaNome String
+  motoristaCpf  String
+  placaTracao   String
+  placasReboque String[]
+
+  contratadoDoc  String // CPF/CNPJ de quem recebe o frete
+  contratadoNome String
+  rntrc          String
+
+  valorFrete   Float @default(0)
+  valorPedagio Float @default(0)
+  adiantamento Float @default(0)
+  pesoKg       Float @default(0)
+  valorCarga   Float @default(0)
+  viagens      Json // ViagemCiot[] (origem/destino IBGE + chaves)
+
+  resposta     Json? // retorno bruto da e-Frete (Fase 2)
+  criadoPorId  String?
+  emitidoEm    DateTime?
+  encerradoEm  DateTime?
+  canceladoEm  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ctes OperacaoCiotCte[]
+
+  @@index([status, createdAt])
+  @@index([numeroCiot])
+}
+
+model OperacaoCiotCte {
+  id          String       @id @default(cuid())
+  operacaoId  String
+  operacao    OperacaoCiot @relation(fields: [operacaoId], references: [id], onDelete: Cascade)
+  chaveCte    String
+  numero      String
+  valorFrete  Float  @default(0)
+  valorCarga  Float  @default(0)
+  pesoKg      Float  @default(0)
+  origemIbge  String
+  origemNome  String
+  destinoIbge String
+  destinoNome String
+  destinatario String?
+
+  @@unique([operacaoId, chaveCte])
+  @@index([chaveCte])
 }
 
 // ─── Orçamento (a partir do Catálogo de Produtos) ────────────────────────
