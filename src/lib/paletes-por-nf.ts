@@ -6,6 +6,9 @@
  * Cada NF e paletizada separada: a ponta de uma NF nao se junta com a de
  * outra, porque NFs podem ir em veiculos diferentes. Por isso a soma por NF
  * pode dar um pouco mais que o total agregado da aba.
+ *
+ * Dentro da NF, o mesmo produto em varias linhas do XML e somado antes de
+ * paletizar (vai tudo junto no palete), como na aba Paletizacao.
  */
 
 export interface NotaParaPaletes {
@@ -13,7 +16,7 @@ export interface NotaParaPaletes {
   numero: string;
   pesoBruto?: number | null;
   volumes?: number | null;
-  produtos?: { quantidade?: number | null; norma?: { quantidadeCaixasPalete?: number | null } | null }[];
+  produtos?: { codigo?: string | null; quantidade?: number | null; norma?: { quantidadeCaixasPalete?: number | null } | null }[];
 }
 
 export interface PaletesDaNF {
@@ -41,8 +44,15 @@ export function paletesPorNF(notas: NotaParaPaletes[]): PaletesDaNF[] {
     let pontas = 0;
     let caixas = 0;
     let itensSemNorma = 0;
-    for (const p of nf.produtos || []) {
-      const qtd = p.quantidade || 0;
+    const porProduto = new Map<string, { quantidade: number; norma?: { quantidadeCaixasPalete?: number | null } | null }>();
+    (nf.produtos || []).forEach((p, i) => {
+      const chave = p.codigo ? `c:${p.codigo}` : `l:${i}`;
+      const atual = porProduto.get(chave);
+      if (atual) atual.quantidade += p.quantidade || 0;
+      else porProduto.set(chave, { quantidade: p.quantidade || 0, norma: p.norma });
+    });
+    for (const p of Array.from(porProduto.values())) {
+      const qtd = p.quantidade;
       caixas += qtd;
       const porPalete = p.norma?.quantidadeCaixasPalete;
       if (!porPalete) {
