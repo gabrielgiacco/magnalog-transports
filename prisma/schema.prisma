@@ -467,6 +467,11 @@ model Entrega {
   fatura         Fatura?                @relation(fields: [faturaId], references: [id])
   notas          NotaFiscal[]
   ocorrencias    Ocorrencia[]
+  // Entrega de onde esta veio quando uma NF voltou numa recusa parcial: a NF
+  // sai para uma entrega nova e o vinculo com as outras NFs fica aqui.
+  entregaOrigemId   String?
+  entregaOrigem     Entrega?  @relation("EntregaDerivada", fields: [entregaOrigemId], references: [id])
+  entregasDerivadas Entrega[] @relation("EntregaDerivada")
   depositoItens  DepositoItem[]
   contasPagar    ContaPagar[]
   qualidade      QualidadeOperacional?
@@ -656,6 +661,8 @@ model Ocorrencia {
   resolvida Boolean  @default(false)
   // Quando foi resolvida (tempo ate resolver). Nulo nas antigas.
   resolvidaEm DateTime?
+  // NFs que tiveram o problema (recusa parcial). Vazio = a entrega toda.
+  notasIds    String[] @default([])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   entrega   Entrega  @relation(fields: [entregaId], references: [id], onDelete: Cascade)
