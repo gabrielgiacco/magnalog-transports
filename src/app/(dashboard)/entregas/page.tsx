@@ -13,7 +13,7 @@ import {
 import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/utils";
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import {
-  Plus, RefreshCw, Search, Eye, ChevronLeft, ChevronRight,
+  Plus, Search, Eye, ChevronLeft, ChevronRight,
   EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, FileWarning, ClipboardList,
 } from "lucide-react";
 import { PosicaoNotasModal } from "@/components/entrega/PosicaoNotasModal";
@@ -457,26 +457,23 @@ export default function EntregasPage() {
                   className="accent-blue-600 w-3.5 h-3.5" />
                 Mostrar finalizados
               </label>
-              <Button variant="ghost" size="sm" className="ml-auto md:ml-0" onClick={fetchEntregas} aria-label="Atualizar">
-                <RefreshCw size={13} /> <span className="hidden md:inline">Atualizar</span>
-              </Button>
+              <div className="ml-auto md:ml-0 min-w-0">
+                <BarraFiltros
+                  agendada={{ de: agendadaDe, ate: agendadaAte }}
+                  entregue={{ de: entregueDe, ate: entregueAte }}
+                  campos={dynamicFilters}
+                  opcoes={FILTER_OPTIONS}
+                  status={STATUS_OPTIONS}
+                  onAgendada={(i) => { setAgendadaDe(i.de); setAgendadaAte(i.ate); setPage(1); }}
+                  onEntregue={(i) => { setEntregueDe(i.de); setEntregueAte(i.ate); setPage(1); }}
+                  onSalvarCampo={salvarFiltro}
+                  onRemoverCampo={removeFilter}
+                  onLimparTudo={clearAllFilters}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="mt-3">
-            <BarraFiltros
-              agendada={{ de: agendadaDe, ate: agendadaAte }}
-              entregue={{ de: entregueDe, ate: entregueAte }}
-              campos={dynamicFilters}
-              opcoes={FILTER_OPTIONS}
-              status={STATUS_OPTIONS}
-              onAgendada={(i) => { setAgendadaDe(i.de); setAgendadaAte(i.ate); setPage(1); }}
-              onEntregue={(i) => { setEntregueDe(i.de); setEntregueAte(i.ate); setPage(1); }}
-              onSalvarCampo={salvarFiltro}
-              onRemoverCampo={removeFilter}
-              onLimparTudo={clearAllFilters}
-            />
-          </div>
         </Card>
 
         {/* Table */}

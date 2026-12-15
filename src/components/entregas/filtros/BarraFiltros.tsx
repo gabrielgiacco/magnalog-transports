@@ -79,7 +79,7 @@ export function BarraFiltros({ agendada, entregue, campos, opcoes, status, onAge
   }
 
   return (
-    <div ref={ref} className="relative flex flex-wrap items-center gap-2">
+    <div ref={ref} className="relative flex flex-wrap items-center justify-end gap-2">
       {temAgendada && (
         <Pilula icone={<Calendar size={12} style={{ color: "var(--text3)" }} />} rotulo="Agendada" valor={rotuloIntervalo(agendada, hoje)}
           onAbrir={() => setAberto({ tipo: "agendada" })} onRemover={() => onAgendada(VAZIO)} />
@@ -105,7 +105,7 @@ export function BarraFiltros({ agendada, entregue, campos, opcoes, status, onAge
       )}
 
       {aberto && (
-        <div className="absolute left-0 top-full mt-2 z-30 rounded-xl shadow-2xl max-w-[calc(100vw-2rem)]"
+        <div className="absolute right-0 top-full mt-2 z-30 rounded-xl shadow-2xl max-w-[calc(100vw-2rem)]"
           style={{ background: "var(--surface)", border: "1px solid var(--border2, var(--border))" }}>
           {aberto.tipo === "menu" && (
             <div className="p-1.5 w-60 max-h-80 overflow-y-auto">
@@ -122,7 +122,7 @@ export function BarraFiltros({ agendada, entregue, campos, opcoes, status, onAge
             </div>
           )}
           {(aberto.tipo === "agendada" || aberto.tipo === "entregue") && (
-            <div>
+            <div className="w-[calc(100vw-2rem)] sm:w-auto">
               <p className="px-3 pt-2.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: aberto.tipo === "entregue" ? "var(--accent)" : "var(--text3)" }}>
                 Data {aberto.tipo}
               </p>
