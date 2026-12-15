@@ -13,13 +13,14 @@ import {
 import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/utils";
 import { QUALIDADE_ENABLED } from "@/lib/features";
 import {
-  Plus, Filter, RefreshCw, Search, Eye, ChevronLeft, ChevronRight,
-  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, Calendar, FileWarning, ClipboardList,
+  Plus, RefreshCw, Search, Eye, ChevronLeft, ChevronRight,
+  EyeOff, Package, MapPin, User, Truck, Trash2, ArrowUp, ArrowDown, ArrowUpDown, X, FileWarning, ClipboardList,
 } from "lucide-react";
 import { PosicaoNotasModal } from "@/components/entrega/PosicaoNotasModal";
 import { SugestaoVeiculoModal } from "@/components/entrega/SugestaoVeiculoModal";
 import { NovaEntregaModal } from "@/components/entrega/nova/NovaEntregaModal";
 import { canhotoPendente } from "@/lib/canhoto-pendente";
+import { BarraFiltros } from "@/components/entregas/filtros/BarraFiltros";
 
 /* ── Dynamic Filter Types ────────────────────────────────────────── */
 interface DynamicFilter {
@@ -142,11 +143,12 @@ export default function EntregasPage() {
   const [mostrarFinalizados, setMostrarFinalizados] = useState(initialized?.mostrarFinalizados ?? false);
   const [debouncedSearch, setDebouncedSearch] = useState(initialized?.search ?? "");
 
-  const [showFiltros, setShowFiltros] = useState(urlFilters ? true : (initialized?.showFiltros ?? false));
   const [dynamicFilters, setDynamicFilters] = useState<DynamicFilter[]>(urlFilters ?? initialized?.dynamicFilters ?? []);
   const [atrasadas, setAtrasadas] = useState(searchParams.get("atrasadas") === "true");
   const [agendadaDe, setAgendadaDe] = useState<string>(initialized?.agendadaDe ?? "");
   const [agendadaAte, setAgendadaAte] = useState<string>(initialized?.agendadaAte ?? "");
+  const [entregueDe, setEntregueDe] = useState<string>(initialized?.entregueDe ?? "");
+  const [entregueAte, setEntregueAte] = useState<string>(initialized?.entregueAte ?? "");
 
   // Re-sync from URL when searchParams change (e.g. notification click while already on page)
   useEffect(() => {
@@ -156,14 +158,14 @@ export default function EntregasPage() {
       setDynamicFilters([]);
       setAgendadaDe("");
       setAgendadaAte("");
-      setShowFiltros(false);
+      setEntregueDe("");
+      setEntregueAte("");
       setPage(1);
       return;
     }
     const newFilters = getFiltersFromURL();
     if (newFilters) {
       setDynamicFilters(newFilters);
-      setShowFiltros(true);
       setPage(1);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,40 +175,37 @@ export default function EntregasPage() {
   const [sortBy, setSortBy] = useState<string | null>(initialized?.sortBy ?? null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc" | null>(initialized?.sortOrder ?? null);
 
-  // Dynamic filter helpers
-  function addFilter() {
-    setDynamicFilters((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), field: "cidade", value: "" },
-    ]);
-    setShowFiltros(true);
+  // Filtros por campo (pilulas): cria ou edita, remove, limpa tudo
+  function salvarFiltro(f: { id?: string; field: string; value: string }) {
+    setDynamicFilters((prev) => f.id
+      ? prev.map((x) => x.id === f.id ? { ...x, field: f.field, value: f.value } : x)
+      : [...prev, { id: crypto.randomUUID(), field: f.field, value: f.value }]);
+    setPage(1);
   }
   function removeFilter(id: string) {
     setDynamicFilters((prev) => prev.filter((f) => f.id !== id));
-    setPage(1);
-  }
-  function updateFilter(id: string, updates: Partial<DynamicFilter>) {
-    setDynamicFilters((prev) => prev.map((f) => f.id === id ? { ...f, ...updates } : f));
     setPage(1);
   }
   function clearAllFilters() {
     setDynamicFilters([]);
     setAgendadaDe("");
     setAgendadaAte("");
+    setEntregueDe("");
+    setEntregueAte("");
     setPage(1);
   }
 
   // Persist filters to sessionStorage
   useEffect(() => {
     sessionStorage.setItem("entregas_filters", JSON.stringify({
-      search, mostrarFinalizados, showFiltros,
+      search, mostrarFinalizados,
       dynamicFilters,
-      agendadaDe, agendadaAte,
+      agendadaDe, agendadaAte, entregueDe, entregueAte,
       sortBy, sortOrder, page,
     }));
-  }, [search, mostrarFinalizados, showFiltros,
+  }, [search, mostrarFinalizados,
       dynamicFilters,
-      agendadaDe, agendadaAte,
+      agendadaDe, agendadaAte, entregueDe, entregueAte,
       sortBy, sortOrder, page]);
 
   function toggleSort(col: string) {
@@ -258,8 +257,10 @@ export default function EntregasPage() {
     if (agendadaDe || agendadaAte) {
       params.set("apenasAgendadas", "true");
       if (agendadaDe) params.set("dataInicio", agendadaDe);
-      if (agendadaAte) params.set("dataFim", agendadaAte);
+      if (agendadaAte) params.set("dataFim", `${agendadaAte}T23:59:59.999Z`);
     }
+    if (entregueDe) params.set("entregueDe", entregueDe);
+    if (entregueAte) params.set("entregueAte", entregueAte);
     if (sortBy && sortOrder) { params.set("sortBy", sortBy); params.set("sortOrder", sortOrder); }
 
     const res = await fetch(`/api/entregas?${params}`, { cache: "no-store" });
@@ -268,7 +269,7 @@ export default function EntregasPage() {
     setTotal(data.total || 0);
     setPages(data.pages || 1);
     setLoading(false);
-  }, [page, debouncedSearch, mostrarFinalizados, dynamicFilters, sortBy, sortOrder, atrasadas, agendadaDe, agendadaAte]);
+  }, [page, debouncedSearch, mostrarFinalizados, dynamicFilters, sortBy, sortOrder, atrasadas, agendadaDe, agendadaAte, entregueDe, entregueAte]);
 
   useEffect(() => { fetchEntregas(); }, [fetchEntregas]);
 
@@ -456,140 +457,26 @@ export default function EntregasPage() {
                   className="accent-blue-600 w-3.5 h-3.5" />
                 Mostrar finalizados
               </label>
-              <Button variant="ghost" size="sm" onClick={() => setShowFiltros((v: boolean) => !v)}
-                className={(dynamicFilters.length > 0 || agendadaDe || agendadaAte) ? "bg-blue-50 text-blue-700" : ""}>
-                <Filter size={13} /> Filtros {(() => {
-                  const count = dynamicFilters.length + ((agendadaDe || agendadaAte) ? 1 : 0);
-                  return count > 0 ? `(${count})` : "";
-                })()}
-              </Button>
               <Button variant="ghost" size="sm" className="ml-auto md:ml-0" onClick={fetchEntregas} aria-label="Atualizar">
                 <RefreshCw size={13} /> <span className="hidden md:inline">Atualizar</span>
               </Button>
             </div>
           </div>
 
-          {/* Filter Panel (date + dynamic filters) */}
-          {(showFiltros || dynamicFilters.length > 0 || agendadaDe || agendadaAte) && (
-            <div className="mt-4 pt-4 space-y-3" style={{ borderTop: "1px solid var(--border)" }}>
-              {/* Data Agendada */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--text3)" }}>
-                  <Calendar size={11} /> Data agendada
-                </div>
-                <input
-                  type="date"
-                  value={agendadaDe}
-                  onChange={(e) => { setAgendadaDe(e.target.value); setPage(1); }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs outline-none"
-                  style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                />
-                <span className="text-xs" style={{ color: "var(--text3)" }}>até</span>
-                <input
-                  type="date"
-                  value={agendadaAte}
-                  onChange={(e) => { setAgendadaAte(e.target.value); setPage(1); }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs outline-none"
-                  style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                />
-                {(agendadaDe || agendadaAte) && (
-                  <button
-                    onClick={() => { setAgendadaDe(""); setAgendadaAte(""); setPage(1); }}
-                    className="text-[11px] font-medium px-2 py-1 rounded-lg transition-all hover:bg-red-50"
-                    style={{ color: "#ef4444" }}
-                  >
-                    <X size={11} className="inline -mt-px mr-0.5" /> Limpar data
-                  </button>
-                )}
-              </div>
-
-              {/* Dynamic Filters Header */}
-              <div className="flex items-center justify-between pt-2" style={{ borderTop: "1px solid var(--border)" }}>
-                <span className="text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5" style={{ color: "var(--text3)" }}>
-                  <Filter size={11} /> Filtros {dynamicFilters.length > 0 ? `ativos (${dynamicFilters.length})` : "por campo"}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={addFilter}
-                    className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all hover:scale-105"
-                    style={{ color: "var(--accent)", background: "rgba(26,92,219,0.08)" }}>
-                    <Plus size={11} className="inline -mt-px mr-0.5" /> Adicionar filtro
-                  </button>
-                  <button
-                    onClick={clearAllFilters}
-                    className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-all hover:bg-red-50"
-                    style={{ color: "#ef4444" }}>
-                    <Trash2 size={11} className="inline -mt-px mr-0.5" /> Limpar todos
-                  </button>
-                </div>
-              </div>
-
-              {dynamicFilters.map((f, idx) => {
-                const opt = FILTER_OPTIONS.find((o) => o.value === f.field);
-                return (
-                  <div key={f.id}
-                    className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl transition-all animate-in slide-in-from-top-1"
-                    style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
-                    {/* Connector label */}
-                    <span className="text-[10px] font-bold uppercase w-6 text-center flex-shrink-0 hidden sm:block"
-                      style={{ color: "var(--text3)" }}>
-                      {idx === 0 ? "" : "E"}
-                    </span>
-
-                    {/* Field Selector */}
-                    <select
-                      value={f.field}
-                      onChange={(e) => updateFilter(f.id, { field: e.target.value, value: "" })}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none flex-shrink-0 cursor-pointer w-full sm:w-auto"
-                      style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", minWidth: "140px" }}>
-                      {FILTER_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>{o.label}</option>
-                      ))}
-                    </select>
-
-                    {/* Operator label */}
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded flex-shrink-0 hidden sm:inline"
-                      style={{ background: "rgba(26,92,219,0.1)", color: "var(--accent)" }}>
-                      contém
-                    </span>
-
-                    {/* Value Input */}
-                    {opt?.type === "select" ? (
-                      <select
-                        value={f.value}
-                        onChange={(e) => updateFilter(f.id, { value: e.target.value })}
-                        className="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none cursor-pointer"
-                        style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}>
-                        <option value="">Selecione...</option>
-                        {STATUS_OPTIONS.filter((s) => s.value).map((s) => (
-                          <option key={s.value} value={s.value}>{s.label}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type={opt?.type || "text"}
-                        value={f.value}
-                        onChange={(e) => updateFilter(f.id, { value: e.target.value })}
-                        placeholder={opt?.placeholder || "Digite o valor..."}
-                        className="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none"
-                        style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
-                        autoFocus={idx === dynamicFilters.length - 1 && !f.value}
-                      />
-                    )}
-
-                    {/* Remove button */}
-                    <button
-                      onClick={() => removeFilter(f.id)}
-                      className="p-1.5 rounded-lg flex-shrink-0 transition-all hover:scale-110"
-                      style={{ color: "var(--text3)" }}
-                      title="Remover filtro">
-                      <X size={14} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="mt-3">
+            <BarraFiltros
+              agendada={{ de: agendadaDe, ate: agendadaAte }}
+              entregue={{ de: entregueDe, ate: entregueAte }}
+              campos={dynamicFilters}
+              opcoes={FILTER_OPTIONS}
+              status={STATUS_OPTIONS}
+              onAgendada={(i) => { setAgendadaDe(i.de); setAgendadaAte(i.ate); setPage(1); }}
+              onEntregue={(i) => { setEntregueDe(i.de); setEntregueAte(i.ate); setPage(1); }}
+              onSalvarCampo={salvarFiltro}
+              onRemoverCampo={removeFilter}
+              onLimparTudo={clearAllFilters}
+            />
+          </div>
         </Card>
 
         {/* Table */}

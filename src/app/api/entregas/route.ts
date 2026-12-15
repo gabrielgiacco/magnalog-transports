@@ -5,6 +5,7 @@ import { calcularDescarga } from "@/lib/descarga-calc";
 import { ENTREGA_NAO_ARQUIVADA } from "@/lib/ocorrencia-baixa";
 import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
 import { TIPOS_CANHOTO } from "@/lib/canhoto-pendente";
+import { filtroDeDia } from "@/lib/periodo-filtro";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export async function GET(req: NextRequest) {
     const dataInicio = searchParams.get("dataInicio");
     const dataFim = searchParams.get("dataFim");
     const apenasAgendadas = searchParams.get("apenasAgendadas") === "true";
+    // Data entregue (AAAA-MM-DD); filtrar por ela traz as finalizadas tambem
+    const filtroEntregue = filtroDeDia(searchParams.get("entregueDe"), searchParams.get("entregueAte"));
     const atrasadas = searchParams.get("atrasadas") === "true";
     const sortBy = searchParams.get("sortBy");
     const sortOrder = searchParams.get("sortOrder") as "asc" | "desc" | null;
@@ -52,7 +55,7 @@ export async function GET(req: NextRequest) {
       where.status = { notIn: ["ENTREGUE", "FINALIZADO"] };
     }
     // Ocultar finalizados por padrão
-    else if (!mostrarFinalizados) {
+    else if (!mostrarFinalizados && !filtroEntregue) {
       where.status = { notIn: ["FINALIZADO"] };
     }
 
@@ -212,6 +215,8 @@ export async function GET(req: NextRequest) {
         where[dateField].lte = new Date(dataFim);
       }
     }
+
+    if (filtroEntregue) where.dataEntrega = filtroEntregue;
 
     // Combine all dynamic filter conditions with AND
     if (andConditions.length > 0) {
