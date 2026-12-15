@@ -48,12 +48,13 @@ function Paletizacao({ c }: { c: CargaChecklist }) {
       <td colSpan={8}>
         <table>
           <thead>
-            <tr><th>NF</th><th>Produto</th><th className="r">Caixas</th><th>Norma</th><th>Paletes</th><th>Conferido (1 ☐ por palete)</th></tr>
+            <tr><th>NF</th><th>Código</th><th>Produto</th><th className="r">Caixas</th><th>Norma</th><th>Paletes</th><th>Conferido (1 ☐ por palete)</th></tr>
           </thead>
           <tbody>
             {c.itens.map((i, k) => (
               <tr key={k}>
                 <td className="nf">{i.nf}</td>
+                <td className="cod">{i.codigo || "—"}</td>
                 <td>{i.descricao}</td>
                 <td className="r">{num(i.caixas)}</td>
                 <td>{i.norma ?? "—"}</td>
@@ -154,6 +155,7 @@ export default async function ChecklistCarregamentoPage({
         tr.pal td { font-size: 9.5px; padding: 1px 4px; border: 1px solid #ccc; }
         tr.pal td.b { font-weight: bold; white-space: nowrap; }
         tr.pal td.sem { color: #b45309; }
+        tr.pal td.cod { white-space: nowrap; }
         tr.pal td.marcar { width: 34%; line-height: 1; }
         .q { display: inline-block; width: 11px; height: 11px; border: 1px solid #000; margin: 1px 2px 1px 0; vertical-align: middle; }
         .ponta { display: inline-block; margin-left: 4px; font-weight: bold; white-space: nowrap; vertical-align: middle; }

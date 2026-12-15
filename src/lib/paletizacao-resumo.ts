@@ -1,7 +1,8 @@
 /**
  * Paletizacao resumida de uma carga para o checklist de carregamento: por NF
- * e produto, caixas, norma e paletes (inteiros + ponta). Mesma conta da Ficha
- * de Conferencia, sem as colunas de preenchimento. Puro.
+ * e produto (codigo repetido somado), caixas, norma e paletes (inteiros +
+ * ponta). Mesma conta da Ficha de Conferencia, sem as colunas de
+ * preenchimento. Puro.
  */
 
 export interface ProdutoComNorma {
@@ -24,9 +25,25 @@ export interface ItemPaletizacao {
   pontaCaixas: number;
 }
 
+/**
+ * O XML repete o mesmo codigo em varias linhas da NF: soma as caixas por
+ * codigo antes de paletizar (mesma regra de paletesPorNF). Sem codigo, a
+ * linha fica separada.
+ */
+function somarPorCodigo(produtos: ProdutoComNorma[]): ProdutoComNorma[] {
+  const porCodigo = new Map<string, ProdutoComNorma>();
+  produtos.forEach((p, i) => {
+    const chave = p.codigo ? `c:${p.codigo}` : `l:${i}`;
+    const atual = porCodigo.get(chave);
+    if (atual) atual.quantidade += p.quantidade || 0;
+    else porCodigo.set(chave, { ...p, quantidade: p.quantidade || 0 });
+  });
+  return Array.from(porCodigo.values());
+}
+
 export function resumirPaletizacao(nfs: { numero: string; produtos: ProdutoComNorma[] }[]): ItemPaletizacao[] {
   return nfs.flatMap((nf) =>
-    nf.produtos.map((p) => {
+    somarPorCodigo(nf.produtos).map((p) => {
       const qtd = p.quantidade || 0;
       const porPalete = p.norma?.quantidadeCaixasPalete || 0;
       const inteiros = porPalete ? Math.floor(qtd / porPalete) : 0;
