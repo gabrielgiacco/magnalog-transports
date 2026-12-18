@@ -5,6 +5,7 @@ import { ORDEM_PARADAS } from "@/lib/upload-token";
 import { moverRota } from "@/lib/rota-mover";
 import { etapaDaRota, statusParaNovaEntrega } from "@/lib/rota-etapa";
 import { mudancasPara, registrarStatus, statusAntes } from "@/lib/status-historico";
+import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const auth = await requireApi();
@@ -62,6 +63,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (body.data) data.data = new Date(body.data);
   if (body.valorMotorista !== undefined) data.valorMotorista = parseFloat(body.valorMotorista) || 0;
   if (body.observacoes !== undefined) data.observacoes = body.observacoes;
+  // Frete combinado mudou: o saldo do acerto acompanha (frete - adiantamento - saida - descontos).
+  if (data.valorMotorista !== undefined) {
+    const atual = await prisma.rota.findUnique({ where: { id: params.id }, select: { adiantamentoMotorista: true, valorSaida: true, descontosMotorista: true } });
+    data.saldoMotorista = calcularSaldoMotorista({ ...atual, valorMotorista: data.valorMotorista });
+  }
 
   // Validação antes de qualquer escrita: se alguma entrega não puder entrar ou
   // sair, a operação inteira é recusada (nada fica gravado pela metade).

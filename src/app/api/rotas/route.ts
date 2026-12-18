@@ -3,6 +3,7 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { generateCodigoRota } from "@/lib/utils";
 import { mudancasPara, registrarStatus, statusAntes } from "@/lib/status-historico";
+import { calcularSaldoMotorista } from "@/lib/saldo-motorista";
 
 export async function GET(req: NextRequest) {
   const auth = await requireApi();
@@ -107,6 +108,7 @@ export async function POST(req: NextRequest) {
         pesoTotal,
         volumeTotal: Math.round(volumeTotal), // Garante que seja Int
         valorMotorista: resolvedValorMotorista,
+        saldoMotorista: calcularSaldoMotorista({ valorMotorista: resolvedValorMotorista }),
         observacoes: body.observacoes,
         status: "PLANEJADA",
       },
