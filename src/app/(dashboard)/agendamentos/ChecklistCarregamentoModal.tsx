@@ -62,14 +62,11 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
       [chave]: s[chave].includes(valor) ? s[chave].filter((v) => v !== valor) : [...s[chave], valor],
     }));
 
-  const gerar = () => {
-    const qs = new URLSearchParams({ data });
-    SECOES.forEach(({ chave }) => sel[chave].forEach((v) => qs.append(chave, v)));
-    if (paletizacao) qs.set("paletizacao", "1");
-    const url = "/imprimir/checklist-carregamento?" + qs.toString();
-    // Navegador bloqueou a nova aba: abre na propria aba em vez de nao fazer nada
-    if (!window.open(url, "_blank")) window.location.assign(url);
-  };
+  // Link comum com target _blank: o bloqueador de pop-up nao barra, ao contrario do window.open
+  const qs = new URLSearchParams({ data });
+  SECOES.forEach(({ chave }) => sel[chave].forEach((v) => qs.append(chave, v)));
+  if (paletizacao) qs.set("paletizacao", "1");
+  const urlChecklist = "/imprimir/checklist-carregamento?" + qs.toString();
 
   const semCargas = !!opcoes && opcoes.cargas === 0;
 
@@ -142,9 +139,16 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
 
         <div className="flex justify-end gap-2 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button onClick={gerar} disabled={loading || !opcoes || semCargas}>
-            <Printer size={14} className="mr-1.5" /> Gerar checklist
-          </Button>
+          {loading || !opcoes || semCargas ? (
+            <Button disabled>
+              <Printer size={14} className="mr-1.5" /> Gerar checklist
+            </Button>
+          ) : (
+            <a href={urlChecklist} target="_blank" rel="noopener"
+              className="inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all cursor-pointer border bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700 active:scale-95 text-sm px-4 py-2">
+              <Printer size={14} className="mr-1.5" /> Gerar checklist
+            </a>
+          )}
         </div>
       </div>
     </Modal>
