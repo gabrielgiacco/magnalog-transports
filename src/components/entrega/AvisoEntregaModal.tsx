@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Button, Modal, Select, Textarea } from "@/components/ui";
+import { Button, BotaoLink, Modal, Select, Textarea } from "@/components/ui";
 import { MessageCircle, Send, AlertTriangle, Building2 } from "lucide-react";
 import { montarAvisoEntrega } from "@/lib/mensagem-entrega";
 import { formatarTelefoneBR, linkWhatsApp } from "@/lib/telefone";
@@ -123,10 +123,6 @@ export function AvisoEntregaModal({ open, onClose, entregaId, isAdmin }: Props) 
     }
   }
 
-  function abrirWhatsApp() {
-    window.open(linkWhatsApp(escolhido?.whatsapp, texto), "_blank");
-    onClose();
-  }
 
   const corCota = esgotada ? "#ef4444" : naReserva ? "#f59e0b" : "var(--text3)";
 
@@ -236,9 +232,11 @@ export function AvisoEntregaModal({ open, onClose, entregaId, isAdmin }: Props) 
           <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t"
             style={{ borderColor: "var(--border)" }}>
             <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button variant="ghost" onClick={abrirWhatsApp} disabled={!texto.trim()}>
+            {/* Fecha depois do clique: desmontar o link antes poderia cancelar a abertura */}
+            <BotaoLink variant="ghost" href={linkWhatsApp(escolhido?.whatsapp, texto)} disabled={!texto.trim()}
+              onClick={() => setTimeout(onClose, 0)}>
               <MessageCircle size={14} /> Abrir no WhatsApp
-            </Button>
+            </BotaoLink>
             <Button onClick={() => enviar(false)} loading={enviando} disabled={!podeEnviar}>
               <Send size={14} /> Enviar pelo sistema
             </Button>

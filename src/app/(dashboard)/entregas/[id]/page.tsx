@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, StatusBadge, Modal, Input, Select, Textarea, ComboboxMotorista, Table, Th, Td, Tr } from "@/components/ui";
+import { Button, BotaoLink, Card, Loading, StatusBadge, Modal, Input, Select, Textarea, ComboboxMotorista, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate, formatWeight, formatCNPJ } from "@/lib/utils";
 import { escapeHtml } from "@/lib/escape-html";
+import { imprimirHtml } from "@/lib/nova-aba";
 import { Copy, FileText, History, Package, MapPin, Truck, ChevronLeft, Calendar, User, Clock, CheckCircle2, AlertCircle, Trash2, ShieldCheck, DollarSign, Scissors, ChevronDown, ChevronUp, Box, Info, Weight, Layers, AlertTriangle, Printer, Maximize2, Minimize2, Plus, Search, ExternalLink, Download, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { QualityScoring } from "@/components/quality/QualityScoring";
@@ -668,9 +669,9 @@ export default function EntregaDetailPage() {
                 {
                   titulo: "Documentos",
                   itens: [
-                    { label: "Carta Frete", icon: Printer, onClick: () => window.open(`/imprimir/carta-frete/entrega/${id}`, "_blank") },
+                    { label: "Carta Frete", icon: Printer, href: `/imprimir/carta-frete/entrega/${id}` },
                     ...(entrega.motoristaComplId
-                      ? [{ label: "Carta Frete Compl.", icon: Printer, onClick: () => window.open(`/imprimir/carta-frete/entrega/${id}?motorista=complementar`, "_blank") }]
+                      ? [{ label: "Carta Frete Compl.", icon: Printer, href: `/imprimir/carta-frete/entrega/${id}?motorista=complementar` }]
                       : []),
                   ],
                 },
@@ -1405,12 +1406,8 @@ export default function EntregaDetailPage() {
                   onClick={() => {
                     const el = document.getElementById("danfe-print");
                     if (!el) return;
-                    const win = window.open("", "_blank");
-                    if (!win) return;
                     const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]')).map((s) => s.outerHTML).join("");
-                    win.document.write(`<html><head>${styles}</head><body style="padding:10px">${el.outerHTML}</body></html>`);
-                    win.document.close();
-                    win.onload = () => { win.print(); };
+                    imprimirHtml(`<html><head>${styles}</head><body style="padding:10px">${el.outerHTML}</body></html>`);
                   }}
                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
                   title="Imprimir"
@@ -2011,10 +2008,9 @@ function AvariasTab({ entregaId, entrega, isReadOnly }: { entregaId: string; ent
                         Gere a declaração, colha a assinatura do motorista e anexe o documento escaneado aqui.
                         Use o olho em cada arquivo para liberá-lo no portal do cliente.
                       </p>
-                      <Button size="sm" variant="ghost"
-                        onClick={() => window.open(`/imprimir/declaracao-recebimento/${a.id}`, "_blank")}>
+                      <BotaoLink size="sm" variant="ghost" href={`/imprimir/declaracao-recebimento/${a.id}`}>
                         <Printer size={13} /> Gerar Declaração
-                      </Button>
+                      </BotaoLink>
                     </div>
                     <AnexosCard
                       apiBase={`/api/avarias/${a.id}/anexos`}
@@ -2123,8 +2119,6 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
     : todosProdutos;
 
   const handlePrint = () => {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
 
     const dataEntregaFormatada = entrega.dataAgendada ? formatDate(entrega.dataAgendada) : "Não agendada";
 
@@ -2180,7 +2174,7 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
       `;
     }).join("");
 
-    printWindow.document.write(`
+    imprimirHtml(`
       <html>
         <head>
           <title>Ficha de Conferência de Paletização - Carga ${escapeHtml(entrega.codigo)}</title>
@@ -2293,7 +2287,6 @@ function PaletizacaoTab({ entrega, podeDividir, onAtualizar }: { entrega: any; p
         </body>
       </html>
     `);
-    printWindow.document.close();
   };
 
   return (

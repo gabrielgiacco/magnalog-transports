@@ -1,16 +1,19 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { Topbar } from "@/components/layout/Topbar";
-import { Card, Loading, Button, Modal } from "@/components/ui";
+import { Card, Loading, Button, BotaoLink, Modal } from "@/components/ui";
 import toast from "react-hot-toast";
 import { formatCurrency, formatWeight, formatDate } from "@/lib/utils";
 import { escapeHtml } from "@/lib/escape-html";
+import { imprimirHtml } from "@/lib/nova-aba";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid, Legend, PieChart, Pie, Cell,
 } from "recharts";
 import { TrendingUp, Package, DollarSign, Weight, Users, Download, ChevronRight, X, Truck, MapPin, Warehouse, Printer, RefreshCw } from "lucide-react";
 
+// YYYY-MM-DD no fuso local
+const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 const STATUS_COLORS: Record<string,string> = {
   PROGRAMADO:"#f59e0b",EM_SEPARACAO:"#3b82f6",CARREGADO:"#8b5cf6",
@@ -101,11 +104,9 @@ export default function RelatoriosPage() {
     }
   }
 
-  function handleGerarRelatorioAcerto() {
-    if (!selectedMotoristaId) {
-      toast.error("Selecione um motorista");
-      return;
-    }
+  /** Endereco do relatorio de acerto; null enquanto falta motorista ou data. */
+  function urlRelatorioAcerto(): string | null {
+    if (!selectedMotoristaId) return null;
 
     // Retorna YYYY-MM-DD do fuso local (independente de timezone)
     const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -142,16 +143,14 @@ export default function RelatoriosPage() {
       inicioStr = ymd(new Date(y, m - 1, 1));
       fimStr = ymd(new Date(y, m, 0));
     } else if (selectedPeriodo === "personalizado") {
-      if (!dataInicio || !dataFim) {
-        toast.error("Selecione as datas de início e fim");
-        return;
-      }
+      if (!dataInicio || !dataFim) return null;
       inicioStr = dataInicio;
       fimStr = dataFim;
     }
 
-    window.open(`/imprimir/acerto-motorista?motoristaId=${selectedMotoristaId}&inicio=${inicioStr}&fim=${fimStr}`, "_blank");
+    return `/imprimir/acerto-motorista?motoristaId=${selectedMotoristaId}&inicio=${inicioStr}&fim=${fimStr}`;
   }
+  const urlAcerto = urlRelatorioAcerto();
 
   return (
     <>
@@ -455,9 +454,10 @@ export default function RelatoriosPage() {
                     )}
 
                     <div className={selectedPeriodo === "personalizado" ? "md:col-span-4 flex justify-end" : "md:col-span-2 flex justify-end"}>
-                      <Button onClick={handleGerarRelatorioAcerto} className="w-full md:w-auto">
+                      <BotaoLink href={urlAcerto || ""} disabled={!urlAcerto} className="w-full md:w-auto"
+                        title={urlAcerto ? undefined : "Selecione o motorista e o período"}>
                         <Download size={14} className="mr-1.5" /> Gerar para Impressão
-                      </Button>
+                      </BotaoLink>
                     </div>
                   </div>
                 </Card>
@@ -611,14 +611,10 @@ export default function RelatoriosPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="ghost" onClick={() => {
-                  const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                  const inicio = ymd(new Date(ano, mes - 1, 1));
-                  const fim = ymd(new Date(ano, mes, 0));
-                  window.open(`/imprimir/acerto-motorista?motoristaId=${motoristaDetail.id}&inicio=${inicio}&fim=${fim}`, "_blank");
-                }}>
+                <BotaoLink size="sm" variant="ghost"
+                  href={`/imprimir/acerto-motorista?motoristaId=${motoristaDetail.id}&inicio=${ymdLocal(new Date(ano, mes - 1, 1))}&fim=${ymdLocal(new Date(ano, mes, 0))}`}>
                   <Download size={12} className="mr-1" /> Imprimir Acerto
-                </Button>
+                </BotaoLink>
                 <button onClick={() => setMotoristaDetail({ open: false, id: "", nome: "", entregas: [], loading: false })}
                   className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                   <X size={18} className="text-slate-400" />
@@ -870,8 +866,6 @@ function FornecedorTab() {
 
   function imprimirRelatorio() {
     if (!data) return;
-    const win = window.open("", "_blank");
-    if (!win) { toast.error("Bloqueado pelo navegador. Habilite pop-ups."); return; }
     const fmtCur = (v: number) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const fmtWt = (v: number) => v >= 1000 ? `${(v / 1000).toFixed(2).replace(".", ",")}t` : `${(v || 0).toLocaleString("pt-BR")}kg`;
     const fmtDt = (d: string | null | undefined) => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
@@ -952,8 +946,7 @@ function FornecedorTab() {
         </tr></tfoot>
       </table>
       </body></html>`;
-    win.document.write(html);
-    win.document.close();
+    imprimirHtml(html);
   }
 
   function exportarCSV() {

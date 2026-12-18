@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card } from "@/components/ui";
+import { Button, BotaoLink, Card } from "@/components/ui";
 import toast from "react-hot-toast";
 import { Plus, Download, RefreshCw, AlertTriangle, Search, X, Calendar, ClipboardList } from "lucide-react";
 import { TIPOS_ENTRADA, fmtBRL, LIMITE_CRITICO } from "./deposito-ui";
@@ -140,15 +140,15 @@ export default function DepositoPage() {
               <ClipboardList size={14} />
               <span className="hidden sm:inline">Candidatos •</span> {candidatosPendentes}
             </button>
-            <Button
+            <BotaoLink
               variant="ghost"
               size="sm"
-              onClick={() => window.open("/api/deposito/export?preset=lup", "_blank")}
+              download
+              href="/api/deposito/export?preset=lup"
               title="Planilha da LUP: devolução + sobra em estoque"
-              aria-label="Exportar"
             >
               <Download size={14} /> <span className="hidden sm:inline">Exportar</span>
-            </Button>
+            </BotaoLink>
             <Button size="sm" onClick={() => setShowEntrada(true)}>
               <Plus size={14} /> Entrada<span className="hidden sm:inline"> manual</span>
             </Button>

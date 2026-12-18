@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Topbar } from "@/components/layout/Topbar";
 import { Button, Card, Loading, Empty, Table, Th, Td, Tr, Modal, Input, Select } from "@/components/ui";
+import { baixarArquivo } from "@/lib/nova-aba";
 import { formatCNPJ, formatDate } from "@/lib/utils";
 import toast from "react-hot-toast";
 import {
@@ -188,8 +189,7 @@ export default function PaletesPage() {
     if (dataInicio) params.set("dataInicio", dataInicio);
     if (dataFim) params.set("dataFim", dataFim);
     const url = `/api/paletes/export?${params}`;
-    // Trigger download
-    window.open(url, "_blank");
+    baixarArquivo(url);
   }
 
   async function handleSaveConfig() {

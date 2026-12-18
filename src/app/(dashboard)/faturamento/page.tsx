@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, Empty, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
+import { Button, BotaoLink, Card, Loading, Empty, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate, formatCNPJ } from "@/lib/utils";
 import { RefreshCw, FilePlus, CheckCircle2, Eye, ChevronDown, ChevronUp, Search, Warehouse, Truck, Receipt, Trash2, DollarSign, Edit2, AlertTriangle } from "lucide-react";
 
@@ -711,11 +711,11 @@ function FaturamentoConteudo() {
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-sm font-bold font-mono" style={{ color: "#b45309" }}>{d.numero}</span>
                                 {d.entrega && (
-                                  <button onClick={() => window.open(`/entregas/${d.entrega.id}`, "_blank")}
+                                  <a href={`/entregas/${d.entrega.id}`} target="_blank" rel="noopener"
                                     className="text-[10px] font-mono hover:underline"
                                     style={{ color: "var(--accent)" }}>
                                     Entrega {d.entrega.codigo}
-                                  </button>
+                                  </a>
                                 )}
                                 <span className="text-[10px] font-mono" style={{ color: "var(--text3)" }}>{formatDate(d.dataOcorrencia)}</span>
                                 {isPendenteValor && (
@@ -1413,9 +1413,9 @@ function TransportadorasTab({ active }: { active: boolean }) {
                   </div>
                 </div>
                 <div className="font-mono font-bold" style={{ color: "var(--accent)" }}>{formatCurrency(f.valorTotal)}</div>
-                <Button size="sm" variant="ghost" onClick={() => window.open(`/api/faturamento/transportadora/${f.id}/export`, "_blank")}>
+                <BotaoLink size="sm" variant="ghost" download href={`/api/faturamento/transportadora/${f.id}/export`}>
                   <Eye size={12} /> XLSX
-                </Button>
+                </BotaoLink>
               </div>
             ))}
           </div>

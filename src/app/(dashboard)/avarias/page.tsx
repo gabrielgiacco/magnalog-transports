@@ -11,6 +11,7 @@ import {
   Table, Th, Td, Tr,
 } from "@/components/ui";
 import { formatCurrency, formatDate, formatCNPJ } from "@/lib/utils";
+import { abrirNovaAba } from "@/lib/nova-aba";
 import {
   AlertTriangle, Plus, Search, RefreshCw, Eye, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar, Truck,
   BarChart2, List, FileText, Package, TrendingUp, User, Filter, Upload, Square, CheckSquare, LogOut, DollarSign,
@@ -724,7 +725,7 @@ export default function AvariasPage() {
       if (!res.ok) throw new Error((await res.json()).error || "Erro ao salvar");
       const created = await res.json();
       toast.success(`Declaração ${created.codigo} criada!`);
-      window.open(`/imprimir/declaracao-recebimento/${created.id}`, "_blank");
+      abrirNovaAba(`/imprimir/declaracao-recebimento/${created.id}`);
       setShowDeclModal(false);
       resetDeclForm();
       fetchDeclaracoes();
@@ -1472,14 +1473,14 @@ export default function AvariasPage() {
                         <Td><span className="text-xs">{d.transportadoraChegada || "—"}</span></Td>
                         <Td><span className="text-xs font-mono">{d._count?.produtos || 0}</span></Td>
                         <Td>
-                          <button
-                            onClick={() => window.open(`/imprimir/declaracao-recebimento/${d.id}`, "_blank")}
+                          <a
+                            href={`/imprimir/declaracao-recebimento/${d.id}`} target="_blank" rel="noopener"
                             className="p-1.5 rounded-lg hover:opacity-70 transition-all inline-flex items-center gap-1"
                             style={{ background: "var(--surface2)", color: "var(--text2)" }}
                             title="Reimprimir declaração"
                           >
                             <Printer size={13} /> <span className="text-xs">Imprimir</span>
-                          </button>
+                          </a>
                         </Td>
                       </Tr>
                     ))}

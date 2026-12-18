@@ -2,6 +2,8 @@
 import { cn } from "@/lib/utils";
 import { Loader2, X, ChevronDown } from "lucide-react";
 import { forwardRef, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, useState } from "react";
+import { classeBotao, estiloBotao } from "./botao-estilo";
+export { BotaoLink } from "./BotaoLink";
 
 // ─── Button ──────────────────────────────────────────────────────────────────
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -10,23 +12,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 export function Button({ variant = "primary", size = "md", loading, children, className, disabled, ...props }: ButtonProps) {
-  const base = "inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all cursor-pointer border";
-  const vars = {
-    primary: "bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700 active:scale-95",
-    ghost: "hover:bg-neutral-800 active:scale-95",
-    danger: "bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20 active:scale-95",
-    success: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20 active:scale-95",
-  };
-  const sizes = { sm: "text-xs px-3 py-1.5", md: "text-sm px-4 py-2", lg: "text-sm px-5 py-2.5" };
   return (
     <button {...props} disabled={disabled || loading}
-      className={cn(base, vars[variant], sizes[size], (disabled || loading) && "opacity-50 cursor-not-allowed", className)}
-      style={{
-        background: variant === "ghost" ? "var(--surface2)" : undefined,
-        color: variant === "ghost" ? "var(--text2)" : undefined,
-        borderColor: variant === "ghost" ? "var(--border)" : undefined,
-        fontFamily: "'Inter', sans-serif",
-      }}>
+      className={classeBotao(variant, size, disabled || loading, className)}
+      style={estiloBotao(variant)}>
       {loading && <Loader2 size={14} className="animate-spin" />}
       {children}
     </button>

@@ -45,8 +45,8 @@ export async function baixarDanfeOficial(
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
 
-  if (opcoes.abrir) {
-    window.open(url, "_blank");
+  // Se o navegador barrar a aba nova (vem depois do await), baixa o arquivo
+  if (opcoes.abrir && window.open(url, "_blank")) {
     // Não revoga na hora: a aba nova ainda precisa da URL.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return;

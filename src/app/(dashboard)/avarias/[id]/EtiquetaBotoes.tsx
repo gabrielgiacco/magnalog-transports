@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Tag } from "lucide-react";
 import toast from "react-hot-toast";
-import { Button } from "@/components/ui";
+import { Button, BotaoLink } from "@/components/ui";
 import { baixarDanfeOficial } from "@/lib/danfe-pdf";
 
 type NotaComChave = { chave: string; numero: string; rotulo: string };
@@ -52,10 +52,10 @@ export function EtiquetaBotoes({ avaria }: { avaria: any }) {
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => window.open(`/imprimir/etiqueta-avaria/${avaria.id}`, "_blank")}
+      <BotaoLink variant="ghost" size="sm" href={`/imprimir/etiqueta-avaria/${avaria.id}`}
         title="Etiqueta para colar na mercadoria (4 por folha A4)">
         <Tag size={14} /> Etiqueta
-      </Button>
+      </BotaoLink>
       {notas.length > 0 && (
         <div ref={ref} className="relative">
           <Button variant="ghost" size="sm" loading={gerando}

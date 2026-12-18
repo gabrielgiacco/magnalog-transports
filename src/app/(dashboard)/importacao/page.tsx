@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, Empty, StatusBadge, Table, Th, Td, Tr, Modal } from "@/components/ui";
+import { Button, BotaoLink, Card, Loading, Empty, StatusBadge, Table, Th, Td, Tr, Modal } from "@/components/ui";
 import { formatWeight, formatDate, formatCurrency, formatCNPJ } from "@/lib/utils";
 import {
   Upload, FileText, CheckCircle, XCircle, AlertTriangle, X, ChevronRight,
@@ -182,10 +182,7 @@ export default function ImportacaoPage() {
   const destinatariosSelecionados = new Set(
     selectedNfs.map((n: any) => String(n.destinatarioCnpj || "").replace(/\D/g, ""))
   ).size;
-  const handleImprimirFichaConferencia = () => {
-    if (selectedNfIds.length === 0) return;
-    window.open("/imprimir/conferencia?nfIds=" + selectedNfIds.join(","), "_blank");
-  };
+  const urlFichaSelecionadas = "/imprimir/conferencia?nfIds=" + selectedNfIds.join(",");
 
   // ══════════════════════════════════════
   // CONSULTA DANFE
@@ -530,7 +527,7 @@ export default function ImportacaoPage() {
                             <span className="text-[11px] font-normal" style={{ color: "var(--text3)" }}>· NFs desta importação</span>
                           </div>
                           <div className="flex gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => window.open(urlFicha, "_blank")}><ExternalLink size={13} /> Abrir em nova aba</Button>
+                            <BotaoLink variant="ghost" size="sm" href={urlFicha}><ExternalLink size={13} /> Abrir em nova aba</BotaoLink>
                             <Button size="sm" onClick={() => (document.getElementById("ficha-conferencia-importacao") as HTMLIFrameElement | null)?.contentWindow?.print()}>
                               <Printer size={13} /> Imprimir ficha
                             </Button>
@@ -661,9 +658,9 @@ export default function ImportacaoPage() {
                     {selectedNfIds.length} NF{selectedNfIds.length !== 1 ? "s" : ""} selecionada{selectedNfIds.length !== 1 ? "s" : ""}
                     <span className="text-slate-400 font-normal"> • {destinatariosSelecionados} destinatário{destinatariosSelecionados !== 1 ? "s" : ""} distinto{destinatariosSelecionados !== 1 ? "s" : ""}</span>
                   </span>
-                  <Button size="sm" onClick={handleImprimirFichaConferencia} className="bg-blue-600 hover:bg-blue-700 text-white border-none rounded-full px-4">
+                  <BotaoLink size="sm" href={urlFichaSelecionadas} disabled={selectedNfIds.length === 0} className="bg-blue-600 hover:bg-blue-700 text-white border-none rounded-full px-4">
                     <Printer size={13} className="mr-1.5" /> Imprimir Ficha de Conferência
-                  </Button>
+                  </BotaoLink>
                   <button onClick={() => setSelectedNfs([])} className="w-6 h-6 flex items-center justify-center hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors" title="Limpar seleção">
                     ×
                   </button>

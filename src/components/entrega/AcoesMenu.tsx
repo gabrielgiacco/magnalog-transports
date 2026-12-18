@@ -6,7 +6,9 @@ import { Button } from "@/components/ui";
 export interface AcaoMenu {
   label: string;
   icon: LucideIcon;
-  onClick: () => void;
+  onClick?: () => void;
+  /** Abre esta pagina em nova aba por link (window.open e barrado no navegador do escritorio). */
+  href?: string;
   /** Cor do icone — o que antes era a borda colorida do botao na barra. */
   cor?: string;
   title?: string;
@@ -70,22 +72,27 @@ export function AcoesMenu({ grupos }: { grupos: GrupoAcoes[] }) {
               <div className="px-3 pt-1.5 pb-1 font-mono text-[9px] tracking-[.18em] uppercase" style={{ color: "var(--text3)" }}>
                 {grupo.titulo}
               </div>
-              {grupo.itens.map((item) => (
-                <button
-                  key={item.label}
-                  role="menuitem"
-                  title={item.title}
-                  onClick={() => {
+              {grupo.itens.map((item) => {
+                const props = {
+                  role: "menuitem",
+                  title: item.title,
+                  onClick: () => {
                     setAberto(false);
-                    item.onClick();
-                  }}
-                  className="w-full flex items-center gap-2.5 px-4 py-3 md:px-3 md:py-2 text-left text-[14px] md:text-[13px] transition-colors hover:bg-[var(--surface2)]"
-                  style={{ color: "var(--text)" }}
-                >
-                  <item.icon size={14} style={{ color: item.cor || "var(--text2)" }} />
-                  {item.label}
-                </button>
-              ))}
+                    item.onClick?.();
+                  },
+                  className: "w-full flex items-center gap-2.5 px-4 py-3 md:px-3 md:py-2 text-left text-[14px] md:text-[13px] transition-colors hover:bg-[var(--surface2)]",
+                  style: { color: "var(--text)" },
+                };
+                const conteudo = (
+                  <>
+                    <item.icon size={14} style={{ color: item.cor || "var(--text2)" }} />
+                    {item.label}
+                  </>
+                );
+                return item.href
+                  ? <a key={item.label} href={item.href} target="_blank" rel="noopener" {...props}>{conteudo}</a>
+                  : <button key={item.label} {...props}>{conteudo}</button>;
+              })}
             </div>
           ))}
         </div>

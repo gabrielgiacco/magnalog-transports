@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Button, Modal } from "@/components/ui";
+import { Button, BotaoLink, Modal } from "@/components/ui";
 import { FileSpreadsheet, FileText } from "lucide-react";
 
 type Embarcador = { raiz: string; nome: string; total: number };
@@ -107,14 +107,12 @@ export function ExportarAvariasModal({ open, onClose }: { open: boolean; onClose
 
         <div className="flex flex-col sm:flex-row sm:justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>Fechar</Button>
-          <Button variant="ghost" disabled={semTipo}
-            onClick={() => window.open("/imprimir/relatorio-avarias?" + qs(), "_blank")}>
+          <BotaoLink variant="ghost" disabled={semTipo} href={"/imprimir/relatorio-avarias?" + qs()}>
             <FileText size={14} /> Gerar PDF
-          </Button>
-          <Button disabled={semTipo}
-            onClick={() => window.open("/api/avarias/export?" + qs(), "_blank")}>
+          </BotaoLink>
+          <BotaoLink download disabled={semTipo} href={"/api/avarias/export?" + qs()}>
             <FileSpreadsheet size={14} /> Baixar planilha
-          </Button>
+          </BotaoLink>
         </div>
       </div>
     </Modal>

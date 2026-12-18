@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import QRCode from "qrcode";
 import toast from "react-hot-toast";
-import { Button, Modal } from "@/components/ui";
+import { Button, BotaoLink, Modal } from "@/components/ui";
 import { Copy, RefreshCw, Trash2, MessageCircle, Smartphone, Clock } from "lucide-react";
 import { linkWhatsApp } from "@/lib/telefone";
 
@@ -91,10 +91,7 @@ export function LinkMotoristaModal({ open, onClose, modo = "entrega", id, codigo
     toast.success("Link copiado");
   }
 
-  function enviarWhatsApp() {
-    const msg = `Olá${motoristaNome ? ` ${motoristaNome.split(" ")[0]}` : ""}! ` + m.msg(codigo, link);
-    window.open(linkWhatsApp(motoristaTelefone, msg), "_blank");
-  }
+  const msgWhatsApp = `Olá${motoristaNome ? ` ${motoristaNome.split(" ")[0]}` : ""}! ` + m.msg(codigo, link);
 
   const horasRestantes = expira ? Math.floor((new Date(expira).getTime() - Date.now()) / (60 * 60 * 1000)) : 0;
 
@@ -137,9 +134,9 @@ export function LinkMotoristaModal({ open, onClose, modo = "entrega", id, codigo
               <Button variant="ghost" size="sm" onClick={copiar}>
                 <Copy size={13} /> Copiar link
               </Button>
-              <Button size="sm" onClick={enviarWhatsApp} style={{ background: "#25d366", borderColor: "#25d366" }}>
+              <BotaoLink size="sm" href={linkWhatsApp(motoristaTelefone, msgWhatsApp)}>
                 <MessageCircle size={13} /> {motoristaTelefone ? "Enviar WhatsApp" : "WhatsApp (escolher)"}
-              </Button>
+              </BotaoLink>
             </div>
 
             <div className="flex items-center justify-between pt-3 border-t" style={{ borderColor: "var(--border)" }}>

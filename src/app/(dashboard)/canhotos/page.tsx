@@ -292,13 +292,13 @@ export default function CanhotosPage() {
                         <Td><span className="font-mono text-xs">{formatDate(c.createdAt)}</span></Td>
                         <Td><span className="text-xs">{c.uploadadoPor?.name || "—"}</span></Td>
                         <Td onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={() => window.open(`/entregas/${c.entregaId}`, "_blank")}
+                          <a
+                            href={`/entregas/${c.entregaId}`} target="_blank" rel="noopener"
                             title="Abrir entrega"
                             style={{ color: "var(--text2)" }}
                           >
                             <Eye size={14} />
-                          </button>
+                          </a>
                         </Td>
                       </Tr>
                     );

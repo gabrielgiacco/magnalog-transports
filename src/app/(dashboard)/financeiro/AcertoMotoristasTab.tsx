@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, Empty, StatusBadge, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
+import { Button, BotaoLink, Card, Loading, Empty, StatusBadge, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { EditarAcertoModal } from "@/components/financeiro/EditarAcertoModal";
 import { RefreshCw, Edit2, Search, DollarSign, Clock, CheckCircle, Download, FileSignature, AlertCircle, HandCoins, CalendarDays, Pencil, ArrowUp, ArrowDown } from "lucide-react";
@@ -383,9 +383,9 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
       {!embedded && (
         <Topbar title="Acerto de Motoristas" subtitle={`${filteredEntregas.length} de ${total} viagens · Controle de Pagamentos de Terceiros`}
           actions={
-            <Button variant="ghost" size="sm" onClick={() => window.open("/api/export?tipo=financeiro-motoristas", "_blank")}>
+            <BotaoLink variant="ghost" size="sm" download href="/api/export?tipo=financeiro-motoristas">
               <Download size={14} /> Exportar CSV
-            </Button>
+            </BotaoLink>
           }
         />
       )}
@@ -394,9 +394,9 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
         {embedded && (
           <div className="flex justify-between items-center text-xs" style={{ color: "var(--text2)" }}>
             <span>{filteredEntregas.length} de {total} viagens</span>
-            <Button variant="ghost" size="sm" onClick={() => window.open("/api/export?tipo=financeiro-motoristas", "_blank")}>
+            <BotaoLink variant="ghost" size="sm" download href="/api/export?tipo=financeiro-motoristas">
               <Download size={14} /> Exportar CSV
-            </Button>
+            </BotaoLink>
           </div>
         )}
         {/* Tabs */}

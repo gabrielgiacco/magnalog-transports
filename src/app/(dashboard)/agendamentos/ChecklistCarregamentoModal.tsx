@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
-import { Button, Modal } from "@/components/ui";
+import { Button, BotaoLink, Modal } from "@/components/ui";
 
 type Opcao = { valor: string; rotulo: string; total: number };
 type Opcoes = {
@@ -139,16 +139,9 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
 
         <div className="flex justify-end gap-2 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          {loading || !opcoes || semCargas ? (
-            <Button disabled>
-              <Printer size={14} className="mr-1.5" /> Gerar checklist
-            </Button>
-          ) : (
-            <a href={urlChecklist} target="_blank" rel="noopener"
-              className="inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-all cursor-pointer border bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700 active:scale-95 text-sm px-4 py-2">
-              <Printer size={14} className="mr-1.5" /> Gerar checklist
-            </a>
-          )}
+          <BotaoLink href={urlChecklist} disabled={loading || !opcoes || semCargas}>
+            <Printer size={14} className="mr-1.5" /> Gerar checklist
+          </BotaoLink>
         </div>
       </div>
     </Modal>

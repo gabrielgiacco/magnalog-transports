@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Topbar } from "@/components/layout/Topbar";
 import { Button, Card, Empty, Table, Th, Td, Tr } from "@/components/ui";
+import { abrirNovaAba } from "@/lib/nova-aba";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Search, Boxes, Copy, Loader2, Database, ShoppingCart, Trash2, FileText, Printer, X } from "lucide-react";
 
@@ -149,7 +150,7 @@ export default function ProdutosPage() {
       if (!r.ok) throw new Error((await r.json()).error || "Erro ao gerar");
       const criado = await r.json();
       toast.success(`Orçamento ${criado.codigo} gerado!`);
-      window.open(`/imprimir/orcamento/${criado.id}`, "_blank");
+      abrirNovaAba(`/imprimir/orcamento/${criado.id}`);
       setCarrinho([]);
       setObservacoes("");
     } catch (e: any) {
@@ -418,14 +419,14 @@ export default function ProdutosPage() {
                         <Td className="text-right"><span className="text-xs font-mono font-bold">{formatCurrency(o.valorTotal)}</span></Td>
                         <Td>
                           <div className="flex justify-end">
-                            <button
-                              onClick={() => window.open(`/imprimir/orcamento/${o.id}`, "_blank")}
+                            <a
+                              href={`/imprimir/orcamento/${o.id}`} target="_blank" rel="noopener"
                               className="p-1.5 rounded-lg hover:opacity-70 inline-flex items-center gap-1"
                               style={{ background: "var(--surface2)", color: "var(--text2)" }}
                               title="Reimprimir"
                             >
                               <Printer size={13} /> <span className="text-xs">Imprimir</span>
-                            </button>
+                            </a>
                           </div>
                         </Td>
                       </Tr>

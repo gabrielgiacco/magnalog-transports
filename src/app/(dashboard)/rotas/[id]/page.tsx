@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Topbar } from "@/components/layout/Topbar";
-import { Button, Card, Loading, StatusBadge, Modal, Select, Table, Th, Td, Tr } from "@/components/ui";
+import { Button, BotaoLink, Card, Loading, StatusBadge, Modal, Select, Table, Th, Td, Tr } from "@/components/ui";
 import { formatWeight, formatDate, formatCurrency } from "@/lib/utils";
 import {
   ArrowLeft, Truck, User, Calendar, Package, Weight,
@@ -188,9 +188,9 @@ export default function RotaDetailPage() {
             )}
             {rota.status !== "CANCELADA" && <ConferirCarregamento rotaId={id} />}
             <AvancarEtapaRota rotaId={id} etapa={etapa} onAvancou={handleEtapaAvancada} />
-            <Button variant="ghost" size="sm" onClick={() => window.open(`/imprimir/carta-frete/rota/${id}`, '_blank')}>
+            <BotaoLink variant="ghost" size="sm" href={`/imprimir/carta-frete/rota/${id}`}>
               <Printer size={14} /> Carta Frete
-            </Button>
+            </BotaoLink>
             {rota.status !== "CANCELADA" && (
               <Button variant="ghost" size="sm" onClick={() => setShowLink(true)}>
                 <Smartphone size={14} /> Link Motorista

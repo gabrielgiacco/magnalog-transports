@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Button, Card, Loading, Modal, Empty, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { abrirNovaAba } from "@/lib/nova-aba";
 import { AnexosCard } from "@/components/entrega/AnexosCard";
 import { LogOut, Plus, Printer, Search, Paperclip, ChevronLeft, X } from "lucide-react";
 
@@ -99,7 +100,7 @@ export function DeclaracaoSaidaTab() {
       if (!res.ok) throw new Error((await res.json()).error || "Erro ao salvar");
       const criada = await res.json();
       toast.success(`Declaração ${criada.codigo} emitida!`);
-      window.open(`/imprimir/declaracao-saida/${criada.id}`, "_blank");
+      abrirNovaAba(`/imprimir/declaracao-saida/${criada.id}`);
       setShowModal(false);
       fetchLista();
     } catch (e: any) {
@@ -175,14 +176,14 @@ export function DeclaracaoSaidaTab() {
                   <Td className="text-right"><span className="text-xs font-mono font-bold">{formatCurrency(d.valorTotal)}</span></Td>
                   <Td>
                     <div className="flex items-center gap-1 justify-end">
-                      <button
-                        onClick={() => window.open(`/imprimir/declaracao-saida/${d.id}`, "_blank")}
+                      <a
+                        href={`/imprimir/declaracao-saida/${d.id}`} target="_blank" rel="noopener"
                         className="p-1.5 rounded-lg hover:opacity-70 inline-flex items-center gap-1"
                         style={{ background: "var(--surface2)", color: "var(--text2)" }}
                         title="Reimprimir declaração"
                       >
                         <Printer size={13} /> <span className="text-xs">Imprimir</span>
-                      </button>
+                      </a>
                       <button
                         onClick={() => setAnexoDe(d)}
                         className="p-1.5 rounded-lg hover:opacity-70 inline-flex items-center gap-1"
