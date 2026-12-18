@@ -170,19 +170,25 @@ export function Th({ children, className }: { children?: React.ReactNode; classN
 export function Td({ children, className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return <td {...props} className={cn("px-4 py-3 text-sm", className)}>{children}</td>;
 }
-// hrefNovaAba: clique com o botao do meio (rodinha) abre esse endereco em nova aba
+// hrefNovaAba: rodinha ou Ctrl+clique abrem esse endereco em nova aba. Um link
+// invisivel cobre a linha e o proprio navegador abre a aba (window.open e barrado
+// no navegador do escritorio); clique normal segue para o onClick da linha.
 export function Tr({ children, onClick, className, style, hrefNovaAba }: { children: React.ReactNode; onClick?: () => void; className?: string; style?: React.CSSProperties; hrefNovaAba?: string }) {
   return (
     <tr
       onClick={onClick}
-      onMouseDown={hrefNovaAba ? (e) => { if (e.button === 1) e.preventDefault(); } : undefined}
-      onAuxClick={hrefNovaAba ? (e) => { if (e.button === 1) window.open(hrefNovaAba, "_blank"); } : undefined}
       className={cn("transition-colors", onClick && "cursor-pointer", className)}
-      style={{ borderBottom: "1px solid var(--border)", ...style }}
+      style={{ borderBottom: "1px solid var(--border)", ...(hrefNovaAba ? { position: "relative" } : {}), ...style }}
       onMouseEnter={onClick ? (e) => { e.currentTarget.style.background = "var(--surface2)"; } : undefined}
       onMouseLeave={onClick ? (e) => { e.currentTarget.style.background = "transparent"; } : undefined}
     >
       {children}
+      {hrefNovaAba && (
+        <td className="p-0 w-0">
+          <a href={hrefNovaAba} tabIndex={-1} aria-hidden className="absolute inset-0"
+            onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); else e.stopPropagation(); }} />
+        </td>
+      )}
     </tr>
   );
 }

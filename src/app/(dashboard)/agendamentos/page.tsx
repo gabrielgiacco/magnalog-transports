@@ -630,11 +630,9 @@ export default function AgendamentosPage() {
                               : "—";
                             const titleStr = `${e.razaoSocial}\nFornecedor: ${fornecedor}\nPeso: ${formatWeight(e.pesoTotal)}\nPaletes: ${e.quantidadePaletes || 0}`;
                             return (
-                              <div key={e.id}
-                                onClick={(ev) => { ev.stopPropagation(); router.push(`/entregas/${e.id}`); }}
-                                onMouseDown={(ev) => { if (ev.button === 1) ev.preventDefault(); }}
-                                onAuxClick={(ev) => { if (ev.button === 1) window.open(`/entregas/${e.id}`, "_blank"); }}
-                                className="px-1.5 py-1 rounded text-[10px] font-medium leading-tight truncate cursor-pointer hover:opacity-80 transition-opacity"
+                              <a key={e.id} href={`/entregas/${e.id}`}
+                                onClick={(ev) => { ev.stopPropagation(); if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); router.push(`/entregas/${e.id}`); }}
+                                className="block px-1.5 py-1 rounded text-[10px] font-medium leading-tight truncate cursor-pointer hover:opacity-80 transition-opacity"
                                 style={{
                                   background: ["ENTREGUE", "FINALIZADO"].includes(e.status) ? "rgba(16,185,129,.1)" : e.status === "OCORRENCIA" ? "rgba(245,158,11,.1)" : dateStr < hojeStr ? "rgba(239,68,68,.08)" : "rgba(59,130,246,.08)",
                                   color: ["ENTREGUE", "FINALIZADO"].includes(e.status) ? "#10b981" : e.status === "OCORRENCIA" ? "#d97706" : dateStr < hojeStr ? "#ef4444" : "#3b82f6",
@@ -643,7 +641,7 @@ export default function AgendamentosPage() {
                                 title={titleStr}
                               >
                                 {e.razaoSocial}
-                              </div>
+                              </a>
                             );
                           })}
                           {dayEntregas.length > MAX_SHOW && (
