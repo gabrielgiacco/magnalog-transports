@@ -589,7 +589,7 @@ export default function ImportacaoPage() {
                       </thead>
                       <tbody>
                         {notas.map(nf => (
-                          <Tr key={nf.id} onClick={() => nf.entrega && router.push(`/entregas/${nf.entrega.id}`)} className={nf.entrega ? "" : "opacity-70"}>
+                          <Tr key={nf.id} onClick={() => nf.entrega && router.push(`/entregas/${nf.entrega.id}`)} hrefNovaAba={nf.entrega ? `/entregas/${nf.entrega.id}` : undefined} className={nf.entrega ? "" : "opacity-70"}>
                             <Td onClick={(ev: any) => ev.stopPropagation()}>
                               <input
                                 type="checkbox"

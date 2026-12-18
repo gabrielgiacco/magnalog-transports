@@ -322,7 +322,7 @@ export default function RotaDetailPage() {
                     </thead>
                     <tbody>
                       {rota.entregas.map((e: any) => (
-                        <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)}>
+                        <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)} hrefNovaAba={`/entregas/${e.id}`}>
                           <Td><span className="font-mono text-xs" style={{ color: "var(--accent)" }}>{e.notas?.[0]?.numero || e.codigo}</span></Td>
                           <Td><span className="font-bold text-sm">{e.razaoSocial}</span></Td>
                           <Td><span className="text-xs" style={{ color: "var(--text3)" }}>{e.cidade}/{e.uf}</span></Td>

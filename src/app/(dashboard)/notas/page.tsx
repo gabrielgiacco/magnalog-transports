@@ -107,6 +107,7 @@ export default function NotasPage() {
                     <Tr
                       key={nf.id}
                       onClick={() => nf.entrega && router.push(`/entregas/${nf.entrega.id}`)}
+                      hrefNovaAba={nf.entrega ? `/entregas/${nf.entrega.id}` : undefined}
                       className={nf.entrega ? "" : "opacity-70"}
                     >
                       <Td>

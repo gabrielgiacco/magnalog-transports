@@ -486,8 +486,9 @@ export default function EntregasPage() {
                   const dataStr = e.dataAgendada ? new Date(e.dataAgendada).toISOString().split("T")[0] : null;
                   const isAtrasada = dataStr && dataStr < hojeStr && !["ENTREGUE", "FINALIZADO"].includes(e.status);
                   return (
-                    <div key={e.id} onClick={() => router.push(`/entregas/${e.id}`)}
-                      className="p-3 cursor-pointer active:bg-slate-50 transition-colors"
+                    <a key={e.id} href={`/entregas/${e.id}`}
+                      onClick={(ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); router.push(`/entregas/${e.id}`); }}
+                      className="block p-3 cursor-pointer active:bg-slate-50 transition-colors"
                       style={isAtrasada ? { borderLeft: "3px solid #ef4444" } : {}}>
                       <div className="flex items-center justify-between mb-1">
                         <span className="font-mono text-[11px] font-bold" style={{ color: "var(--accent)" }}>
@@ -520,7 +521,7 @@ export default function EntregasPage() {
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </a>
                   );
                 })}
               </div>
@@ -551,7 +552,7 @@ export default function EntregasPage() {
                     const dataStr = e.dataAgendada ? new Date(e.dataAgendada).toISOString().split("T")[0] : null;
                     const atrasada = dataStr && dataStr < hojeStr && !["ENTREGUE", "FINALIZADO"].includes(e.status);
                     return (
-                      <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)}
+                      <Tr key={e.id} onClick={() => router.push(`/entregas/${e.id}`)} hrefNovaAba={`/entregas/${e.id}`}
                         className={atrasada ? "border-l-2" : ""}
                         style={atrasada ? { borderLeftColor: "#ef4444" } as any : {}}>
                         <Td>

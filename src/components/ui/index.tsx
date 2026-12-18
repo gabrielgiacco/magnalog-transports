@@ -172,12 +172,13 @@ export function Td({ children, className, ...props }: React.TdHTMLAttributes<HTM
 }
 // hrefNovaAba: rodinha ou Ctrl+clique abrem esse endereco em nova aba. Um link
 // invisivel cobre a linha e o proprio navegador abre a aba (window.open e barrado
-// no navegador do escritorio); clique normal segue para o onClick da linha.
+// no navegador do escritorio); clique normal segue o onClick. Botoes e campos ficam acima.
+const ACIMA_DO_LINK = "[&_button]:relative [&_button]:z-[1] [&_input]:relative [&_input]:z-[1] [&_select]:relative [&_select]:z-[1] [&_label]:relative [&_label]:z-[1]";
 export function Tr({ children, onClick, className, style, hrefNovaAba }: { children: React.ReactNode; onClick?: () => void; className?: string; style?: React.CSSProperties; hrefNovaAba?: string }) {
   return (
     <tr
       onClick={onClick}
-      className={cn("transition-colors", onClick && "cursor-pointer", className)}
+      className={cn("transition-colors", onClick && "cursor-pointer", hrefNovaAba && ACIMA_DO_LINK, className)}
       style={{ borderBottom: "1px solid var(--border)", ...(hrefNovaAba ? { position: "relative" } : {}), ...style }}
       onMouseEnter={onClick ? (e) => { e.currentTarget.style.background = "var(--surface2)"; } : undefined}
       onMouseLeave={onClick ? (e) => { e.currentTarget.style.background = "transparent"; } : undefined}

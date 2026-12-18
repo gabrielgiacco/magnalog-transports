@@ -685,9 +685,9 @@ export default function AgendamentosPage() {
                   ? Array.from(new Set(e.notas.filter((n: any) => n.emitenteRazao).map((n: any) => n.emitenteRazao))).join(", ") || "—"
                   : "—";
                 return (
-                  <div key={e.id}
-                    onClick={() => { setSelectedDay(null); router.push(`/entregas/${e.id}`); }}
-                    className="p-3 rounded-xl cursor-pointer hover:shadow-md transition-all"
+                  <a key={e.id} href={`/entregas/${e.id}`}
+                    onClick={(ev) => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); setSelectedDay(null); router.push(`/entregas/${e.id}`); }}
+                    className="block p-3 rounded-xl cursor-pointer hover:shadow-md transition-all"
                     style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}>
                     <div className="flex items-start justify-between mb-1">
                       <span className="text-sm font-semibold leading-tight flex-1 mr-2">{e.razaoSocial}</span>
@@ -717,7 +717,7 @@ export default function AgendamentosPage() {
                         <span className="font-semibold text-[var(--text3)]">Paletes:</span> {e.quantidadePaletes || 0}
                       </span>
                     </div>
-                  </div>
+                  </a>
                 );
               })}
             </div>
