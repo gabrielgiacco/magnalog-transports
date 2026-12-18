@@ -66,7 +66,9 @@ export function ChecklistCarregamentoModal({ open, onClose, dataInicial }: Props
     const qs = new URLSearchParams({ data });
     SECOES.forEach(({ chave }) => sel[chave].forEach((v) => qs.append(chave, v)));
     if (paletizacao) qs.set("paletizacao", "1");
-    window.open("/imprimir/checklist-carregamento?" + qs.toString(), "_blank");
+    const url = "/imprimir/checklist-carregamento?" + qs.toString();
+    // Navegador bloqueou a nova aba: abre na propria aba em vez de nao fazer nada
+    if (!window.open(url, "_blank")) window.location.assign(url);
   };
 
   const semCargas = !!opcoes && opcoes.cargas === 0;
