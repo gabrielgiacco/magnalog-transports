@@ -13,23 +13,14 @@ import {
   type TipoTicket,
 } from "@/lib/ticket-calc";
 import {
-  moeda,
   moedaTicket,
   renderTicketEmailHtml,
   renderTicketTablesHtml,
   renderTicketTablesTexto,
   type TicketBloco,
 } from "@/lib/ticket-html";
+import { AdicionarCobranca, TicketTipoCard, type Selecionado, type Sugestao } from "./TicketTipoCard";
 
-type Sugestao = {
-  tipo: TipoTicket;
-  label: string;
-  valor: number;
-  observacoes: string;
-  semTabela: boolean;
-  detalhe: string;
-  valorBase?: number;
-};
 
 type Defaults = {
   entregaId: string;
@@ -43,7 +34,6 @@ type Defaults = {
   sugestoes: Sugestao[];
 };
 
-type Selecionado = { marcado: boolean; valor: string; observacoes: string; valorBase: string };
 
 const CAMPOS_EDITAVEIS: { key: string; label: string }[] = [
   { key: "dataSolicitacao", label: "Data solicitação" },
@@ -105,7 +95,9 @@ export function TicketModal({
             d.sugestoes.map((s) => [
               s.tipo,
               {
-                marcado: false,
+                // So vem marcado e na lista o que a entrega mostra que houve
+                marcado: s.certo,
+                visivel: s.certo,
                 valor: s.valor.toFixed(2).replace(".", ","),
                 observacoes: s.observacoes,
                 valorBase: (s.valorBase ?? 0).toFixed(2).replace(".", ","),
@@ -351,89 +343,13 @@ export function TicketModal({
               <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "var(--text3)" }}>
                 Tipos de solicitação
               </div>
-              {defaults.sugestoes.map((s) => {
-                const st = sel[s.tipo];
-                if (!st) return null;
-                return (
-                  <div
-                    key={s.tipo}
-                    className="rounded-xl p-3"
-                    style={{
-                      background: st.marcado ? "rgba(26,92,219,.06)" : "var(--surface2)",
-                      border: `1px solid ${st.marcado ? "rgba(26,92,219,.3)" : "var(--border)"}`,
-                    }}
-                  >
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={st.marcado}
-                        onChange={(e) => setSel((p) => ({ ...p, [s.tipo]: { ...p[s.tipo], marcado: e.target.checked } }))}
-                        className="accent-blue-600 w-4 h-4"
-                      />
-                      <span className="text-sm font-bold flex-1">{s.label}</span>
-                      <span className="text-xs font-mono" style={{ color: "var(--text3)" }}>
-                        {s.detalhe}
-                      </span>
-                    </label>
-
-                    {st.marcado && (
-                      <div className="mt-3 space-y-2">
-                        {s.semTabela && (
-                          <div className="text-[11px] flex items-center gap-1.5" style={{ color: "#d97706" }}>
-                            <AlertTriangle size={12} /> Sem valor cadastrado — confira antes de enviar.
-                          </div>
-                        )}
-
-                        {s.tipo === "DESCARGA" ? (
-                          <>
-                            <Input
-                              label="Valor da descarga (base, sem impostos)"
-                              value={st.valorBase}
-                              onChange={(e) => setSel((p) => ({ ...p, DESCARGA: { ...p.DESCARGA, valorBase: e.target.value } }))}
-                              placeholder="0,00"
-                            />
-                            {descargaBreakdown && (
-                              <div className="rounded-lg p-2 text-[11px] font-mono" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                                {[
-                                  ["IRPJ", aliquotas.irpj, descargaBreakdown.irpj],
-                                  ["CSLL", aliquotas.csll, descargaBreakdown.csll],
-                                  ["COFINS", aliquotas.cofins, descargaBreakdown.cofins],
-                                  ["PIS", aliquotas.pis, descargaBreakdown.pis],
-                                  ["ISS", aliquotas.iss, descargaBreakdown.iss],
-                                ].map(([nome, aliq, val]) => (
-                                  <div key={String(nome)} className="flex justify-between" style={{ color: "var(--text2)" }}>
-                                    <span>
-                                      {nome} {Number(aliq).toFixed(2).replace(".", ",")}%
-                                    </span>
-                                    <span>{moeda(Number(val))}</span>
-                                  </div>
-                                ))}
-                                <div className="flex justify-between font-bold pt-1 mt-1" style={{ borderTop: "1px solid var(--border)" }}>
-                                  <span>Total a pagar</span>
-                                  <span style={{ color: "var(--accent)" }}>{moeda(descargaBreakdown.total)}</span>
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <Input
-                            label="Valor (R$)"
-                            value={st.valor}
-                            onChange={(e) => setSel((p) => ({ ...p, [s.tipo]: { ...p[s.tipo], valor: e.target.value } }))}
-                            placeholder="0,00"
-                          />
-                        )}
-
-                        <Input
-                          label="Observações"
-                          value={st.observacoes}
-                          onChange={(e) => setSel((p) => ({ ...p, [s.tipo]: { ...p[s.tipo], observacoes: e.target.value } }))}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {defaults.sugestoes.filter((s) => sel[s.tipo]?.visivel).map((s) => (
+                <TicketTipoCard key={s.tipo} s={s} st={sel[s.tipo]} aliquotas={aliquotas}
+                  descargaBreakdown={s.tipo === "DESCARGA" ? descargaBreakdown : null}
+                  onChange={(patch) => setSel((p) => ({ ...p, [s.tipo]: { ...p[s.tipo], ...patch } }))} />
+              ))}
+              <AdicionarCobranca tipos={defaults.sugestoes.filter((s) => sel[s.tipo] && !sel[s.tipo].visivel)}
+                onAdicionar={(tipo) => setSel((p) => ({ ...p, [tipo]: { ...p[tipo], visivel: true, marcado: true } }))} />
             </div>
           </div>
 

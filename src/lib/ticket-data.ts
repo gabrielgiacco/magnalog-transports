@@ -35,6 +35,9 @@ export type SugestaoTipo = {
   detalhe: string;
   // Só em DESCARGA: permite ao modal recalcular os impostos ao vivo.
   valorBase?: number;
+  // A entrega mostra que houve a cobrança: o modal lista e já marca. Os demais
+  // tipos ficam em "adicionar", para o que foi combinado por fora.
+  certo: boolean;
 };
 
 export type DefaultsTicket = {
@@ -68,6 +71,7 @@ export async function montarDefaultsTicket(
     where: { id: entregaId },
     include: {
       veiculo: { select: { placa: true, tipo: true } },
+      diarias: { select: { valor: true } },
       notas: {
         select: {
           numero: true,
@@ -126,6 +130,7 @@ export async function montarDefaultsTicket(
     observacoes: pal.observacoes,
     semTabela: pal.semTabela,
     detalhe: `${entrega.quantidadePaletes || 0} palete(s) × R$ ${(tabela?.valorPalete || 0).toFixed(2)}`,
+    certo: (entrega.quantidadePaletes || 0) > 0,
   });
 
   // Descarga: respeita o valor já gravado na entrega; senão usa a TabelaDescarga.
@@ -149,6 +154,7 @@ export async function montarDefaultsTicket(
     observacoes: "",
     semTabela: baseDescarga <= 0,
     detalhe: detalheDescarga,
+    certo: baseDescarga > 0,
   });
 
   const dia = calcularDiaria(entrega.veiculo?.tipo, {
@@ -160,15 +166,20 @@ export async function montarDefaultsTicket(
     diariaBitruck: tabela?.diariaBitruck || 0,
     diariaUtilitario: tabela?.diariaUtilitario || 0,
   });
+  // Diária lançada na entrega ("Houve diária?") manda: o valor é o lançado.
+  const diariaLancada = entrega.diarias.reduce((s, d) => s + (d.valor || 0), 0);
   sugestoes.push({
     tipo: "DIARIA",
     label: TIPO_TICKET_LABELS.DIARIA,
-    valor: dia.valor,
+    valor: diariaLancada > 0 ? diariaLancada : dia.valor,
     observacoes: dia.observacoes,
-    semTabela: dia.semTabela,
-    detalhe: entrega.veiculo?.tipo
-      ? `perfil ${TIPO_VEICULO_LABELS[entrega.veiculo.tipo] ?? entrega.veiculo.tipo}`
-      : "entrega sem veículo alocado",
+    semTabela: diariaLancada > 0 ? false : dia.semTabela,
+    detalhe: diariaLancada > 0
+      ? `${entrega.diarias.length} diária(s) lançada(s) na entrega`
+      : entrega.veiculo?.tipo
+        ? `perfil ${TIPO_VEICULO_LABELS[entrega.veiculo.tipo] ?? entrega.veiculo.tipo}`
+        : "entrega sem veículo alocado",
+    certo: entrega.diarias.length > 0,
   });
 
   const pctReentrega = tabela?.percentualReentrega ?? 80;
@@ -180,6 +191,9 @@ export async function montarDefaultsTicket(
     observacoes: ree.observacoes,
     semTabela: (entrega.valorFrete || 0) <= 0,
     detalhe: `${pctReentrega}% de R$ ${(entrega.valorFrete || 0).toFixed(2)} (frete da entrega)`,
+    // Esta entrega é a reentrega: gerada pela rota de reentrega (sufixo -R) ou
+    // pela recusa parcial (entregaOrigemId).
+    certo: !!entrega.entregaOrigemId || /-R\d+$/.test(entrega.codigo),
   });
 
   // Armazenagem: mesma regra do bloco armazenagemCalc de /api/entregas/[id].
@@ -215,6 +229,7 @@ export async function montarDefaultsTicket(
     observacoes: arm.observacoes,
     semTabela: arm.semTabela,
     detalhe: arm.detalhe,
+    certo: arm.valor > 0,
   });
 
   const assunto = (tabela?.assuntoModelo || "SOLICITAÇÃO DE TICKET - NF {NF}")
