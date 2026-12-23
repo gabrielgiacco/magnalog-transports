@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
-import { diasParaVencer } from "@/lib/financeiro";
+import { diasParaVencer, inicioMes, fimMes } from "@/lib/financeiro";
+import { inicioAmanhaSP, inicioDiaSP, mesCivilSP } from "@/lib/financeiro/datas";
+
+const DIA_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(_req: NextRequest) {
   const auth = await requireApi();
@@ -12,19 +15,25 @@ export async function GET(_req: NextRequest) {
     return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
   }
 
-  const hoje = new Date();
-  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
-  const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59);
-  const em30d = new Date(hoje); em30d.setDate(em30d.getDate() + 30);
+  // "Hoje" = dia civil de São Paulo, como meia-noite UTC (mesma codificacao das datas gravadas).
+  // Vencido = vencimento antes de hoje; vencimento de hoje ainda nao esta vencido.
+  const agora = new Date();
+  const hoje = inicioDiaSP(agora);
+  const { ano, mes } = mesCivilSP(agora);
+  const inicioMesAtual = inicioMes(ano, mes);
+  const fimMesAtual = fimMes(ano, mes);
+  const em30d = new Date(hoje.getTime() + 30 * DIA_MS);
+  // Pago = data de pagamento ate o fim de hoje (em SP); pagamento futuro e so previsao
+  const amanha = inicioAmanhaSP(agora);
 
-  // Saldo do caixa = soma de LancamentoFinanceiro PAGO (receitas) - (despesas)
+  // Saldo do caixa = soma de LancamentoFinanceiro PAGO (receitas) - (despesas), ja pagos ate hoje
   const [receitasPagas, despesasPagas] = await Promise.all([
     prisma.lancamentoFinanceiro.aggregate({
-      where: { status: "PAGO", tipo: "RECEITA" },
+      where: { status: "PAGO", tipo: "RECEITA", dataPagamento: { lt: amanha } },
       _sum: { valor: true },
     }),
     prisma.lancamentoFinanceiro.aggregate({
-      where: { status: "PAGO", tipo: "DESPESA" },
+      where: { status: "PAGO", tipo: "DESPESA", dataPagamento: { lt: amanha } },
       _sum: { valor: true },
     }),
   ]);
@@ -33,11 +42,11 @@ export async function GET(_req: NextRequest) {
   // Receitas e despesas do mês corrente
   const [receitasMesAgg, despesasMesAgg] = await Promise.all([
     prisma.lancamentoFinanceiro.aggregate({
-      where: { status: "PAGO", tipo: "RECEITA", dataPagamento: { gte: inicioMes, lte: fimMes } },
+      where: { status: "PAGO", tipo: "RECEITA", dataPagamento: { gte: inicioMesAtual, lte: fimMesAtual } },
       _sum: { valor: true },
     }),
     prisma.lancamentoFinanceiro.aggregate({
-      where: { status: "PAGO", tipo: "DESPESA", dataPagamento: { gte: inicioMes, lte: fimMes } },
+      where: { status: "PAGO", tipo: "DESPESA", dataPagamento: { gte: inicioMesAtual, lte: fimMesAtual } },
       _sum: { valor: true },
     }),
   ]);

@@ -16,6 +16,7 @@ export async function GET(_req: NextRequest) {
     totalEntreguesHoje,
     totalPesoMes,
     totalFreteMes,
+    totalSaldoDireto,
     totalSaldoRota,
     porStatus,
     ultimasEntregas,
@@ -49,17 +50,28 @@ export async function GET(_req: NextRequest) {
       },
       _sum: { pesoTotal: true },
     }),
-    // Valor frete do mês e saldo entregas diretas
+    // Valor frete do mês (sem a casca de reentrega, que duplicaria o frete do clone)
     (prisma.entrega as any).aggregate({
       where: {
         dataAgendada: { gte: new Date(hoje.getFullYear(), hoje.getMonth(), 1) },
+        ...ENTREGA_NAO_ARQUIVADA,
       },
-      _sum: { valorFrete: true, saldoMotorista: true },
+      _sum: { valorFrete: true },
     }),
-    // Saldo pendente rotas do mês
+    // Saldo do motorista das entregas diretas do mês (principal + complementar).
+    // Entrega de rota fica de fora: o saldo dela já está na rota (ver abaixo).
+    (prisma.entrega as any).aggregate({
+      where: {
+        dataAgendada: { gte: new Date(hoje.getFullYear(), hoje.getMonth(), 1) },
+        rotaId: null,
+      },
+      _sum: { saldoMotorista: true, saldoMotoristaCompl: true },
+    }),
+    // Saldo pendente rotas do mês (rota cancelada não conta)
     (prisma.rota as any).aggregate({
       where: {
         data: { gte: new Date(hoje.getFullYear(), hoje.getMonth(), 1) },
+        status: { notIn: ["CANCELADA"] },
       },
       _sum: { saldoMotorista: true },
     }),
@@ -110,7 +122,11 @@ export async function GET(_req: NextRequest) {
       entreguesHoje: totalEntreguesHoje,
       pesoMes: totalPesoMes._sum.pesoTotal ?? 0,
       freteMes: totalFreteMes._sum.valorFrete ?? 0,
-      saldoPendente: ((totalFreteMes._sum as any).saldoMotorista || 0) + ((totalSaldoRota._sum as any).saldoMotorista || 0),
+      // Mesma regra do acerto: entregas diretas (principal + complementar) + rotas não canceladas
+      saldoPendente:
+        ((totalSaldoDireto._sum as any).saldoMotorista || 0) +
+        ((totalSaldoDireto._sum as any).saldoMotoristaCompl || 0) +
+        ((totalSaldoRota._sum as any).saldoMotorista || 0),
       ocorrenciasAbertas,
     },
     porStatus,

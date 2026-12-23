@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { ENTREGA_NAO_ARQUIVADA, entregaArquivada } from "@/lib/ocorrencia-baixa";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -40,8 +41,9 @@ export async function GET(req: NextRequest) {
       prisma.entrega.count({ where }),
       prisma.entrega.groupBy({ by: ["status"], where, _count: true }),
       prisma.entrega.groupBy({ by: ["cidade"], where, _count: true }),
+      // Receita sem a casca de reentrega: o clone ja leva o mesmo valorFrete
       prisma.entrega.aggregate({
-        where,
+        where: { ...where, ...ENTREGA_NAO_ARQUIVADA },
         _sum: { valorFrete: true, pesoTotal: true, volumeTotal: true },
         _avg: { valorFrete: true },
       }),
@@ -206,7 +208,7 @@ export async function GET(req: NextRequest) {
       const [count, aggEntrega, aggRota] = await Promise.all([
         prisma.entrega.count({ where }),
         prisma.entrega.aggregate({
-          where,
+          where: { ...where, ...ENTREGA_NAO_ARQUIVADA },
           _sum: { valorFrete: true, pesoTotal: true },
         }),
         (prisma.rota as any).aggregate({
@@ -225,11 +227,15 @@ export async function GET(req: NextRequest) {
 
     const anoInicio = new Date(ano, 0, 1);
     const anoFim = new Date(ano, 11, 31, 23, 59, 59);
-    const totalAnual = await prisma.entrega.aggregate({
-      where: dateFilter(anoInicio, anoFim),
-      _sum: { valorFrete: true, pesoTotal: true },
-      _count: true,
-    });
+    // Contagem de entregas segue como antes; frete e peso sem a casca de reentrega
+    const [contagemAnual, receitaAnual] = await Promise.all([
+      prisma.entrega.aggregate({ where: dateFilter(anoInicio, anoFim), _count: true }),
+      prisma.entrega.aggregate({
+        where: { ...dateFilter(anoInicio, anoFim), ...ENTREGA_NAO_ARQUIVADA },
+        _sum: { valorFrete: true, pesoTotal: true },
+      }),
+    ]);
+    const totalAnual = { _count: contagemAnual._count, _sum: receitaAnual._sum };
 
     return NextResponse.json({ tipo, ano, dadosMensais, totalAnual });
   }
@@ -245,12 +251,15 @@ export async function GET(req: NextRequest) {
       include: {
         entregas: {
           where,
-          select: { status: true, valorFrete: true, pesoTotal: true, rotaId: true, valorMotorista: true, adiantamentoMotorista: true, saldoMotorista: true, valorDescarga: true },
+          select: {
+            status: true, valorFrete: true, pesoTotal: true, rotaId: true, valorMotorista: true, adiantamentoMotorista: true, saldoMotorista: true, valorDescarga: true,
+            ocorrencias: { select: { resolvida: true } }, notas: { select: { id: true } },
+          },
         },
         rotas: {
           where: { data: { gte: inicio, lte: fim } },
           include: {
-            entregas: { select: { valorFrete: true, status: true } },
+            entregas: { select: { valorFrete: true, status: true, ocorrencias: { select: { resolvida: true } }, notas: { select: { id: true } } } },
           },
         },
       },
@@ -261,8 +270,9 @@ export async function GET(req: NextRequest) {
         const totalEntregas = m.entregas.length;
         const entregues = m.entregas.filter((e: any) => ["ENTREGUE", "FINALIZADO"].includes(e.status)).length;
 
-        const freteEntregasDiretas = m.entregas.filter((e: any) => !e.rotaId).reduce((s: number, e: any) => s + (e.valorFrete || 0), 0);
-        const freteRotas = m.rotas.reduce((s: number, r: any) => s + (r.entregas || []).reduce((rs: number, re: any) => rs + (re.valorFrete || 0), 0), 0);
+        // Frete sem a casca de reentrega (mesma regra de ENTREGA_NAO_ARQUIVADA)
+        const freteEntregasDiretas = m.entregas.filter((e: any) => !e.rotaId && !entregaArquivada(e)).reduce((s: number, e: any) => s + (e.valorFrete || 0), 0);
+        const freteRotas = m.rotas.reduce((s: number, r: any) => s + (r.entregas || []).filter((re: any) => !entregaArquivada(re)).reduce((rs: number, re: any) => rs + (re.valorFrete || 0), 0), 0);
         const frete = freteEntregasDiretas + freteRotas;
 
         const valorMotorista =

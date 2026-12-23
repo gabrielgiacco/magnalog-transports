@@ -20,6 +20,7 @@ interface FluxoData {
   totalSaidas: number;
   piorSaldo: { valor: number; data: string };
   diasNegativos: number;
+  vencidos: { entradas: number; saidas: number; quantidade: number };
   dias: DiaFluxo[];
 }
 
@@ -104,6 +105,12 @@ export function FluxoCaixaTab() {
           <div className="text-[10px] mt-1" style={{ color: "var(--text3)" }}>de {periodo} dias</div>
         </Card>
       </div>
+
+      {data.vencidos.quantidade > 0 && (
+        <div className="text-xs" style={{ color: "var(--text2)" }}>
+          Vencidos em aberto, já somados em hoje: {formatCurrency(data.vencidos.entradas)} a receber · {formatCurrency(data.vencidos.saidas)} a pagar ({data.vencidos.quantidade} lançamento{data.vencidos.quantidade > 1 ? "s" : ""})
+        </div>
+      )}
 
       {data.diasNegativos > 0 && (
         <Card className="flex items-start gap-3" style={{ background: "rgba(239,68,68,.08)", borderColor: "rgba(239,68,68,.3)" }}>

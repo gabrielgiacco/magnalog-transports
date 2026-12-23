@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { inicioMes, fimMes, parseMesParam } from "@/lib/financeiro";
+import { mesCivilSP } from "@/lib/financeiro/datas";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ async function agruparPeriodo(inicio: Date, fim: Date) {
     where: {
       status: "PAGO",
       dataPagamento: { gte: inicio, lte: fim },
+      // Lançamento marcado como fora do DRE (ex.: despesa pessoal no extrato) não entra
+      foraDoDre: false,
     },
     select: {
       tipo: true,
@@ -70,7 +73,9 @@ export async function GET(req: NextRequest) {
   if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const { searchParams } = new URL(req.url);
-  const { ano, mes } = parseMesParam(searchParams.get("mes"));
+  // Sem parâmetro, o mês padrão é o mês civil de São Paulo (não o UTC do servidor)
+  const mesParam = searchParams.get("mes");
+  const { ano, mes } = mesParam ? parseMesParam(mesParam) : mesCivilSP();
 
   const inicio = inicioMes(ano, mes);
   const fim = fimMes(ano, mes);
@@ -95,14 +100,15 @@ export async function GET(req: NextRequest) {
   // Histórico 12 meses
   const historico: { mes: string; receitas: number; despesas: number; resultado: number }[] = [];
   for (let i = 11; i >= 0; i--) {
-    const d = new Date(ano, mes - 1 - i, 1);
-    const mAno = d.getFullYear();
-    const mMes = d.getMonth() + 1;
+    // Aritmetica de mes sem Date local: independe do fuso do servidor
+    const idx = ano * 12 + (mes - 1) - i;
+    const mAno = Math.floor(idx / 12);
+    const mMes = (idx % 12) + 1;
     const ini = inicioMes(mAno, mMes);
     const fi = fimMes(mAno, mMes);
     const [recAgg, despAgg] = await Promise.all([
-      prisma.lancamentoFinanceiro.aggregate({ where: { status: "PAGO", tipo: "RECEITA", dataPagamento: { gte: ini, lte: fi } }, _sum: { valor: true } }),
-      prisma.lancamentoFinanceiro.aggregate({ where: { status: "PAGO", tipo: "DESPESA", dataPagamento: { gte: ini, lte: fi } }, _sum: { valor: true } }),
+      prisma.lancamentoFinanceiro.aggregate({ where: { status: "PAGO", tipo: "RECEITA", dataPagamento: { gte: ini, lte: fi }, foraDoDre: false }, _sum: { valor: true } }),
+      prisma.lancamentoFinanceiro.aggregate({ where: { status: "PAGO", tipo: "DESPESA", dataPagamento: { gte: ini, lte: fi }, foraDoDre: false }, _sum: { valor: true } }),
     ]);
     const rec = recAgg._sum.valor || 0;
     const desp = despAgg._sum.valor || 0;
