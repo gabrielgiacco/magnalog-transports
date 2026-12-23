@@ -15,18 +15,18 @@ interface Props {
   onCriada?: () => void | Promise<void>;
 }
 
-export function GerarDiariaModal({ open, onClose, entregaId, razaoSocial, motivoInicial, onCriada }: Props) {
+export function GerarDiariaModal({ open, onClose, entregaId, motivoInicial, onCriada }: Props) {
   return (
     <Modal open={open} onClose={onClose} title="Gerar Diária" size="sm">
       {/* So monta aberto: o formulario nasce limpo (ou com o motivo sugerido) a cada abertura */}
       {open && (
-        <FormDiaria entregaId={entregaId} razaoSocial={razaoSocial} motivoInicial={motivoInicial} onClose={onClose} onCriada={onCriada} />
+        <FormDiaria entregaId={entregaId} motivoInicial={motivoInicial} onClose={onClose} onCriada={onCriada} />
       )}
     </Modal>
   );
 }
 
-function FormDiaria({ entregaId, razaoSocial, motivoInicial, onClose, onCriada }: Omit<Props, "open">) {
+function FormDiaria({ entregaId, motivoInicial, onClose, onCriada }: Omit<Props, "open">) {
   const [form, setForm] = useState({ motivo: motivoInicial || "", valor: "", observacoes: "" });
   const [salvando, setSalvando] = useState(false);
 
@@ -62,7 +62,7 @@ function FormDiaria({ entregaId, razaoSocial, motivoInicial, onClose, onCriada }
         <div className="p-3 rounded-xl flex items-start gap-2" style={{ background: "rgba(217,119,6,.08)", border: "1px solid rgba(217,119,6,.3)" }}>
           <DollarSign size={16} style={{ color: "#d97706", flexShrink: 0, marginTop: 1 }} />
           <div className="text-xs" style={{ color: "var(--text2)" }}>
-            Cria uma cobrança de diária pro cliente <strong>{razaoSocial}</strong>. A entrega continua com o status atual.
+            Cria uma cobrança de diária pro embarcador da entrega (quem contrata o frete). A entrega continua com o status atual.
           </div>
         </div>
         <Input

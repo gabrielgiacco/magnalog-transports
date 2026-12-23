@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { escolherEmbarcador } from "@/lib/financeiro/embarcador";
 
 export const dynamic = "force-dynamic";
 
@@ -78,9 +79,18 @@ export async function POST(req: NextRequest) {
 
   const entrega = await prisma.entrega.findUnique({
     where: { id: body.entregaId },
-    select: { id: true, cnpj: true, razaoSocial: true },
+    select: {
+      id: true,
+      notas: { select: { emitenteCnpj: true, emitenteRazao: true, valorNota: true } },
+    },
   });
   if (!entrega) return NextResponse.json({ error: "Entrega não encontrada" }, { status: 404 });
+
+  // Diária é cobrada do embarcador (emitente das NFs), não do destinatário da carga
+  const embarcador = escolherEmbarcador(entrega.notas);
+  if (!embarcador) {
+    return NextResponse.json({ error: "Entrega sem NF: não dá para identificar o embarcador da diária" }, { status: 400 });
+  }
 
   // Gera número sequencial DIA-00001
   const ultima = await prisma.diaria.findFirst({ orderBy: { createdAt: "desc" }, select: { numero: true } });
@@ -91,8 +101,8 @@ export async function POST(req: NextRequest) {
     data: {
       numero,
       entregaId: entrega.id,
-      clienteCnpj: entrega.cnpj || "",
-      clienteNome: entrega.razaoSocial || "",
+      clienteCnpj: embarcador.cnpj,
+      clienteNome: embarcador.nome,
       motivo: body.motivo || null,
       valor: typeof body.valor === "number" ? body.valor : parseFloat(body.valor) || 0,
       observacoes: body.observacoes || null,

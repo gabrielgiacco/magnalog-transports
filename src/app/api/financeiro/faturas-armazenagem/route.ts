@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { upsertLancamentoAutomatico, removeLancamentoAutomatico } from "@/lib/financeiro";
+import { proximoNumeroSequencial } from "@/lib/financeiro/numeracao";
 
 export const dynamic = "force-dynamic";
 
@@ -98,8 +99,9 @@ export async function POST(req: NextRequest) {
 
     const valorTotal = itemsFiltrados.reduce((s, i) => s + i.valorCalculado, 0);
 
-    const count = await prisma.faturaArmazenagem.count();
-    const numero = `ARM-${String(count + 1).padStart(5, "0")}`;
+    // Numero = maior existente + 1 (contar colide depois de excluir faturas)
+    const existentes = await prisma.faturaArmazenagem.findMany({ where: { numero: { startsWith: "ARM-" } }, select: { numero: true } });
+    const numero = proximoNumeroSequencial(existentes.map((f) => f.numero), "ARM-", 5);
 
     const fatura = await prisma.faturaArmazenagem.create({
       data: {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { ratearCobrancaTransportadora, type CteCobranca, type EntregaCobranca } from "@/lib/financeiro/cobranca-transportadora";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,8 @@ async function calcular(transportadoraCnpj: string, inicio: Date, fim: Date) {
         include: {
           entrega: {
             include: {
-              diarias: { select: { valor: true } },
+              // Diaria cancelada nao entra na fatura
+              diarias: { where: { status: { not: "CANCELADA" } }, select: { valor: true } },
             },
           },
         },
@@ -48,18 +50,23 @@ async function calcular(transportadoraCnpj: string, inicio: Date, fim: Date) {
     orderBy: { dataEmissao: "asc" },
   });
 
-  const items: PreviewItem[] = [];
-  const totais = {
-    valorPercentualCTE: 0,
-    valorTaxaEntrega: 0,
-    valorPaletizacao: 0,
-    valorArmazenagem: 0,
-    valorDiarias: 0,
-    valorDescarga: 0,
-    valorTotal: 0,
-    totalCTes: ctes.length,
-    totalEntregas: 0,
-  };
+  // Entregas que ja estao em outra fatura desta transportadora (nao cobrar de novo)
+  const idsEntregas = new Set<string>();
+  for (const cte of ctes) for (const nf of cte.notas) if (nf.entrega) idsEntregas.add(nf.entrega.id);
+  const itensAnteriores = await prisma.itemFaturaTransportadora.findMany({
+    where: {
+      entregaId: { in: Array.from(idsEntregas) },
+      fatura: { transportadoraCnpj: cnpj, status: { not: "CANCELADA" } },
+    },
+    select: { entregaId: true },
+  });
+  const jaFaturadas = new Set(itensAnteriores.map((i) => i.entregaId));
+
+  const ctesPorId = new Map<string, (typeof ctes)[number]>();
+  const entregasPorId = new Map<string, any>();
+  const cobrancaPorEntrega = new Map<string, EntregaCobranca>();
+  const nfsPorPar = new Map<string, string>();
+  const ctesCobranca: CteCobranca[] = [];
 
   for (const cte of ctes) {
     const entregasMap = new Map<string, { entrega: any; nfs: string[] }>();
@@ -71,49 +78,77 @@ async function calcular(transportadoraCnpj: string, inicio: Date, fim: Date) {
     }
 
     const entregasArr = Array.from(entregasMap.values());
-    const nEntregas = entregasArr.length;
-    if (nEntregas === 0) continue;
-    const valorPercentualPorEntrega = (cte.valorReceber || 0) * (acordo.percentualCTE / 100) / nEntregas;
+    if (entregasArr.length === 0) continue;
+    ctesPorId.set(cte.id, cte);
+    ctesCobranca.push({ id: cte.id, valorReceber: cte.valorReceber || 0, entregaIds: entregasArr.map((x) => x.entrega.id) });
 
     for (const { entrega, nfs } of entregasArr) {
-      const valorDiaria = (entrega.diarias || []).reduce((s: number, d: any) => s + (d.valor || 0), 0);
-      const valorPaletizacao = (entrega.quantidadePaletes || 0) * acordo.valorPaleteFixo;
-      const valorArmazenagem = entrega.valorArmazenagem || 0;
-      const valorDescarga = entrega.valorDescarga || 0;
-      // Taxa de entrega vem do valorFrete de cada entrega (varia por caminhão/rota)
-      const valorTaxaEntrega = entrega.valorFrete || 0;
-      const subtotal =
-        valorPercentualPorEntrega + valorTaxaEntrega + valorPaletizacao + valorArmazenagem + valorDiaria + valorDescarga;
-
-      items.push({
-        entregaId: entrega.id,
-        cteId: cte.id,
-        cteNumero: cte.numero,
-        cteValorTotal: cte.valorReceber || 0,
-        codigoEntrega: entrega.codigo,
-        destinatarioRazao: entrega.razaoSocial,
-        cidade: entrega.cidade,
-        nfs: nfs.join(", "),
+      entregasPorId.set(entrega.id, entrega);
+      cobrancaPorEntrega.set(entrega.id, {
         quantidadePaletes: entrega.quantidadePaletes || 0,
-        dataEntrega: entrega.dataEntrega ? new Date(entrega.dataEntrega).toISOString() : null,
-        valorPercentualCTE: valorPercentualPorEntrega,
-        valorTaxaEntrega,
-        valorPaletizacao,
-        valorArmazenagem,
-        valorDiaria,
-        valorDescarga,
-        subtotal,
+        valorArmazenagem: entrega.valorArmazenagem || 0,
+        valorDescarga: entrega.valorDescarga || 0,
+        valorDiaria: (entrega.diarias || []).reduce((s: number, d: any) => s + (d.valor || 0), 0),
       });
-
-      totais.valorPercentualCTE += valorPercentualPorEntrega;
-      totais.valorTaxaEntrega += valorTaxaEntrega;
-      totais.valorPaletizacao += valorPaletizacao;
-      totais.valorArmazenagem += valorArmazenagem;
-      totais.valorDiarias += valorDiaria;
-      totais.valorDescarga += valorDescarga;
-      totais.valorTotal += subtotal;
-      totais.totalEntregas++;
+      nfsPorPar.set(`${cte.id}|${entrega.id}`, nfs.join(", "));
     }
+  }
+
+  // Taxa de entrega vem do acordo, por entrega. O valorFrete da entrega e o valor
+  // do CT-e parceiro (ja coberto pelo percentual), por isso nao entra aqui.
+  const parcelas = ratearCobrancaTransportadora({
+    ctes: ctesCobranca,
+    entregas: cobrancaPorEntrega,
+    percentualCTE: acordo.percentualCTE,
+    taxaEntrega: acordo.taxaEntrega,
+    valorPaleteFixo: acordo.valorPaleteFixo,
+    jaFaturadas,
+  });
+
+  const items: PreviewItem[] = parcelas.map((p) => {
+    const entrega = entregasPorId.get(p.entregaId);
+    const cte = ctesPorId.get(p.cteId)!;
+    return {
+      entregaId: p.entregaId,
+      cteId: p.cteId,
+      cteNumero: cte.numero,
+      cteValorTotal: cte.valorReceber || 0,
+      codigoEntrega: entrega.codigo,
+      destinatarioRazao: entrega.razaoSocial,
+      cidade: entrega.cidade,
+      nfs: nfsPorPar.get(`${p.cteId}|${p.entregaId}`) || "",
+      quantidadePaletes: entrega.quantidadePaletes || 0,
+      dataEntrega: entrega.dataEntrega ? new Date(entrega.dataEntrega).toISOString() : null,
+      valorPercentualCTE: p.valorPercentualCTE,
+      valorTaxaEntrega: p.valorTaxaEntrega,
+      valorPaletizacao: p.valorPaletizacao,
+      valorArmazenagem: p.valorArmazenagem,
+      valorDiaria: p.valorDiaria,
+      valorDescarga: p.valorDescarga,
+      subtotal: p.subtotal,
+    };
+  });
+
+  const totais = {
+    valorPercentualCTE: 0,
+    valorTaxaEntrega: 0,
+    valorPaletizacao: 0,
+    valorArmazenagem: 0,
+    valorDiarias: 0,
+    valorDescarga: 0,
+    valorTotal: 0,
+    totalCTes: ctes.length,
+    totalEntregas: 0,
+  };
+  for (const it of items) {
+    totais.valorPercentualCTE += it.valorPercentualCTE;
+    totais.valorTaxaEntrega += it.valorTaxaEntrega;
+    totais.valorPaletizacao += it.valorPaletizacao;
+    totais.valorArmazenagem += it.valorArmazenagem;
+    totais.valorDiarias += it.valorDiaria;
+    totais.valorDescarga += it.valorDescarga;
+    totais.valorTotal += it.subtotal;
+    totais.totalEntregas++;
   }
 
   return { erro: null, acordo, items, totais };

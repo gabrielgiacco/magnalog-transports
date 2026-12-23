@@ -1,5 +1,6 @@
 import { baixarOcorrenciasAbertas, resolucaoAutomatica } from "@/lib/ocorrencia-baixa";
 import { registrarStatus } from "@/lib/status-historico";
+import { escolherEmbarcador, type NotaEmbarcador } from "@/lib/financeiro/embarcador";
 
 type Saida = { codigo: string; transportadora: string; motorista: string; placa: string; userId: string };
 
@@ -93,7 +94,13 @@ export async function devolverOcorrenciasAFabrica(
   for (const entregaId of Array.from(new Set(ocorrencias.map((o) => o.entregaId)))) {
     const e = await tx.entrega.findUnique({
       where: { id: entregaId },
-      select: { status: true, cnpj: true, dataChegada: true, dataEntrega: true, quantidadePaletes: true },
+      select: {
+        status: true,
+        notas: { select: { emitenteCnpj: true, emitenteRazao: true, valorNota: true } },
+        dataChegada: true,
+        dataEntrega: true,
+        quantidadePaletes: true,
+      },
     });
     if (!e || e.status !== "OCORRENCIA") continue;
 
@@ -120,14 +127,18 @@ export async function devolverOcorrenciasAFabrica(
 // havendo paletes e tabela do cliente, o valor alem dos dias livres.
 async function armazenagemAte(
   tx: any,
-  e: { cnpj: string; dataChegada: Date | null; quantidadePaletes: number | null },
+  e: { notas: NotaEmbarcador[]; dataChegada: Date | null; quantidadePaletes: number | null },
   ate: Date,
 ): Promise<{ diasArmazenagem?: number; valorArmazenagem?: number }> {
   if (!e.dataChegada) return {};
   const dias = Math.max(0, Math.floor((ate.getTime() - new Date(e.dataChegada).getTime()) / (1000 * 60 * 60 * 24)));
   const paletes = e.quantidadePaletes ?? 0;
   if (paletes > 0) {
-    const tabela = await tx.tabelaArmazenagem.findUnique({ where: { cnpjCliente: e.cnpj } });
+    // Tabela de armazenagem e do embarcador (emitente da NF), nao do destinatario
+    const embarcador = escolherEmbarcador(e.notas);
+    const tabela = embarcador
+      ? await tx.tabelaArmazenagem.findUnique({ where: { cnpjCliente: embarcador.cnpj } })
+      : null;
     if (tabela) {
       return { diasArmazenagem: dias, valorArmazenagem: Math.max(0, dias - tabela.diasFree) * paletes * tabela.valorPaleteDia };
     }

@@ -3,6 +3,8 @@ import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { upsertLancamentoAutomatico, removeLancamentoAutomatico } from "@/lib/financeiro";
 import { logFromRequest } from "@/lib/audit";
+import { proximoNumeroSequencial } from "@/lib/financeiro/numeracao";
+import { validarCtesFatura } from "@/lib/financeiro/fatura-cte";
 
 export const dynamic = "force-dynamic";
 
@@ -39,18 +41,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "CNPJ e CT-es são obrigatórios" }, { status: 400 });
     }
 
-    // Calcular soma dos CTes selecionados
+    const clienteCnpj = cnpj.replace(/\D/g, "");
+
+    // CT-es precisam existir, estar livres e ser do mesmo tomador (cliente) da fatura
     const ctes = await prisma.cTe.findMany({ where: { id: { in: cteIds } } });
+    const erroCtes = validarCtesFatura(clienteCnpj, cteIds, ctes);
+    if (erroCtes) return NextResponse.json({ error: erroCtes }, { status: 400 });
     const valorFretes = ctes.reduce((sum, cte) => sum + cte.valorReceber, 0);
 
-    // Gerar numero da fatura
-    const count = await prisma.fatura.count();
-    const numero = `FAT-${String(count + 1).padStart(5, "0")}`;
+    // Numero = maior existente + 1 (contar colide depois de excluir faturas)
+    const existentes = await prisma.fatura.findMany({ where: { numero: { startsWith: "FAT-" } }, select: { numero: true } });
+    const numero = proximoNumeroSequencial(existentes.map((f) => f.numero), "FAT-", 5);
 
     const fatura = await prisma.fatura.create({
       data: {
         numero,
-        clienteCnpj: cnpj.replace(/\D/g, ""),
+        clienteCnpj,
         clienteNome: nomeCliente || "Cliente",
         valorFretes,
         valorTotal: valorFretes,
@@ -91,6 +97,8 @@ export async function PATCH(req: NextRequest) {
     if (body.dataVencimento) data.dataVencimento = new Date(body.dataVencimento);
     if (body.observacoes !== undefined) data.observacoes = body.observacoes;
     if (body.dataPagamento !== undefined) data.observacoes = body.observacoes; // legado
+    // Cancelada: os CT-es voltam para as pendencias (faturaId = null)
+    if (body.status === "CANCELADA") data.ctes = { set: [] };
 
     const fatura = await prisma.fatura.update({
       where: { id: body.id },
@@ -108,7 +116,12 @@ export async function PATCH(req: NextRequest) {
 
     // Sincronização com LancamentoFinanceiro
     if (fatura.status === "PAGA") {
-      const dataPagamento = body.dataPagamento ? new Date(body.dataPagamento) : new Date();
+      // Fatura nao guarda data de pagamento: se ja existe lancamento, mantem a data dele
+      const existente = await prisma.lancamentoFinanceiro.findFirst({
+        where: { origem: "FATURA", faturaId: fatura.id },
+        select: { dataPagamento: true },
+      });
+      const dataPagamento = body.dataPagamento ? new Date(body.dataPagamento) : (existente?.dataPagamento ?? new Date());
       await upsertLancamentoAutomatico({
         origem: "FATURA",
         tipo: "RECEITA",

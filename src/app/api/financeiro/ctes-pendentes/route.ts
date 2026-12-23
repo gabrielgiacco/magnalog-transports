@@ -9,8 +9,15 @@ export async function GET() {
     const auth = await requireApi(["ADMIN", "FINANCEIRO"]);
     if (!auth.ok) return auth.response;
 
+    // So CT-es emitidos pela propria Magnalog (matriz e filiais cadastradas)
+    const empresa = await prisma.configuracaoEmpresa.findUnique({
+      where: { id: "default" },
+      select: { cnpj: true, cnpjsAdicionais: true },
+    });
+    const proprios = empresa?.cnpj ? [empresa.cnpj, ...empresa.cnpjsAdicionais] : null;
+
     const ctes = await prisma.cTe.findMany({
-      where: { faturaId: null },
+      where: { faturaId: null, ...(proprios ? { emitenteCnpj: { in: proprios } } : {}) },
       orderBy: { dataEmissao: "desc" },
       include: {
         notas: {
