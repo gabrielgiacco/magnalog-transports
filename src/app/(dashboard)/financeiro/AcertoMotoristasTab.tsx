@@ -5,6 +5,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { Button, BotaoLink, Card, Loading, Empty, StatusBadge, Modal, Input, Table, Th, Td, Tr } from "@/components/ui";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { EditarAcertoModal } from "@/components/financeiro/EditarAcertoModal";
+import { isPago } from "@/lib/financeiro/acerto-motorista";
 import { RefreshCw, Edit2, Search, DollarSign, Clock, CheckCircle, Download, FileSignature, AlertCircle, HandCoins, CalendarDays, Pencil, ArrowUp, ArrowDown } from "lucide-react";
 
 type PeriodoPreset = "todos" | "semanal" | "quinzenal" | "mensal";
@@ -53,7 +54,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
   const [periodoAtivo, setPeriodoAtivo] = useState<PeriodoPreset>("todos");
   
   const [showEdit, setShowEdit] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingViagem, setEditingViagem] = useState<any>(null); // linha inteira: complementar compartilha o id da entrega
   const [editForm, setEditForm] = useState<any>({});
   const [saving, setSaving] = useState(false);
 
@@ -234,7 +235,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
 
   // Recalculate totals dynamically
   const filteredTotais = filteredEntregas.reduce((acc: any, v: any) => {
-    const saldoPendenteViagem = v.dataPagamentoSaldo ? 0 : v.saldoMotorista;
+    const saldoPendenteViagem = isPago(v.dataPagamentoSaldo) ? 0 : v.saldoMotorista;
     return {
       valorMotorista: (acc.valorMotorista || 0) + v.valorMotorista,
       adiantamentoMotorista: (acc.adiantamentoMotorista || 0) + (v.adiantamentoMotorista || 0),
@@ -266,11 +267,12 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
   }
 
   function openEdit(e: any) {
-    setEditingId(e.id);
+    setEditingViagem(e);
     // Determine the freight date: for routes use rota.data (dataEntrega), for direct use dataAgendada or dataEntrega
     const freteDate = e.dataEntrega || e.dataAgendada || "";
     setEditForm({
-      valorMotorista: String(e.valorMotorista || 0),
+      // valorMotorista exibido pode ser sobreposto (diaria); o formulario carrega o valor gravado
+      valorMotorista: String((e.valorMotoristaOriginal ?? e.valorMotorista) || 0),
       valorSaida: String(e.valorSaida || 0),
       valorDescarga: String(e.valorDescarga || 0),
       adiantamentoMotorista: String(e.adiantamentoMotorista || 0),
@@ -284,16 +286,16 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
   }
 
   async function handleSave() {
-    if (!editingId) return;
+    if (!editingViagem) return;
     setSaving(true);
     try {
-      const editingViagem = entregas.find(e => e.id === editingId);
       const res = await fetch("/api/financeiro", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: editingId,
-          isRota: editingViagem?.isRota || false,
+          id: editingViagem.id,
+          isRota: editingViagem.isRota || false,
+          isComplementar: editingViagem.isComplementar || false,
           valorMotorista: parseFloat(editForm.valorMotorista) || 0,
           valorSaida: parseFloat(editForm.valorSaida) || 0,
           valorDescarga: parseFloat(editForm.valorDescarga) || 0,
@@ -371,6 +373,14 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
     return e.codigo;
   }
 
+  // Exporta com os mesmos filtros de servidor que a lista usa
+  const paramsExport = new URLSearchParams({ tipo: "financeiro-motoristas", aba: abaAtiva });
+  if (search) paramsExport.set("cliente", search);
+  if (pendente) paramsExport.set("pendente", "true");
+  if (dataInicio) paramsExport.set("dataInicio", dataInicio);
+  if (dataFim) paramsExport.set("dataFim", dataFim);
+  const exportHref = `/api/export?${paramsExport}`;
+
   const presetButtons: { label: string; value: PeriodoPreset }[] = [
     { label: "Todos", value: "todos" },
     { label: "Semanal", value: "semanal" },
@@ -383,7 +393,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
       {!embedded && (
         <Topbar title="Acerto de Motoristas" subtitle={`${filteredEntregas.length} de ${total} viagens · Controle de Pagamentos de Terceiros`}
           actions={
-            <BotaoLink variant="ghost" size="sm" download href="/api/export?tipo=financeiro-motoristas">
+            <BotaoLink variant="ghost" size="sm" download href={exportHref}>
               <Download size={14} /> Exportar CSV
             </BotaoLink>
           }
@@ -394,7 +404,7 @@ export function AcertoMotoristasTab({ embedded = false }: { embedded?: boolean }
         {embedded && (
           <div className="flex justify-between items-center text-xs" style={{ color: "var(--text2)" }}>
             <span>{filteredEntregas.length} de {total} viagens</span>
-            <BotaoLink variant="ghost" size="sm" download href="/api/export?tipo=financeiro-motoristas">
+            <BotaoLink variant="ghost" size="sm" download href={exportHref}>
               <Download size={14} /> Exportar CSV
             </BotaoLink>
           </div>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApi } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { listarAcertosMotoristas } from "@/lib/financeiro/acertos-motoristas";
+import { isPago } from "@/lib/financeiro/acerto-motorista";
 
 function toCSV(rows: Record<string, any>[], headers: { key: string; label: string }[]): string {
   const sep = ";";
@@ -36,6 +38,54 @@ export async function GET(req: NextRequest) {
 
   const fmtDate = (d: any) => d ? new Date(d).toLocaleDateString("pt-BR") : "";
   const fmtNum = (n: number) => (n ?? 0).toFixed(2);
+
+  if (tipo === "financeiro-motoristas") {
+    if (!["ADMIN", "FINANCEIRO"].includes(auth.user.role)) {
+      return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
+    const { viagens } = await listarAcertosMotoristas({
+      aba: searchParams.get("aba") || "acertos",
+      search: searchParams.get("cliente"),
+      pendente: searchParams.get("pendente") === "true",
+      dataInicio: searchParams.get("dataInicio"),
+      dataFim: searchParams.get("dataFim"),
+    });
+
+    const fmtValor = (n: number) => Math.round((n ?? 0) * 100) / 100;
+    const rows = viagens.map((v: any) => ({
+      motorista: v.motorista?.nome || "",
+      identificador: v.isRota || !v.notas?.length ? v.codigo : v.notas.map((n: any) => n.numero).join(", "),
+      dataFrete: fmtDate(v.dataEntrega || v.dataAgendada),
+      valorCombinado: fmtValor(v.valorMotorista),
+      valorSaida: fmtValor(v.valorSaida),
+      adiantamento: fmtValor(v.adiantamentoMotorista),
+      descontos: fmtValor(v.descontosMotorista),
+      saldo: fmtValor(v.saldoMotorista),
+      dataPagamento: fmtDate(v.dataPagamentoSaldo),
+      status: isPago(v.dataPagamentoSaldo) ? "Pago" : v.dataPagamentoSaldo ? "Agendado" : "Pendente",
+    }));
+
+    const headers = [
+      { key: "motorista",      label: "Motorista" },
+      { key: "identificador",  label: "NF / Rota" },
+      { key: "dataFrete",      label: "Data Frete" },
+      { key: "valorCombinado", label: "Valor Combinado" },
+      { key: "valorSaida",     label: "Vales / Saída" },
+      { key: "adiantamento",   label: "Adiantamento" },
+      { key: "descontos",      label: "Desconto Falta" },
+      { key: "saldo",          label: "Saldo" },
+      { key: "dataPagamento",  label: "Data Pagamento" },
+      { key: "status",         label: "Status" },
+    ];
+
+    const csv = toCSV(rows, headers);
+    return new NextResponse(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="acertos_motoristas_${new Date().toISOString().slice(0,10)}.csv"`,
+      },
+    });
+  }
 
   if (tipo === "entregas") {
     const entregas = await prisma.entrega.findMany({
