@@ -31,9 +31,12 @@ function cleanCnpj(v: any): string {
   return String(v ?? "").replace(/\D/g, "");
 }
 
+/** Aceita "47005.00" (padrao XML) e "47.005,00" (BR). O ultimo separador é o decimal. */
 function toNumber(v: any): number {
   if (v === undefined || v === null || v === "") return 0;
-  const s = String(v).replace(/[^\d.,-]/g, "").replace(/\./g, "").replace(",", ".");
+  let s = String(v).replace(/[^\d.,-]/g, "");
+  if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(/,/g, "");
   const n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
